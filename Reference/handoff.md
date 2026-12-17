@@ -6,10 +6,11 @@ Status: plan finalized with the user on 2026-12-16. Read this whole file before 
 - Bangladeshi. Works on social media account recovery for international clients. Not fluent in English.
 - Talk to them in Bangla, short and clear. All app/UI text in English (strings.xml).
 - Phone: Samsung S25 Ultra. Builds and installs from Android Studio over USB debugging (Play Protect blocked the sideloaded APK).
-- Uses several Samsung spaces: Personal, Work profile, Secure Folder.
-  - If the Work profile (or Secure Folder) uses the Personal keyboard, one install is enough.
-  - If not, the user installs it there too and pastes the keys into each one by hand. Profiles share data only through the server sync described below.
-  - Check this on the phone once phase 1 works.
+- Uses three Samsung spaces: Personal, Work profile, Secure Folder.
+  - The user thinks Secure Folder probably uses the Personal keyboard, and the Work profile needs its own install. (Update 2026-12-17.)
+  - Where a separate install is needed, the user installs it there and pastes the keys into each one by hand. Profiles share data only through the server sync described below.
+  - Check this on the phone as part of the last phase (sync), after everything else works.
+- VoiceQuill is already uninstalled (2026-12-17). Ridmik stays installed for now.
 - Personal use only, never published.
 
 ## App identity
@@ -95,12 +96,12 @@ A new, separate Android app: a full keyboard (InputMethodService) that looks and
 - Key vibration and key sound: system defaults.
 - Long-press duration: 230 ms.
 - Space-bar cursor: long-press delay 1000 ms, speed 150.
-- Key popup dismiss delay.
+- Key popup (decided 2026-12-17): only the Quick popup style stays (it is the default). The other styles (Smooth, Linear, Bounce, Fade) are removed, and so is the style choice in settings. Settings keeps just two popup options: animation speed and stay time.
 - Show suggestions, personalized suggestions, next-word suggestions: all on.
 - Autocorrect: not built at all.
 - Keys section: see "Keys and security".
 
-Left out: split keyboard, foldable split, physical-keyboard emoji, all phonetic options, the phone's built-in voice typing engine, theme store, stickers, swipe/glide typing, text-to-speech, incognito mode. One-handed mode can come later.
+Left out: split keyboard, foldable split, physical-keyboard emoji, all phonetic options, theme store, stickers, swipe/glide typing, text-to-speech, incognito mode, one-handed mode (the user said it is not needed, 2026-12-17).
 
 ## Password fields
 - Barta types normally in password fields. It never switches to another keyboard and never shows a popup or a mode change there. (The user hates how Xiaomi switches keyboards in password fields.)
@@ -115,10 +116,9 @@ Left out: split keyboard, foldable split, physical-keyboard emoji, all phonetic 
 - Settings: "Pause learning" and "Clear dictionary".
 
 ## Keys and security
-Settings has three key fields:
-1. **Google Translate API key**: only for checking Vietnamese text (see Voice and AI).
-2. **AI key**: for formatting, refining and translating. Gemini for now; the AI provider must be swappable (see Voice and AI).
-3. **Sync token**: for the user's own server.
+Settings has two key fields (the Google Translate key was dropped on 2026-12-17; see Vietnamese):
+1. **AI key**: for formatting, refining, translating and the Vietnamese check. Gemini for now; the AI provider must be swappable (see Voice and AI).
+2. **Sync token**: for the user's own server.
 
 Rules:
 - Stored encrypted on the phone with Android Keystore.
@@ -133,7 +133,7 @@ Rules:
 - Sync runs automatically once a day, plus a "Sync now" button.
 - Each device uploads its own counts, keyed by device id. The server returns the sum over all devices, so nothing is double-counted.
 - What syncs: dictionary, settings (this is the "settings backup"), theme.
-- What never syncs: clipboard history, and every key (AI key, Google Translate key, sync token).
+- What never syncs: clipboard history, and every key (AI key, sync token).
 
 ## Clipboard history
 - Local only.
@@ -153,7 +153,15 @@ Rules:
 
 **AI provider**
 - The user finds Gemini slow and will test other, possibly paid, AIs. Put the AI behind one interface, so a new provider is a new class plus a choice in settings ("AI provider" + its key). Start with Gemini only.
-- Voice always goes through the AI. The phone's built-in voice typing is not used: its punctuation and accuracy are poor.
+- Voice always goes through the AI.
+- Voice speed (decided 2026-12-17): Gemini audio is slow. Test this first: the phone's own speech recognition turns speech into text, then the AI fixes punctuation, spelling and the mode/language. The phone's voice typing alone was rejected for poor punctuation and accuracy, but with the AI fixing it, it may be good enough. Keep the current audio-to-AI path as an option.
+- If that test is not good enough, add a paid voice (speech-to-text) service as another option later.
+- Voice speed, part 2 (decided 2026-12-17, after looking at the open-source app Voxa, which answers in 1–2 s): make the **"Audio to AI"** mode fast, so it can become the main mode. Fast (phone) stays as it is for now.
+  - Live streaming: while the user speaks, the audio goes to Gemini's Live API (live transcription) over one open connection, so the text is nearly ready at Stop. Then one quick text-only AI call writes the message in the chosen mode (বাংলা/EN/VI, spoken instructions). If streaming fails or gives nothing, the whole recording is sent the current way, so no words are lost.
+  - Small wins: open the connection as soon as the mic starts; the main call returns only the message (the Bangla meaning for the preview is no longer written in the same call); a hard limit on the total wait instead of waiting 20 s on the backup model; trim silence; use the speech-tuned mic source.
+  - Built in v0.6.6 and tested by the user (2026-12-17): live path about 1.7 s after Stop (model gemini-transcribe-live-1). In v0.6.7 each text-call try waits at most 5 s (was 10 s), then retries, because Gemini sometimes hangs on one call.
+  - Voxa itself turned streaming off by default once because of repeated text, so Barta must remove repeats and keep the fallback.
+  - Do not copy Voxa's code (it has no licence); write Barta's own from Google's Live API docs.
 
 **Mic button and voice modes**
 - The user speaks Bangla or English.
@@ -168,10 +176,10 @@ Rules:
 
 **Vietnamese (extra care)**
 - The user writes to Vietnamese clients only now and then, and only short messages. The prompt must keep the meaning exact and simple.
-- Before inserting, show a preview: the Vietnamese text on top, and under it the **Vietnamese → English** translation from the official Google Cloud Translation API. Clients use Google Translate, so this shows what they will actually read. Then an Insert button, or speak again.
+- Before inserting, show a preview: the Vietnamese text on top, and under it a **Vietnamese → English** back-translation, so the user can check the meaning. Then an Insert button, or speak again.
+- Changed 2026-12-17: the back-translation is done by the AI (the same AI key), not by Google Cloud Translation. Google Cloud needs a card and billing (about $30), which the user does not want. Remove the Google Translate key field and the Google Translate code.
+- The back-translation must be a separate, literal translation of the Vietnamese text only, so it shows what the text really says.
 - This check applies only to Vietnamese (voice VI mode and AI ✨ Translate to VI). Not for English or Bangla.
-- No AI fallback for this check. If there is no Google Translate key, show "Add a Google Translate key in settings" in place of the translation.
-- The user will enable billing in Google Cloud. To my knowledge the Basic API is free up to 500,000 characters a month; verify the current terms before building, and tell the user in Bangla.
 - Do not use the unofficial key-less translate endpoint.
 
 **AI ✨ button**
@@ -193,14 +201,15 @@ Rules:
 1. Project setup and English keyboard: number row, shift/caps, symbols, long-press popups, key preview, backspace repeat, space cursor, language switch, default theme, height setting.
 2. Bangla Probhat with its shift and symbols pages, and the numpad.
 3. Toolbar: text-edit pad (with Undo, Redo, Delete all), clipboard history, emoji with search.
-4. Voice and AI ported from VoiceQuill: swappable AI provider, mic with the বাংলা/EN/VI mode button and spoken instructions, Vietnamese preview with Google Translate, AI ✨ refine, Listen mode, the keys settings with encryption.
+4. Voice and AI ported from VoiceQuill: swappable AI provider, mic with the বাংলা/EN/VI mode button and spoken instructions, Vietnamese preview (back-translation by the AI), AI ✨ refine, Listen mode, the keys settings with encryption.
 5. Suggestions: word lists and learning.
-6. Server sync: PHP script and client.
-7. GIF, more themes, one-handed mode.
+6. GIF and more themes. (One-handed mode dropped.)
+7. **Last of all**, only after everything else works well: server sync (PHP script and client), plus the Work profile / Secure Folder check.
+
+Order changed on 2026-12-17: sync used to be phase 6, now it is the very last phase.
 
 ## Still to check while building (not questions for the user)
 - Whether the Work profile and Secure Folder use the Personal keyboard (test on the phone).
-- Current Google Cloud Translation free tier and billing terms.
 - The cause of VoiceQuill's English-only output.
 - Word-list sources and their licences.
 - GIF provider terms (phase 7).

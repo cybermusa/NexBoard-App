@@ -40,7 +40,7 @@ object AiPrompts {
         appendLine("## Output")
         appendLine("Reply with JSON only, with these fields:")
         appendLine("- message: the text to insert.")
-        appendLine("- meaning_bn: a Bangla translation of message, so the user can check it. Empty string if message is already in Bangla.")
+        appendLine("- meaning_bn: only when the reply format has this field (the task says what to put in it).")
         appendLine("- language: the language message is written in, in English (\"Bangla\", \"English\", \"Vietnamese\"…).")
     }
 
@@ -50,13 +50,22 @@ object AiPrompts {
         appendLine("If the audio has no speech, return an empty message.")
     }
 
-    /** The fast voice path: the phone's speech recognition already wrote [transcript]. */
-    fun composeFromText(transcript: String, mode: VoiceMode): String = buildString {
-        appendLine("The user dictated a message and the phone's speech recognition wrote it down. Here is that raw transcript:")
+    /** Who wrote the transcript that [composeFromText] gets. */
+    enum class Transcriber(val who: String) {
+        PHONE("the phone's speech recognition"),
+        LIVE("a live speech-to-text service"),
+    }
+
+    /**
+     * The fast voice paths: speech recognition already wrote [transcript] (the phone's own, or
+     * Gemini's live transcription while the user spoke).
+     */
+    fun composeFromText(transcript: String, mode: VoiceMode, by: Transcriber = Transcriber.PHONE): String = buildString {
+        appendLine("The user dictated a message and ${by.who} wrote it down. Here is that raw transcript:")
         appendLine("<transcript>")
         appendLine(transcript)
         appendLine("</transcript>")
-        appendLine("It has no punctuation and may have misheard words: words that sound alike, wrong spellings, English words written in Bangla letters (\"ফেসবুক\", \"অ্যাকাউন্ট\") or Bangla words written in English letters. Work out what the user really said from context, and fix it.")
+        appendLine("Its punctuation may be missing or wrong, and it may have misheard words: words that sound alike, wrong spellings, English words written in Bangla letters (\"ফেসবুক\", \"অ্যাকাউন্ট\") or Bangla words written in English letters. Work out what the user really said from context, and fix it.")
         appendComposeRules(mode, "transcript")
         appendLine("If the transcript is empty or only noise, return an empty message.")
     }
@@ -70,7 +79,7 @@ object AiPrompts {
             VoiceMode.EN -> appendLine("For English: write a polished English message in the user's client style.")
             VoiceMode.VI -> {
                 appendLine("For Vietnamese: the user speaks Bangla or English, but the message MUST be written in Vietnamese (tiếng Việt) with full Vietnamese diacritics. Never reply in English or Bangla.")
-                appendLine("Keep it short and simple with exactly the user's meaning: short sentences, common words, no idioms, no slang. meaning_bn is its Bangla translation and language is \"Vietnamese\".")
+                appendLine("Keep it short and simple with exactly the user's meaning: short sentences, common words, no idioms, no slang. language is \"Vietnamese\".")
             }
         }
     }
@@ -82,7 +91,7 @@ object AiPrompts {
     fun viCheckSystem(): String = """
         You are a literal Vietnamese → English translator, like Google Translate.
         Translate the Vietnamese text word for word into plain English. Keep its exact meaning, tone and mistakes: never improve, shorten, explain or add anything.
-        Reply with JSON only: "message" is the English translation, "meaning_bn" is an empty string, "language" is "English".
+        Reply with JSON only: "message" is the English translation, "language" is "English".
     """.trimIndent()
 
     fun viCheck(vietnamese: String): String = "<text>\n$vietnamese\n</text>"

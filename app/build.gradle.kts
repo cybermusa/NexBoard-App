@@ -13,8 +13,8 @@ android {
         applicationId = "com.barta.keyboard"
         minSdk = 29
         targetSdk = 35
-        versionCode = 21
-        versionName = "0.6.5"
+        versionCode = 23
+        versionName = "0.6.7"
     }
 
     // One fixed signing key kept in the project, so every build installs as an update over the
@@ -55,4 +55,6 @@ dependencies {
     implementation("androidx.core:core-ktx:1.15.0")
     implementation("androidx.appcompat:appcompat:1.7.0")
     implementation("com.google.android.material:material:1.12.0")
+    // WebSocket for Gemini's live transcription, and one shared HTTP connection for AI calls.
+    implementation("com.squareup.okhttp3:okhttp:4.12.0")
 }

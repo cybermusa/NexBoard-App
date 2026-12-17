@@ -20,10 +20,16 @@ class AiException(message: String) : Exception(message)
  * and a value in [AiProviderId]; the keyboard only talks to this interface.
  */
 interface AiProvider {
-    /** [system] is the system prompt from [AiPrompts.system]. */
-    fun fromAudio(audio: File, mimeType: String, system: String, task: String): AiResult
+    /**
+     * [system] is the system prompt from [AiPrompts.system]. [withMeaning]: also write the
+     * Bangla meaning ([AiResult.meaningBn]); only when it is shown, because it doubles the work.
+     */
+    fun fromAudio(audio: File, mimeType: String, system: String, task: String, withMeaning: Boolean = false): AiResult
 
-    fun fromText(system: String, prompt: String): AiResult
+    fun fromText(system: String, prompt: String, withMeaning: Boolean = false): AiResult
+
+    /** Opens the connection ahead of the real call (while the user is still speaking). */
+    fun warmUp() = Unit
 
     companion object {
         fun create(context: Context): AiProvider = when (AiSettings.get(context).provider) {

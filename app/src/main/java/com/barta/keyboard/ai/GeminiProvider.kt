@@ -6,10 +6,13 @@ import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
 import java.io.File
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
 import java.io.IOException
-import java.net.HttpURLConnection
-import java.net.URL
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.TimeUnit
 
 /**
  * Gemini over its REST API, with the user's own key (ported from VoiceQuill's GeminiClient).
@@ -17,24 +20,39 @@ import java.util.concurrent.ConcurrentHashMap
  * after short waits, and only then the backup model: the backup is a bigger "thinking" model that
  * can take 20 s or more, which is what made some voice messages take 20–40 s (seen on 2026-12-17:
  * Flash-Lite 503, then the backup timed out after 20 s, then Flash-Lite answered in 1.6 s).
+ * Every call has a hard total time limit, so a busy Gemini gives an error with "Send again"
+ * instead of a long wait. One shared HTTP client keeps the connection open between calls, and
+ * [warmUp] opens it while the user is still speaking.
  */
 class GeminiProvider(
     private val secrets: SecureStore,
     private val settings: AiSettings,
 ) : AiProvider {
 
-    override fun fromAudio(audio: File, mimeType: String, system: String, task: String): AiResult {
+    override fun fromAudio(audio: File, mimeType: String, system: String, task: String, withMeaning: Boolean): AiResult {
         val data = Base64.encodeToString(audio.readBytes(), Base64.NO_WRAP)
         val parts = JSONArray()
             .put(JSONObject().put("inline_data", JSONObject().put("mime_type", mimeType).put("data", data)))
             .put(JSONObject().put("text", task))
-        return generate(system, parts, AUDIO_TIMEOUT_MS)
+        return generate(system, parts, AUDIO_TIMEOUT_MS, AUDIO_TOTAL_MS, withMeaning)
     }
 
-    override fun fromText(system: String, prompt: String): AiResult =
-        generate(system, JSONArray().put(JSONObject().put("text", prompt)), TEXT_TIMEOUT_MS)
+    override fun fromText(system: String, prompt: String, withMeaning: Boolean): AiResult =
+        generate(system, JSONArray().put(JSONObject().put("text", prompt)), TEXT_TIMEOUT_MS, TEXT_TOTAL_MS, withMeaning)
 
-    private fun generate(system: String, parts: JSONArray, readTimeoutMs: Int): AiResult {
+    override fun warmUp() {
+        val key = secrets.get(SecureStore.Secret.GEMINI_KEY)
+        if (key.isBlank()) return
+        runCatching {
+            val request = Request.Builder()
+                .url("$BASE/models?pageSize=1")
+                .header("x-goog-api-key", key)
+                .build()
+            HTTP.newCall(request).execute().close()
+        }
+    }
+
+    private fun generate(system: String, parts: JSONArray, readTimeoutMs: Int, totalMs: Long, withMeaning: Boolean): AiResult {
         val key = secrets.get(SecureStore.Secret.GEMINI_KEY)
         if (key.isBlank()) throw AiException("Add your Gemini API key in Barta settings (Voice & AI).")
 
@@ -44,7 +62,7 @@ class GeminiProvider(
             .put(
                 "generationConfig", JSONObject()
                     .put("responseMimeType", "application/json")
-                    .put("responseSchema", schema()),
+                    .put("responseSchema", schema(withMeaning)),
             )
 
         val primary = settings.model
@@ -58,13 +76,16 @@ class GeminiProvider(
 
         val started = System.currentTimeMillis()
         var lastError: AiException? = null
+        val deadline = started + totalMs
         for ((model, delay) in plan) {
             if (delay > 0) Thread.sleep(delay)
             while (true) {
+                val left = deadline - System.currentTimeMillis()
+                if (left < MIN_ATTEMPT_MS) throw lastError ?: AiException("Gemini took too long to reply. Please try again.")
                 val mode = thinkModes[model] ?: ThinkMode.MINIMAL
                 val attemptStart = System.currentTimeMillis()
                 try {
-                    val text = post(model, key, payloadFor(body, mode), readTimeoutMs)
+                    val text = post(model, key, payloadFor(body, mode), minOf(readTimeoutMs.toLong(), left))
                     Log.i(TAG, "$model ok in ${System.currentTimeMillis() - attemptStart} ms (thinking $mode)")
                     thinkModes[model] = mode
                     return parse(text).copy(model = model, elapsedMs = System.currentTimeMillis() - started)
@@ -105,34 +126,32 @@ class GeminiProvider(
         val retryable: Boolean get() = code == 429 || code in 500..599
     }
 
-    private fun post(model: String, key: String, payload: ByteArray, readTimeoutMs: Int): String {
-        val url = URL("https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent")
-        val conn = (url.openConnection() as HttpURLConnection).apply {
-            requestMethod = "POST"
-            connectTimeout = 15_000
-            readTimeout = readTimeoutMs
-            doOutput = true
-            setRequestProperty("Content-Type", "application/json; charset=utf-8")
-            setRequestProperty("x-goog-api-key", key)
-        }
+    private fun post(model: String, key: String, payload: ByteArray, readTimeoutMs: Long): String {
+        val request = Request.Builder()
+            .url("$BASE/models/$model:generateContent")
+            .header("x-goog-api-key", key)
+            .post(payload.toRequestBody(JSON))
+            .build()
+        val client = HTTP.newBuilder()
+            .readTimeout(readTimeoutMs, TimeUnit.MILLISECONDS)
+            .writeTimeout(readTimeoutMs, TimeUnit.MILLISECONDS)
+            .build()
         try {
-            conn.outputStream.use { it.write(payload) }
-            val code = conn.responseCode
-            val stream = if (code in 200..299) conn.inputStream else conn.errorStream
-            val text = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() } ?: ""
-            if (code !in 200..299) throw HttpError(code, text)
-            return text
+            client.newCall(request).execute().use { response ->
+                val text = response.body?.string().orEmpty()
+                if (!response.isSuccessful) throw HttpError(response.code, text)
+                return text
+            }
         } catch (e: java.net.SocketTimeoutException) {
             throw HttpError(504, "")
         } catch (e: IOException) {
             throw AiException("No internet connection (${e.message ?: e.javaClass.simpleName})")
-        } finally {
-            conn.disconnect()
         }
     }
 
-    private fun schema(): JSONObject {
-        val fields = listOf("message", "meaning_bn", "language")
+    /** The reply fields. The Bangla meaning only when it is shown (Listen): it doubles the writing. */
+    private fun schema(withMeaning: Boolean): JSONObject {
+        val fields = if (withMeaning) listOf("message", "meaning_bn", "language") else listOf("message", "language")
         val props = JSONObject()
         fields.forEach { props.put(it, JSONObject().put("type", "STRING")) }
         return JSONObject()
@@ -197,9 +216,26 @@ class GeminiProvider(
         private const val TAG = "BartaAi"
         private const val FIRST_RETRY_DELAY_MS = 300L
         private const val RETRY_DELAY_MS = 1_200L
-        /** Flash-Lite answers text in 1–2 s; a call still waiting after this is stuck, so retry. */
-        private const val TEXT_TIMEOUT_MS = 10_000
+        /**
+         * Flash-Lite answers text in 1–2.5 s; a call still waiting after this is stuck, so retry.
+         * Was 10 s: on 2026-12-17 one call hung for the full 10 s, and the retry took 1 s.
+         */
+        private const val TEXT_TIMEOUT_MS = 5_000
         private const val AUDIO_TIMEOUT_MS = 30_000
+        /** Hard limits for one whole call, retries included. */
+        private const val TEXT_TOTAL_MS = 12_000L
+        private const val AUDIO_TOTAL_MS = 40_000L
+        /** Not worth starting another try with less time than this left. */
+        private const val MIN_ATTEMPT_MS = 2_500L
+        private const val BASE = "https://generativelanguage.googleapis.com/v1beta"
+        private val JSON = "application/json; charset=utf-8".toMediaType()
+
+        /** One client for all calls, so the connection to Gemini is kept open and reused. */
+        private val HTTP: OkHttpClient by lazy {
+            OkHttpClient.Builder()
+                .connectTimeout(15, TimeUnit.SECONDS)
+                .build()
+        }
 
         /** Which thinking setting each model accepted, so a refusal is only paid for once. */
         private val thinkModes = ConcurrentHashMap<String, ThinkMode>()

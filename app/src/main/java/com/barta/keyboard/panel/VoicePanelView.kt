@@ -21,8 +21,10 @@ import com.barta.keyboard.ai.AiResult
 import com.barta.keyboard.ai.AiRunner
 import com.barta.keyboard.ai.AiSettings
 import com.barta.keyboard.ai.AudioRecorder
+import com.barta.keyboard.ai.LiveTranscript
 import com.barta.keyboard.ai.PhoneSpeech
 import com.barta.keyboard.ai.RefineAction
+import com.barta.keyboard.ai.SecureStore
 import com.barta.keyboard.ai.VietnameseCheck
 import com.barta.keyboard.ai.VoiceStats
 import com.barta.keyboard.ai.VoiceEngine
@@ -37,7 +39,9 @@ import com.barta.keyboard.keyboard.KeyboardTheme
  * - PHONE (default, fast): the phone's own speech recognition writes the words live
  *   ([PhoneSpeech]); Stop sends only that text to the AI, which fixes it and applies the mode
  *   and any spoken instruction.
- * - AI_AUDIO: the recording itself goes to the AI.
+ * - AI_AUDIO: while the user speaks, the audio streams to Gemini's live transcription
+ *   ([LiveTranscript]); Stop sends that text to the AI like the phone path. If streaming fails,
+ *   the whole recording goes to the AI instead (slower, but nothing is lost).
  * Then:
  * - বাংলা and EN: inserted straight away (Undo can take it back).
  * - VI: preview first, with the AI's literal Vietnamese → English under it.
@@ -65,6 +69,9 @@ class VoicePanelView(
     /** Set while the phone's speech recognition is listening. */
     private var speech: PhoneSpeech? = null
     private var speechLevel = 0
+
+    /** Set while the audio streams to the live transcription (AI_AUDIO, not Listen). */
+    private var live: LiveTranscript? = null
     private val pendingText: java.io.File get() = java.io.File(context.cacheDir, "barta_pending.txt")
 
     private val modeChips = mutableMapOf<VoiceMode, android.widget.TextView>()
@@ -128,6 +135,8 @@ class VoicePanelView(
             s.cancel()
         }
         speech = null
+        live?.close()
+        live = null
         job?.cancel()
         job = null
     }
@@ -215,12 +224,21 @@ class VoicePanelView(
     /** Records audio for the AI: the AI_AUDIO setting, Listen, or when the phone's recognition failed. */
     private fun startAudio() {
         stopAll(keepRecording = false)
+        val appContext = context.applicationContext
+        val key = SecureStore.get(appContext).get(SecureStore.Secret.GEMINI_KEY)
+        // Dictation streams live; Listen (a voice from the speaker) sends the whole recording.
+        val stream = if (!listening && key.isNotBlank()) LiveTranscript(key) else null
+        recorder.onFrame = stream?.let { s -> { pcm: ByteArray -> s.send(pcm) } }
         try {
-            recorder.start()
+            recorder.start(forSpeech = !listening)
         } catch (e: Exception) {
+            recorder.onFrame = null
             showError(context.getString(R.string.voice_mic_busy), context.getString(R.string.ai_try_again)) { start() }
             return
         }
+        live = stream?.also { it.open() }
+        // Open the connection for the text call now, while the user is still speaking.
+        Thread({ runCatching { AiProvider.create(appContext).warmUp() } }, "barta-warmup").start()
         startedAt = SystemClock.uptimeMillis()
         showRecording()
         handler.post(ticker)
@@ -262,7 +280,7 @@ class VoicePanelView(
         timerText = timer
         levelTrack = track
         levelBar = bar
-        liveText = hint.takeIf { speech != null }
+        liveText = hint.takeIf { speech != null || live != null }
     }
 
     private fun updateRecording() {
@@ -270,6 +288,12 @@ class VoicePanelView(
         timerText?.text = "%d:%02d".format(secs / 60, secs % 60)
         val track = levelTrack ?: return
         val bar = levelBar ?: return
+        live?.textSoFar?.takeIf { it.isNotBlank() }?.let { words ->
+            liveText?.let {
+                it.text = words
+                it.setTextColor(theme.label)
+            }
+        }
         val level = if (speech != null) speechLevel else recorder.level()
         val w = track.width * level / 100
         if (bar.layoutParams.width != w) {
@@ -287,12 +311,66 @@ class VoicePanelView(
             return
         }
         val elapsed = SystemClock.uptimeMillis() - startedAt
+        val stream = live
+        live = null
         if (!recorder.stop()) {
+            stream?.close()
             val message = if (elapsed < 1_500) R.string.voice_too_short else R.string.voice_no_audio
             showError(context.getString(message), context.getString(R.string.ai_try_again)) { start() }
             return
         }
-        send(recorder.keep(), listening)
+        val file = recorder.keep()
+        if (stream != null) sendLive(stream, file) else send(file, listening)
+    }
+
+    /**
+     * The streamed path: wait a moment for the last words, then send the text to the AI. If the
+     * stream gave nothing, the whole recording goes to the AI instead.
+     */
+    private fun sendLive(stream: LiveTranscript, file: java.io.File) {
+        showWorking(stream.textSoFar)
+        val mode = settings.voiceMode
+        val token = actions.fieldToken()
+        val appContext = context.applicationContext
+        val stoppedAt = SystemClock.uptimeMillis()
+        var heard: String? = null
+        job = AiRunner.run({
+            val transcript = try {
+                stream.finish()
+            } finally {
+                stream.close()
+            }
+            val streamMs = SystemClock.uptimeMillis() - stoppedAt
+            val provider = AiProvider.create(appContext)
+            val system = AiPrompts.system(settings)
+            if (!transcript.isNullOrBlank()) {
+                heard = keepText(transcript)
+                val result = provider.fromText(system, AiPrompts.composeFromText(transcript, mode, AiPrompts.Transcriber.LIVE))
+                finishVi(provider, system, mode, false, result).also {
+                    VoiceStats.log(appContext, "live path ${mode.name}: ${(stoppedAt - startedAt) / 1000} s spoken, ${transcript.length} chars, stream ${streamMs} ms (${stream.trace}), AI ${result.model} ${result.elapsedMs} ms, total ${SystemClock.uptimeMillis() - stoppedAt} ms after Stop")
+                }
+            } else {
+                val result = provider.fromAudio(file, recorder.mimeType, system, AiPrompts.compose(mode))
+                finishVi(provider, system, mode, false, result).also {
+                    VoiceStats.log(appContext, "live path ${mode.name}: stream gave no text (${stream.trace}), sent the recording ${file.length() / 1024} KB, AI ${result.model} ${result.elapsedMs} ms, total ${SystemClock.uptimeMillis() - stoppedAt} ms after Stop")
+                }
+            }
+        }) { r ->
+            job = null
+            r.onSuccess { (result, check, vi) ->
+                file.delete()
+                pendingText.delete()
+                onResult(result, check, vi, false, token)
+            }
+            r.onFailure {
+                val text = heard
+                showError(
+                    AiRunner.message(it),
+                    context.getString(R.string.voice_send_again),
+                    secondary = context.getString(R.string.voice_speak_again) to { start() },
+                ) { if (text != null) sendText(text, AiPrompts.Transcriber.LIVE) else send(file, false) }
+            }
+        }
     }
 
     private fun phoneDone(text: String, error: Int?) {
@@ -323,8 +401,8 @@ class VoicePanelView(
         it.exists() && System.currentTimeMillis() - it.lastModified() < PENDING_KEEP_MS
     }?.let { runCatching { it.readText() }.getOrNull() }?.takeIf { it.isNotBlank() }
 
-    /** The fast path: the phone's transcript goes to the AI as text. */
-    private fun sendText(transcript: String) {
+    /** The fast path: a transcript (the phone's, or a kept live one) goes to the AI as text. */
+    private fun sendText(transcript: String, by: AiPrompts.Transcriber = AiPrompts.Transcriber.PHONE) {
         showWorking(transcript)
         val mode = settings.voiceMode
         val token = actions.fieldToken()
@@ -333,14 +411,15 @@ class VoicePanelView(
         job = AiRunner.run({
             val provider = AiProvider.create(appContext)
             val system = AiPrompts.system(settings)
-            val result = provider.fromText(system, AiPrompts.composeFromText(transcript, mode))
+            val result = provider.fromText(system, AiPrompts.composeFromText(transcript, mode, by))
             finishVi(provider, system, mode, false, result).also {
-                VoiceStats.log(appContext, "phone path ${mode.name}: AI ${result.model} ${result.elapsedMs} ms, total ${SystemClock.uptimeMillis() - sentAt} ms")
+                VoiceStats.log(appContext, "${by.name.lowercase()} text ${mode.name}: AI ${result.model} ${result.elapsedMs} ms, total ${SystemClock.uptimeMillis() - sentAt} ms")
             }
         }) { r ->
             job = null
             r.onSuccess { (result, check, vi) ->
                 pendingText.delete()
+                recorder.pending.delete()
                 onResult(result, check, vi, false, token)
             }
             r.onFailure {
@@ -348,7 +427,7 @@ class VoicePanelView(
                     AiRunner.message(it),
                     context.getString(R.string.voice_send_again),
                     secondary = context.getString(R.string.voice_speak_again) to { start() },
-                ) { sendText(transcript) }
+                ) { sendText(transcript, by) }
             }
         }
     }
@@ -376,7 +455,7 @@ class VoicePanelView(
             val provider = AiProvider.create(appContext)
             val system = AiPrompts.system(settings)
             val sentAt = SystemClock.uptimeMillis()
-            val result = provider.fromAudio(file, mime, system, if (listen) AiPrompts.listen() else AiPrompts.compose(mode))
+            val result = provider.fromAudio(file, mime, system, if (listen) AiPrompts.listen() else AiPrompts.compose(mode), withMeaning = listen)
             finishVi(provider, system, mode, listen, result).also {
                 val what = if (listen) "LISTEN" else mode.name
                 VoiceStats.log(appContext, "audio path $what: ${file.length() / 1024} KB, AI ${result.model} ${result.elapsedMs} ms, total ${SystemClock.uptimeMillis() - sentAt} ms")
@@ -385,6 +464,7 @@ class VoicePanelView(
             job = null
             r.onSuccess { (result, check, vi) ->
                 file.delete()
+                pendingText.delete()
                 onResult(result, check, vi, listen, token)
             }
             r.onFailure {
