@@ -153,20 +153,6 @@ class SettingsActivity : AppCompatActivity() {
         card.addView(sectionTitle(R.string.section_keys))
         card.addView(sliderRow(R.string.pref_long_press, null, KeyboardSettings.LONG_PRESS_MS, d.longPressMs, 100, 700, 10, R.string.value_ms))
         card.addView(sliderRow(R.string.pref_popup_anim, R.string.pref_popup_anim_summary, KeyboardSettings.POPUP_ANIM_MS, d.popupAnimMs, 0, 300, 10, R.string.value_ms))
-        card.addView(
-            choiceRow(
-                R.string.pref_popup_anim_style,
-                KeyboardSettings.POPUP_ANIM_STYLE,
-                d.popupAnimStyle,
-                listOf(
-                    PopupAnim.QUICK to R.string.popup_anim_quick,
-                    PopupAnim.SMOOTH to R.string.popup_anim_smooth,
-                    PopupAnim.LINEAR to R.string.popup_anim_linear,
-                    PopupAnim.BOUNCE to R.string.popup_anim_bounce,
-                    PopupAnim.FADE to R.string.popup_anim_fade,
-                ),
-            ),
-        )
         card.addView(sliderRow(R.string.pref_popup_dismiss, R.string.pref_popup_dismiss_summary, KeyboardSettings.POPUP_DISMISS_MS, d.popupDismissMs, 0, 500, 10, R.string.value_ms))
         card.addView(sliderRow(R.string.pref_space_cursor_delay, R.string.pref_space_cursor_delay_summary, KeyboardSettings.SPACE_CURSOR_DELAY_MS, d.spaceCursorDelayMs, 300, 2000, 50, R.string.value_ms))
         card.addView(sliderRow(R.string.pref_space_cursor_speed, null, KeyboardSettings.SPACE_CURSOR_SPEED, d.spaceCursorSpeed, 50, 300, 10, R.string.value_plain))

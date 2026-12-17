@@ -114,12 +114,6 @@
     <string name="pref_long_press">Long-press duration</string>
     <string name="pref_popup_anim">Key popup animation</string>
     <string name="pref_popup_anim_summary">Total time of the key popup animation (appear + disappear). 0 = no animation</string>
-    <string name="pref_popup_anim_style">Key popup animation style</string>
-    <string name="popup_anim_quick">Quick</string>
-    <string name="popup_anim_smooth">Smooth</string>
-    <string name="popup_anim_linear">Linear</string>
-    <string name="popup_anim_bounce">Bounce</string>
-    <string name="popup_anim_fade">Fade</string>
     <string name="pref_popup_dismiss">Key popup stay time</string>
     <string name="pref_popup_dismiss_summary">How long the key popup stays after you lift your finger</string>
     <string name="pref_space_cursor_delay">Space-bar cursor: long-press delay</string>

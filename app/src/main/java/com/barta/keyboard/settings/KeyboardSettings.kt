@@ -5,12 +5,6 @@ import android.content.SharedPreferences
 
 enum class FeedbackMode { SYSTEM, ON, OFF }
 
-/**
- * How the key popup moves. QUICK (default): appears at once, a tiny grow and a tiny shrink, no fade.
- * The older v0.5.5 styles: smooth slow-down, steady, a small bounce, or a fade without growing.
- */
-enum class PopupAnim { QUICK, SMOOTH, LINEAR, BOUNCE, FADE }
-
 /** How long unpinned clipboard items are kept. */
 enum class ClipKeep(val millis: Long) {
     HOUR(3_600_000L),
@@ -34,7 +28,6 @@ data class KeyboardSettings(
     val longPressMs: Int = 230,
     val popupDismissMs: Int = 0,
     val popupAnimMs: Int = 70,
-    val popupAnimStyle: PopupAnim = PopupAnim.QUICK,
     val spaceCursorDelayMs: Int = 1000,
     val spaceCursorSpeed: Int = 150,
     val vibration: FeedbackMode = FeedbackMode.SYSTEM,
@@ -58,7 +51,6 @@ data class KeyboardSettings(
         const val LONG_PRESS_MS = "long_press_ms"
         const val POPUP_DISMISS_MS = "popup_dismiss_ms"
         const val POPUP_ANIM_MS = "popup_anim_ms"
-        const val POPUP_ANIM_STYLE = "popup_anim_style"
         const val SPACE_CURSOR_DELAY_MS = "space_cursor_delay_ms"
         const val SPACE_CURSOR_SPEED = "space_cursor_speed"
         const val VIBRATION = "vibration"
@@ -75,6 +67,8 @@ data class KeyboardSettings(
         fun prefs(context: Context): SharedPreferences =
             context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
 
+        // Up to v0.5.9 a "popup_anim_style" string was saved too. Nothing reads it any more, so an
+        // old value on a phone changes nothing.
         fun load(context: Context): KeyboardSettings {
             val p = prefs(context)
             val d = DEFAULT
@@ -88,7 +82,6 @@ data class KeyboardSettings(
                 longPressMs = p.getInt(LONG_PRESS_MS, d.longPressMs),
                 popupDismissMs = p.getInt(POPUP_DISMISS_MS, d.popupDismissMs),
                 popupAnimMs = p.getInt(POPUP_ANIM_MS, d.popupAnimMs),
-                popupAnimStyle = PopupAnim.entries.firstOrNull { it.name == p.getString(POPUP_ANIM_STYLE, null) } ?: d.popupAnimStyle,
                 spaceCursorDelayMs = p.getInt(SPACE_CURSOR_DELAY_MS, d.spaceCursorDelayMs),
                 spaceCursorSpeed = p.getInt(SPACE_CURSOR_SPEED, d.spaceCursorSpeed),
                 vibration = feedback(p.getString(VIBRATION, null), d.vibration),

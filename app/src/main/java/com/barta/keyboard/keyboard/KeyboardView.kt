@@ -11,10 +11,8 @@ import android.graphics.drawable.Drawable
 import android.view.MotionEvent
 import android.view.View
 import androidx.core.content.ContextCompat
-import androidx.core.graphics.ColorUtils
 import com.barta.keyboard.R
 import com.barta.keyboard.settings.KeyboardSettings
-import com.barta.keyboard.settings.PopupAnim
 import kotlin.math.abs
 import kotlin.math.floor
 import kotlin.math.max
@@ -211,10 +209,9 @@ class KeyboardView(context: Context) : View(context) {
 
     override fun onDraw(canvas: Canvas) {
         canvas.drawColor(theme.background)
-        // Quick style: a letter key under its preview keeps its normal colour; the preview is the feedback.
-        val quick = settings.popupAnimStyle == PopupAnim.QUICK
+        // A letter key under its preview keeps its normal colour; the preview is the feedback.
         val pressedKeys = pointers.values.filter {
-            it.mode != Mode.DONE && !(quick && it.mode == Mode.NORMAL && it.pk.key.code == KeyCode.CHAR && it.pk.key.displayLabel(shifted).isNotEmpty())
+            it.mode != Mode.DONE && !(it.mode == Mode.NORMAL && it.pk.key.code == KeyCode.CHAR && it.pk.key.displayLabel(shifted).isNotEmpty())
         }.map { it.pk.key }.toSet()
         for (pk in placed) {
             val key = pk.key
@@ -224,7 +221,7 @@ class KeyboardView(context: Context) : View(context) {
             keyPaint.color = when {
                 deleteArmed -> theme.accent
                 pressed -> theme.keyPressed
-                else -> releaseFade(key)?.let { ColorUtils.blendARGB(theme.key, theme.keyPressed, it) } ?: theme.key
+                else -> theme.key // a released key goes back at once, like AOSP LatinIME
             }
             canvas.drawRoundRect(r, corner, corner, keyPaint)
             when {
@@ -251,26 +248,6 @@ class KeyboardView(context: Context) : View(context) {
      * bar shows the language it would switch to, in bold; the name follows the finger and is
      * clipped by the box. The space bar itself stays still.
      */
-    /** Keys let go a moment ago (twice the popup animation setting): their pressed colour fades out instead of blinking off. */
-    private val releasedAt = HashMap<Key, Long>()
-
-    private fun releaseFade(key: Key): Float? {
-        val at = releasedAt[key] ?: return null
-        // Quick style: a released key goes back to its normal colour at once, like AOSP LatinIME.
-        if (settings.popupAnimStyle == PopupAnim.QUICK) {
-            releasedAt.remove(key)
-            return null
-        }
-        val fadeMs = settings.popupAnimMs * 2f
-        val f = if (fadeMs <= 0f) 0f else 1f - (android.os.SystemClock.uptimeMillis() - at) / fadeMs
-        if (f <= 0f) {
-            releasedAt.remove(key)
-            return null
-        }
-        postInvalidateOnAnimation()
-        return f
-    }
-
     private fun drawSlideBox(canvas: Canvas) {
         val pk = slideKey ?: return
         val name = languageNameFor?.invoke(if (slideDx >= 0f) 1 else -1) ?: return
@@ -525,9 +502,6 @@ class KeyboardView(context: Context) : View(context) {
         val p = pointers.remove(id) ?: return
         p.cancelCallbacks()
         val key = p.pk.key
-        if (p.mode != Mode.DONE && settings.popupAnimStyle != PopupAnim.QUICK) {
-            releasedAt[key] = android.os.SystemClock.uptimeMillis()
-        }
         when (p.mode) {
             Mode.NORMAL -> when (key.code) {
                 KeyCode.CHAR -> commitTap(p)
@@ -664,25 +638,16 @@ class KeyboardView(context: Context) : View(context) {
         val ox = overlayOffsetX()
         val oy = overlayOffsetY()
         val r = pk.rect
-        if (settings.popupAnimStyle == PopupAnim.QUICK) {
-            // Measured on Ridmik (same phone, screen recording): the preview is a tall box a shade
-            // lighter than the key, 15 dp wider, from 1.14 key heights above the key down over
-            // 80 % of the key, with the letter (82 % of the key height) centred in the part above
-            // the key, so the finger never covers it.
-            val qw = r.width() + dp(15f)
-            val qLeft = (r.centerX() + ox - qw / 2).coerceIn(0f, max(0f, ov.width - qw))
-            val keyTop = r.top + oy
-            val qTop = max(0f, keyTop - r.height() * 1.14f)
-            val qBottom = keyTop + r.height() * 0.8f
-            ov.showPreview(p, pk.key, RectF(qLeft, qTop, qLeft + qw, qBottom), label, textBottom = keyTop, textSize = r.height() * 0.82f)
-            return
-        }
-        val w = max(r.width() * 1.35f, dp(40f))
-        val h = rowHeightPx * 1.05f
-        var left = r.centerX() + ox - w / 2
-        left = left.coerceIn(0f, max(0f, ov.width - w))
-        val top = max(0f, r.top + oy - h - dp(4f))
-        ov.showPreview(p, pk.key, RectF(left, top, left + w, top + h), label)
+        // Measured on Ridmik (same phone, screen recording): the preview is a tall box a shade
+        // lighter than the key, 15 dp wider, from 1.14 key heights above the key down over 80 % of
+        // the key, with the letter (82 % of the key height) centred in the part above the key, so
+        // the finger never covers it.
+        val qw = r.width() + dp(15f)
+        val qLeft = (r.centerX() + ox - qw / 2).coerceIn(0f, max(0f, ov.width - qw))
+        val keyTop = r.top + oy
+        val qTop = max(0f, keyTop - r.height() * 1.14f)
+        val qBottom = keyTop + r.height() * 0.8f
+        ov.showPreview(p, pk.key, RectF(qLeft, qTop, qLeft + qw, qBottom), label, textBottom = keyTop, textSize = r.height() * 0.82f)
     }
 
     private val locSelf = IntArray(2)

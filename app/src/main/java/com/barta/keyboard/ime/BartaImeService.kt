@@ -271,7 +271,6 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
         val kv = keyboardView ?: return
         kv.settings = settings
         kv.overlay?.animMs = settings.popupAnimMs
-        kv.overlay?.animStyle = settings.popupAnimStyle
         val landscape = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
         val baseDp = if (landscape) LANDSCAPE_ROW_DP else PORTRAIT_ROW_DP
         val percent = if (landscape) settings.heightLandscape else settings.heightPortrait
