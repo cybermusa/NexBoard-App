@@ -17,6 +17,7 @@ import android.view.animation.AnimationUtils
 import android.view.animation.DecelerateInterpolator
 import android.view.animation.LinearInterpolator
 import android.view.animation.OvershootInterpolator
+import androidx.core.graphics.ColorUtils
 import com.barta.keyboard.settings.PopupAnim
 import kotlin.math.abs
 import kotlin.math.max
@@ -41,6 +42,8 @@ class PopupOverlayView(context: Context) : View(context) {
 
     private val density = resources.displayMetrics.density
     private val corner = 6f * density
+    private val quickCorner = 2f * density
+    private val textRect = RectF()
 
     private val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -67,6 +70,8 @@ class PopupOverlayView(context: Context) : View(context) {
         var key: Any? = null
         val rect = RectF()
         var label = ""
+        var textBottom = 0f // the label is centred between the top and this line (above the finger)
+        var textSize = 0f
         var shownAt = 0L
         var releaseAt = Long.MAX_VALUE // finger up + stay time
     }
@@ -97,7 +102,7 @@ class PopupOverlayView(context: Context) : View(context) {
     }
 
     /** Size at progress [p]: grows from [from] to full, except in Fade, which only fades. */
-    private fun scaleAt(p: Float, from: Float) = if (animStyle == PopupAnim.FADE) 1f else from + (1f - from) * p
+    private fun scaleAt(p: Float, from: Float) = if (animStyle == PopupAnim.FADE || animStyle == PopupAnim.QUICK) 1f else from + (1f - from) * p
 
     private val hidePreviewRunnable = Runnable {
         previewAnimator?.cancel()
@@ -150,7 +155,7 @@ class PopupOverlayView(context: Context) : View(context) {
      * Shows the preview of [key] for the finger [token]. A finger that already holds a preview
      * (it slid to another key) lets the old one shrink away while the new one grows.
      */
-    fun showPreview(token: Any, key: Any, rect: RectF, label: String) {
+    fun showPreview(token: Any, key: Any, rect: RectF, label: String, textBottom: Float = rect.bottom, textSize: Float = rect.height() * 0.5f) {
         if (animStyle != PopupAnim.QUICK) {
             classicHeld.add(token)
             showClassic(rect, label)
@@ -167,6 +172,8 @@ class PopupOverlayView(context: Context) : View(context) {
         p.key = key
         p.rect.set(rect)
         p.label = drawableText(label)
+        p.textBottom = textBottom
+        p.textSize = textSize
         p.shownAt = now
         p.releaseAt = Long.MAX_VALUE
         quick.add(p)
@@ -228,7 +235,11 @@ class PopupOverlayView(context: Context) : View(context) {
         popupLabels = labels.map(::drawableText)
         popupSelected = selected
         popupAnimator?.cancel()
-        popupAnimator = animate(popupProgress, 1f, animMs * 16L / 10L, { popupProgress = it })
+        if (animStyle == PopupAnim.QUICK) {
+            popupProgress = 1f // Quick: the long-press popup is there at once (AOSP more-keys fade-in 0 ms)
+        } else {
+            popupAnimator = animate(popupProgress, 1f, animMs * 16L / 10L, { popupProgress = it })
+        }
         invalidate()
     }
 
@@ -242,7 +253,9 @@ class PopupOverlayView(context: Context) : View(context) {
     fun hidePopup() {
         if (popupCells.isEmpty()) return
         popupAnimator?.cancel()
-        popupAnimator = animate(popupProgress, 0f, animMs * 11L / 10L, { popupProgress = it }) {
+        // Quick: fades out in 100 ms at the default 70 (AOSP more-keys fade-out); the others shrink and fade.
+        val outMs = if (animStyle == PopupAnim.QUICK) animMs * 10L / 7L else animMs * 11L / 10L
+        popupAnimator = animate(popupProgress, 0f, outMs, { popupProgress = it }) {
             popupCells = emptyList()
             popupLabels = emptyList()
         }
@@ -333,10 +346,11 @@ class PopupOverlayView(context: Context) : View(context) {
             }
             val r = p.rect
             canvas.save()
-            canvas.scale(scale, scale, r.centerX(), r.bottom) // grows out of the key: bottom middle
-            bgPaint.color = theme.popup
-            canvas.drawRoundRect(r, corner, corner, bgPaint)
-            drawCentered(canvas, p.label, r, r.height() * 0.5f, 1f)
+            canvas.scale(1f, scale, r.centerX(), r.bottom) // only the height moves, from the bottom middle
+            bgPaint.color = ColorUtils.blendARGB(theme.key, theme.popup, 0.25f) // a shade lighter than the key
+            canvas.drawRoundRect(r, quickCorner, quickCorner, bgPaint)
+            textRect.set(r.left, r.top, r.right, p.textBottom)
+            drawCentered(canvas, p.label, textRect, p.textSize, 1f)
             canvas.restore()
             i++
         }

@@ -211,7 +211,11 @@ class KeyboardView(context: Context) : View(context) {
 
     override fun onDraw(canvas: Canvas) {
         canvas.drawColor(theme.background)
-        val pressedKeys = pointers.values.filter { it.mode != Mode.DONE }.map { it.pk.key }.toSet()
+        // Quick style: a letter key under its preview keeps its normal colour; the preview is the feedback.
+        val quick = settings.popupAnimStyle == PopupAnim.QUICK
+        val pressedKeys = pointers.values.filter {
+            it.mode != Mode.DONE && !(quick && it.mode == Mode.NORMAL && it.pk.key.code == KeyCode.CHAR && it.pk.key.displayLabel(shifted).isNotEmpty())
+        }.map { it.pk.key }.toSet()
         for (pk in placed) {
             val key = pk.key
             val r = pk.rect
@@ -660,6 +664,19 @@ class KeyboardView(context: Context) : View(context) {
         val ox = overlayOffsetX()
         val oy = overlayOffsetY()
         val r = pk.rect
+        if (settings.popupAnimStyle == PopupAnim.QUICK) {
+            // Measured on Ridmik (same phone, screen recording): the preview is a tall box a shade
+            // lighter than the key, 15 dp wider, from 1.14 key heights above the key down over
+            // 80 % of the key, with the letter (82 % of the key height) centred in the part above
+            // the key, so the finger never covers it.
+            val qw = r.width() + dp(15f)
+            val qLeft = (r.centerX() + ox - qw / 2).coerceIn(0f, max(0f, ov.width - qw))
+            val keyTop = r.top + oy
+            val qTop = max(0f, keyTop - r.height() * 1.14f)
+            val qBottom = keyTop + r.height() * 0.8f
+            ov.showPreview(p, pk.key, RectF(qLeft, qTop, qLeft + qw, qBottom), label, textBottom = keyTop, textSize = r.height() * 0.82f)
+            return
+        }
         val w = max(r.width() * 1.35f, dp(40f))
         val h = rowHeightPx * 1.05f
         var left = r.centerX() + ox - w / 2
