@@ -43,12 +43,23 @@ class PhoneSpeech(private val context: Context, private val listener: Listener) 
 
     val text: String get() = (pieces + live).filter { it.isNotBlank() }.joinToString(" ").trim()
 
+    /**
+     * What happened, for [VoiceStats]: one entry per piece ("r12" final result of 12 chars,
+     * "p12" final was empty so the 12-char live guess was kept, "s12" the live guess restarted
+     * after a pause so its 12 chars were kept as a piece, "e7" error 7). Lengths only.
+     */
+    val trace = mutableListOf<String>()
+
+    /** Where the current recognizer session's pieces start in [pieces]. */
+    private var sessionStart = 0
+
     fun start(languageTag: String) {
         this.languageTag = languageTag
         pieces.clear()
         live = ""
         stopping = false
         finished = false
+        trace.clear()
         listen()
     }
 
@@ -73,6 +84,7 @@ class PhoneSpeech(private val context: Context, private val listener: Listener) 
             it.setRecognitionListener(callbacks)
             recognizer = it
         }
+        sessionStart = pieces.size
         r.startListening(intent())
     }
 
@@ -104,16 +116,35 @@ class PhoneSpeech(private val context: Context, private val listener: Listener) 
 
         override fun onPartialResults(partialResults: Bundle?) {
             if (finished) return
-            live = best(partialResults) ?: return
+            val next = best(partialResults) ?: return
+            // Some recognizers (seen on the TECNO) do not end the piece after a pause: the live
+            // guess just starts again with the new words, and the earlier words never come as a
+            // result. Keep them as a finished piece.
+            if (restarted(live, next)) {
+                pieces += live
+                trace += "s${live.length}"
+            }
+            live = next
             listener.onText(text)
         }
 
         override fun onResults(results: Bundle?) {
             if (finished) return
-            val piece = best(results).orEmpty()
+            // The final result is sometimes empty although partial results were shown (seen on
+            // the TECNO right after Stop): then keep the last partial instead of losing it.
+            val result = best(results).orEmpty()
+            val piece = result.ifBlank { live }
+            trace += if (result.isBlank() && live.isNotBlank()) "p${live.length}" else "r${result.length}"
+            // If pieces were kept from restarted live guesses and the result is the whole
+            // session's text, not only the last words, it replaces them (no repeated words).
+            val kept = pieces.subList(sessionStart.coerceAtMost(pieces.size), pieces.size)
+            if (result.isNotBlank() && kept.isNotEmpty() && result.length >= (kept + live).joinToString(" ").length * 7 / 10) {
+                kept.clear()
+                trace += "w"
+            }
             live = ""
             if (piece.isNotBlank()) pieces += piece
-            Log.i(TAG, "phone speech piece ${pieces.size}: ${piece.length} chars")
+            Log.i(TAG, "phone speech piece ${pieces.size}: ${trace.last()} (stopping=$stopping)")
             listener.onText(text)
             if (stopping) finish(null) else listen()
         }
@@ -121,6 +152,7 @@ class PhoneSpeech(private val context: Context, private val listener: Listener) 
         override fun onError(error: Int) {
             if (finished) return
             Log.i(TAG, "phone speech error $error (stopping=$stopping)")
+            trace += "e$error"
             // A pause with nothing heard ends a piece: just keep listening.
             val pause = error == SpeechRecognizer.ERROR_NO_MATCH || error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT
             if (pause && !stopping) {
@@ -148,6 +180,17 @@ class PhoneSpeech(private val context: Context, private val listener: Listener) 
             runCatching { it.destroy() }
         }
         recognizer = null
+    }
+
+    /**
+     * True when [next] is a new utterance rather than a revised guess of [old]: shorter, and
+     * either sharing less than half of its start, or under half as long (a new utterance that
+     * begins with the same word, like "আমি"). A revised guess keeps its beginning and length.
+     */
+    private fun restarted(old: String, next: String): Boolean {
+        if (old.isBlank() || next.isBlank() || next.length >= old.length) return false
+        val common = old.commonPrefixWith(next).length
+        return common * 2 < next.length || next.length * 2 < old.length
     }
 
     private fun best(b: Bundle?): String? =

@@ -191,7 +191,7 @@ class VoicePanelView(
                 val done = speech ?: return
                 speech = null
                 val wait = if (done.stopTappedAt > 0) SystemClock.uptimeMillis() - done.stopTappedAt else -1
-                VoiceStats.log(context, "phone speech: ${(SystemClock.uptimeMillis() - startedAt) / 1000} s spoken, ${text.length} chars, last words ${wait} ms after Stop, error $error")
+                VoiceStats.log(context, "phone speech: ${(SystemClock.uptimeMillis() - startedAt) / 1000} s spoken, ${text.length} chars, last words ${wait} ms after Stop, error $error, pieces ${done.trace.joinToString(" ")}")
                 handler.removeCallbacks(ticker)
                 phoneDone(text, error)
             }
