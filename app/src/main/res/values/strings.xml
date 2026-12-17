@@ -115,7 +115,7 @@
     <string name="pref_popup_anim">Key popup animation</string>
     <string name="pref_popup_anim_summary">Total time of the key popup animation (appear + disappear). 0 = no animation</string>
     <string name="pref_popup_anim_style">Key popup animation style</string>
-    <string name="popup_anim_quick">Quick (default)</string>
+    <string name="popup_anim_quick">Quick</string>
     <string name="popup_anim_smooth">Smooth</string>
     <string name="popup_anim_linear">Linear</string>
     <string name="popup_anim_bounce">Bounce</string>
