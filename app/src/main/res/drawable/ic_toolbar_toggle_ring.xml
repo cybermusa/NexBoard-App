@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Barta's own drawing, matched by eye to Ridmik's look: two thin arcs around the toolbar T, each
+     ending in a short straight tick (the T is ic_toolbar_toggle_t). Point-symmetric, so it looks
+     the same after each 180° turn. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="1.5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M4.76,9.37 A7.7,7.7 0,0 1,19.09 8.99 L19.09,5.6" />
+    <path
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="1.5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M19.24,14.63 A7.7,7.7 0,0 1,4.91 15.01 L4.91,18.4" />
+</vector>

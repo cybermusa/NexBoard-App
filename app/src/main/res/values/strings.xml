@@ -1,0 +1,192 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Barta</string>
+    <string name="ime_name">Barta</string>
+    <string name="subtype_english">English</string>
+
+    <!-- Keyboard -->
+    <string name="toolbar_settings">Settings</string>
+    <string name="toolbar_numpad">Number pad</string>
+    <string name="toolbar_toggle">Show or hide the toolbar</string>
+    <string name="toolbar_emoji">Emoji</string>
+    <string name="toolbar_clipboard">Clipboard</string>
+    <string name="toolbar_text_edit">Text editing</string>
+    <string name="toolbar_ai">AI</string>
+    <string name="toolbar_mic">Voice typing</string>
+
+    <string name="voice_listen">Listen</string>
+    <string name="voice_hint_speak">Speak now. Tap stop when you finish.</string>
+    <string name="voice_hint_listen">Play the voice message now. Tap stop when it ends.</string>
+    <string name="voice_stop">Stop</string>
+    <string name="voice_working">Writing…</string>
+    <string name="voice_working_listen">Reading the voice message…</string>
+    <string name="voice_speak_again">Speak again</string>
+    <string name="voice_listen_again">Listen again</string>
+    <string name="voice_meaning_title">Meaning in Bangla</string>
+    <string name="voice_need_mic">Barta needs the microphone. Allow it in Barta settings.</string>
+    <string name="voice_open_settings">Open settings</string>
+    <string name="voice_mic_busy">The microphone could not start. Another app may be using it.</string>
+    <string name="voice_too_short">The recording was too short.</string>
+    <string name="voice_no_speech">No speech was heard.</string>
+
+    <string name="ai_hint_selection">Works on the selected text.</string>
+    <string name="ai_hint_before_cursor">Works on the text before the cursor. Select text to change only part of it.</string>
+    <string name="ai_hint_empty">Type or select some text first.</string>
+    <string name="ai_fix">Fix</string>
+    <string name="ai_pro">Professional</string>
+    <string name="ai_casual">Casual</string>
+    <string name="ai_short">Short</string>
+    <string name="ai_to_en">→ English</string>
+    <string name="ai_to_bn">→ বাংলা</string>
+    <string name="ai_to_vi">→ Vietnamese</string>
+    <string name="ai_working">Working…</string>
+    <string name="ai_done">Done. Undo brings the old text back.</string>
+    <string name="ai_back_to_keys">Keyboard</string>
+    <string name="ai_back">Back</string>
+    <string name="ai_cancel">Cancel</string>
+    <string name="ai_close">Close</string>
+    <string name="ai_try_again">Try again</string>
+    <string name="ai_insert">Insert</string>
+    <string name="ai_check_title">What the client reads (Google Translate, Vietnamese → English)</string>
+    <string name="ai_need_translate_key">Add a Google Translate key in settings</string>
+    <string name="ai_field_changed">The text box changed meanwhile, so nothing was inserted.</string>
+    <string name="ai_empty_reply">The AI gave an empty reply. Try again.</string>
+    <string name="ai_not_in_password">Voice and AI are off in password fields</string>
+
+    <string name="edit_left">Left</string>
+    <string name="edit_right">Right</string>
+    <string name="edit_up">Up</string>
+    <string name="edit_down">Down</string>
+    <string name="edit_select">Select</string>
+    <string name="edit_select_all">Select all</string>
+    <string name="edit_copy">Copy</string>
+    <string name="edit_paste">Paste</string>
+    <string name="edit_cut">Cut</string>
+    <string name="edit_undo">Undo</string>
+    <string name="edit_redo">Redo</string>
+    <string name="edit_line_start">Line start</string>
+    <string name="edit_line_end">Line end</string>
+    <string name="edit_delete_all">Delete all</string>
+    <string name="edit_delete">Delete</string>
+
+    <string name="clip_recent">Recent</string>
+    <string name="clip_manage">Manage</string>
+    <string name="clip_done">Done</string>
+    <string name="clip_clear_unpinned">Clear unpinned</string>
+    <string name="clip_empty">Text you copy shows up here</string>
+    <string name="clip_pin">Pin</string>
+    <string name="clip_delete">Remove</string>
+
+    <string name="emoji_tab_search">Search emoji</string>
+    <string name="emoji_tab_recent">Recent emoji</string>
+    <string name="emoji_abc">ABC</string>
+    <string name="emoji_gif">GIF</string>
+    <string name="gif_coming">GIFs come in a later update</string>
+    <string name="emoji_recent_empty">Emojis you use show up here</string>
+    <string name="emoji_search_hint">Search emoji</string>
+    <string name="emoji_no_results">No emoji found</string>
+    <string name="emoji_back">Back</string>
+
+    <!-- Settings: header and setup -->
+    <string name="settings_subtitle">Your Bangla and English keyboard</string>
+    <string name="setup_title">Set up</string>
+    <string name="setup_enable">1. Enable Barta</string>
+    <string name="setup_switch">2. Switch to Barta</string>
+    <string name="setup_status_disabled">Barta is not enabled yet. Tap "Enable Barta" and turn it on.</string>
+    <string name="setup_status_enabled">Barta is enabled. Tap "Switch to Barta" to start using it.</string>
+    <string name="setup_status_ready">Barta is your current keyboard.</string>
+    <string name="test_field_hint">Type here to test the keyboard</string>
+
+    <!-- Settings: appearance and layout -->
+    <string name="section_layout">Appearance &amp; layout</string>
+    <string name="pref_number_row">Number row</string>
+    <string name="pref_number_row_summary">Adds an extra row of numbers</string>
+    <string name="pref_large_number_row">Large number row</string>
+    <string name="pref_hide_hints">Hide long-press hints</string>
+    <string name="pref_hide_hints_summary">Hides the small characters in the key corners</string>
+    <string name="pref_height_portrait">Keyboard height (portrait)</string>
+    <string name="pref_height_landscape">Keyboard height (landscape)</string>
+    <string name="pref_always_enter">Always show the Enter button</string>
+    <string name="pref_always_enter_summary">Never show an emoji key in place of Enter</string>
+
+    <!-- Settings: keys -->
+    <string name="section_keys">Keys</string>
+    <string name="pref_long_press">Long-press duration</string>
+    <string name="pref_popup_anim">Key popup animation</string>
+    <string name="pref_popup_anim_summary">How long the key popup takes to grow in and fade out. 0 = no animation</string>
+    <string name="pref_popup_anim_style">Key popup animation style</string>
+    <string name="popup_anim_smooth">Smooth</string>
+    <string name="popup_anim_linear">Linear</string>
+    <string name="popup_anim_bounce">Bounce</string>
+    <string name="popup_anim_fade">Fade</string>
+    <string name="pref_popup_dismiss">Key popup stay time</string>
+    <string name="pref_popup_dismiss_summary">How long the key popup stays after you lift your finger</string>
+    <string name="pref_space_cursor_delay">Space-bar cursor: long-press delay</string>
+    <string name="pref_space_cursor_delay_summary">Hold the space bar, then slide to move the cursor</string>
+    <string name="pref_space_cursor_speed">Space-bar cursor: speed</string>
+    <string name="pref_vibration">Key vibration</string>
+    <string name="pref_sound">Key sound</string>
+    <string name="feedback_system">System default</string>
+    <string name="feedback_on">On</string>
+    <string name="feedback_off">Off</string>
+    <string name="reset_defaults">Reset to defaults</string>
+    <string name="reset_done">Settings reset</string>
+
+    <string name="value_percent">%1$d%%</string>
+    <string name="value_ms">%1$d ms</string>
+    <string name="value_plain">%1$d</string>
+    <string name="version_footer">Version %1$s</string>
+
+    <string name="section_clipboard">Clipboard</string>
+    <string name="pref_clipboard_keep">Keep copied text for</string>
+    <string name="pref_clipboard_keep_summary">Pinned items always stay. Passwords copied from a password manager are hidden and removed after one minute.</string>
+    <string name="keep_hour">1 hour</string>
+    <string name="keep_day">1 day</string>
+    <string name="keep_week">1 week</string>
+    <string name="keep_forever">Always</string>
+
+    <string name="section_ai">Voice &amp; AI</string>
+    <string name="pref_ai_provider">AI provider</string>
+    <string name="pref_gemini_key">Gemini API key</string>
+    <string name="pref_translate_key">Google Translate key</string>
+    <string name="pref_translate_key_summary">Used only to check Vietnamese messages (Vietnamese → English). Needs the Cloud Translation API turned on. The first 500,000 characters each month are free.</string>
+    <string name="pref_key_none">Not set</string>
+    <string name="pref_key_hint">Paste the key here</string>
+    <string name="pref_key_save">Save</string>
+    <string name="pref_key_clear">Remove</string>
+    <string name="pref_key_saved">Saved. Keys are encrypted on this phone and never backed up or synced.</string>
+    <string name="pref_key_test">Test Gemini</string>
+    <string name="pref_key_testing">Testing…</string>
+    <string name="pref_key_ok">Gemini works (%1$s, %2$d ms)</string>
+    <string name="pref_model">Main model</string>
+    <string name="pref_fallback_model">Backup model (when the main one is busy)</string>
+    <string name="pref_style">Your style for client messages (English and Vietnamese)</string>
+    <string name="pref_examples">Messages you wrote before (optional)</string>
+    <string name="pref_text_save">Save</string>
+    <string name="pref_text_saved">Saved</string>
+    <string name="pref_mic">Microphone</string>
+    <string name="pref_mic_allowed">Allowed</string>
+    <string name="pref_mic_allow">Allow microphone</string>
+
+    <string name="section_text_correction">Text correction</string>
+    <string name="pref_show_suggestions">Show suggestions</string>
+    <string name="pref_personalized">Personalized suggestions</string>
+    <string name="pref_personalized_summary">Use the words you type to improve suggestions</string>
+    <string name="pref_next_word">Next-word suggestions</string>
+    <string name="pref_pause_learning">Pause learning</string>
+    <string name="pref_pause_learning_summary">Stop saving new words for now. Password fields are never learned.</string>
+    <string name="pref_dictionary_size">Learned words: %1$d</string>
+    <string name="pref_clear_dictionary">Clear dictionary</string>
+    <string name="pref_clear_dictionary_confirm">Delete every word Barta learned from your typing? This cannot be undone.</string>
+    <string name="pref_clear_dictionary_yes">Delete</string>
+    <string name="suggest_more">More suggestions</string>
+    <string name="copied">Copied</string>
+    <string name="cut_done">Cut</string>
+    <string name="text_box_empty">The text box is empty</string>
+    <string name="clipboard_nothing_to_paste">Clipboard is empty</string>
+    <string name="voice_no_audio">The microphone sent no sound. Another app may be using it (a call, a voice note or the Google Assistant). Close it and try again.</string>
+    <string name="voice_send_again">Send again</string>
+    <string name="voice_pending">Your last recording was not turned into text yet.</string>
+    <string name="voice_pending_delete">Record new</string>
+    <string name="voice_pending_send">Send it</string>
+</resources>

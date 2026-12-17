@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Barta" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="colorPrimary">@color/settings_accent</item>
+        <item name="colorOnPrimary">#FF00201D</item>
+        <item name="colorSecondary">@color/settings_accent</item>
+        <item name="colorAccent">@color/settings_accent</item>
+        <item name="android:colorBackground">@color/settings_background</item>
+        <item name="android:windowBackground">@color/settings_background</item>
+        <item name="android:statusBarColor">@color/settings_background</item>
+        <item name="android:navigationBarColor">@color/settings_background</item>
+    </style>
+</resources>

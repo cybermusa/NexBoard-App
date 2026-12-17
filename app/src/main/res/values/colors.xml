@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Default "Navy" keyboard theme, sampled from the reference screenshots. -->
+    <color name="kb_background">#FF111320</color>
+    <color name="kb_key">#FF191B28</color>
+    <color name="kb_key_pressed">#FF2C2F40</color>
+    <color name="kb_popup">#FF30323E</color>
+    <color name="kb_popup_selected">#FF4A4E60</color>
+    <color name="kb_label">#FFD1D1D4</color>
+    <color name="kb_hint">#FF8C8C94</color>
+    <color name="kb_icon">#FF868D95</color>
+    <color name="kb_toolbar_mic">#FFA9B1B6</color>
+    <color name="kb_accent">#FF80CBC4</color>
+
+    <color name="settings_background">#FF111320</color>
+    <color name="settings_card">#FF191B28</color>
+    <color name="settings_text">#FFEDEDF0</color>
+    <color name="settings_subtext">#FF9A9DA8</color>
+    <color name="settings_accent">#FF80CBC4</color>
+    <color name="launcher_background">#FF111320</color>
+</resources>

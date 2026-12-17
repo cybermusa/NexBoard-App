@@ -1,0 +1,58 @@
+﻿import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+
+plugins {
+    id("com.android.application")
+    id("org.jetbrains.kotlin.android")
+}
+
+android {
+    namespace = "com.barta.keyboard"
+    compileSdk = 35
+
+    defaultConfig {
+        applicationId = "com.barta.keyboard"
+        minSdk = 29
+        targetSdk = 35
+        versionCode = 14
+        versionName = "0.5.8"
+    }
+
+    // One fixed signing key kept in the project, so every build installs as an update over the
+    // last one and the phone keeps Barta's settings. (A different key forces an uninstall.)
+    // It is a copy of this PC's Android Studio debug key, the key the first install used.
+    signingConfigs {
+        getByName("debug") {
+            storeFile = rootProject.file("keystore/barta-debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
+    }
+
+    buildTypes {
+        debug {
+            signingConfig = signingConfigs.getByName("debug")
+        }
+        release {
+            isMinifyEnabled = false
+            signingConfig = signingConfigs.getByName("debug")
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget.set(JvmTarget.JVM_17)
+    }
+}
+
+dependencies {
+    implementation("androidx.core:core-ktx:1.15.0")
+    implementation("androidx.appcompat:appcompat:1.7.0")
+    implementation("com.google.android.material:material:1.12.0")
+}
