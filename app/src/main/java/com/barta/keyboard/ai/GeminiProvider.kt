@@ -13,8 +13,10 @@ import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Gemini over its REST API, with the user's own key (ported from VoiceQuill's GeminiClient).
- * Main model Flash-Lite; when it is busy (429/5xx) the backup model is tried at once, then the
- * main model once more after a short wait.
+ * Main model Flash-Lite. When it is busy (429/5xx or no reply in time) it is tried twice more
+ * after short waits, and only then the backup model: the backup is a bigger "thinking" model that
+ * can take 20 s or more, which is what made some voice messages take 20–40 s (seen on 2026-12-17:
+ * Flash-Lite 503, then the backup timed out after 20 s, then Flash-Lite answered in 1.6 s).
  */
 class GeminiProvider(
     private val secrets: SecureStore,
@@ -47,7 +49,12 @@ class GeminiProvider(
 
         val primary = settings.model
         val backup = settings.fallbackModel.takeIf { it.isNotBlank() && it != primary }
-        val plan = listOfNotNull(primary to 0L, backup?.let { it to 0L }, primary to RETRY_DELAY_MS)
+        val plan = listOfNotNull(
+            primary to 0L,
+            primary to FIRST_RETRY_DELAY_MS,
+            primary to RETRY_DELAY_MS,
+            backup?.let { it to 0L },
+        )
 
         val started = System.currentTimeMillis()
         var lastError: AiException? = null
@@ -188,9 +195,11 @@ class GeminiProvider(
 
     companion object {
         private const val TAG = "BartaAi"
-        private const val RETRY_DELAY_MS = 1_500L
-        private const val TEXT_TIMEOUT_MS = 20_000
-        private const val AUDIO_TIMEOUT_MS = 40_000
+        private const val FIRST_RETRY_DELAY_MS = 300L
+        private const val RETRY_DELAY_MS = 1_200L
+        /** Flash-Lite answers text in 1–2 s; a call still waiting after this is stuck, so retry. */
+        private const val TEXT_TIMEOUT_MS = 10_000
+        private const val AUDIO_TIMEOUT_MS = 30_000
 
         /** Which thinking setting each model accepted, so a refusal is only paid for once. */
         private val thinkModes = ConcurrentHashMap<String, ThinkMode>()

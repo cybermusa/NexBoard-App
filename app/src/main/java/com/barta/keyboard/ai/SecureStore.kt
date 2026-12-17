@@ -11,7 +11,7 @@ import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
 /**
- * Secret keys (Gemini key, Google Translate key, later the sync token), encrypted with an AES key
+ * Secret keys (Gemini key, later the sync token), encrypted with an AES key
  * that lives in the Android Keystore and never leaves the phone. Kept apart from the normal
  * settings; nothing here is backed up (allowBackup=false) or synced.
  */
@@ -19,10 +19,14 @@ class SecureStore private constructor(context: Context) {
 
     enum class Secret(val pref: String) {
         GEMINI_KEY("gemini_key"),
-        TRANSLATE_KEY("translate_key"),
     }
 
     private val prefs = context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+
+    init {
+        // The Google Translate key was dropped (v0.6.2): do not keep it on the phone.
+        if (prefs.contains(OLD_TRANSLATE_KEY)) prefs.edit().remove(OLD_TRANSLATE_KEY).apply()
+    }
 
     fun get(secret: Secret): String {
         val stored = prefs.getString(secret.pref, null) ?: return ""
@@ -69,6 +73,7 @@ class SecureStore private constructor(context: Context) {
         private const val ALIAS = "barta_secrets"
         private const val TRANSFORMATION = "AES/GCM/NoPadding"
         private const val IV_BYTES = 12
+        private const val OLD_TRANSLATE_KEY = "translate_key"
 
         /** Shows the first and last characters only, e.g. "AIza…x9Q". */
         fun mask(value: String): String =

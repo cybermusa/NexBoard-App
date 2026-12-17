@@ -46,9 +46,25 @@ object AiPrompts {
 
     fun compose(mode: VoiceMode): String = buildString {
         appendLine("The audio is the user dictating a message.")
+        appendComposeRules(mode, "audio")
+        appendLine("If the audio has no speech, return an empty message.")
+    }
+
+    /** The fast voice path: the phone's speech recognition already wrote [transcript]. */
+    fun composeFromText(transcript: String, mode: VoiceMode): String = buildString {
+        appendLine("The user dictated a message and the phone's speech recognition wrote it down. Here is that raw transcript:")
+        appendLine("<transcript>")
+        appendLine(transcript)
+        appendLine("</transcript>")
+        appendLine("It has no punctuation and may have misheard words: words that sound alike, wrong spellings, English words written in Bangla letters (\"ফেসবুক\", \"অ্যাকাউন্ট\") or Bangla words written in English letters. Work out what the user really said from context, and fix it.")
+        appendComposeRules(mode, "transcript")
+        appendLine("If the transcript is empty or only noise, return an empty message.")
+    }
+
+    private fun StringBuilder.appendComposeRules(mode: VoiceMode, source: String) {
         appendLine("The output language is ${mode.language}.")
         appendLine("If the user starts with an instruction about the language, for example \"ইংলিশে লেখো\", \"বাংলায় লেখো\", \"write this in Vietnamese\" or \"ভিয়েতনামিজে লেখো\", use that language instead, for this message only.")
-        appendLine("Other parts of the audio may also be instructions to you rather than message content: about tone, length or what to say (\"নরম টোনে লেখো\", \"make it formal\", \"ওনাকে বলো যে কাজ চলছে\"). Follow them and never write any instruction into the message.")
+        appendLine("Other parts of the $source may also be instructions to you rather than message content: about tone, length or what to say (\"নরম টোনে লেখো\", \"make it formal\", \"ওনাকে বলো যে কাজ চলছে\"). Follow them and never write any instruction into the message.")
         when (mode) {
             VoiceMode.BN -> appendLine("For Bangla: write clean, correctly punctuated Bangla of what the user said; do not turn it into a formal client message unless asked.")
             VoiceMode.EN -> appendLine("For English: write a polished English message in the user's client style.")
@@ -57,8 +73,19 @@ object AiPrompts {
                 appendLine("Keep it short and simple with exactly the user's meaning: short sentences, common words, no idioms, no slang. meaning_bn is its Bangla translation and language is \"Vietnamese\".")
             }
         }
-        appendLine("If the audio has no speech, return an empty message.")
     }
+
+    /**
+     * The Vietnamese check: what the client will read. A separate call with its own short system
+     * prompt, so the user's style guide cannot make it a polished rewrite.
+     */
+    fun viCheckSystem(): String = """
+        You are a literal Vietnamese → English translator, like Google Translate.
+        Translate the Vietnamese text word for word into plain English. Keep its exact meaning, tone and mistakes: never improve, shorten, explain or add anything.
+        Reply with JSON only: "message" is the English translation, "meaning_bn" is an empty string, "language" is "English".
+    """.trimIndent()
+
+    fun viCheck(vietnamese: String): String = "<text>\n$vietnamese\n</text>"
 
     fun listen(): String = """
         The audio is a voice message the user received from a client, played through a phone speaker, so it may be noisy, quiet, accented or unclear.

@@ -5,6 +5,13 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
 
+    <!-- Lets Barta find the phone's speech recognition service (fast voice typing, Android 11+). -->
+    <queries>
+        <intent>
+            <action android:name="android.speech.RecognitionService" />
+        </intent>
+    </queries>
+
     <!-- Keys and tokens (later phases) must never leave the phone: no backup, no device transfer. -->
     <application
         android:allowBackup="false"

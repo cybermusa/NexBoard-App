@@ -28,6 +28,8 @@ import com.barta.keyboard.ai.AiPrompts
 import com.barta.keyboard.ai.AiProvider
 import com.barta.keyboard.ai.AiRunner
 import com.barta.keyboard.ai.AiSettings
+import com.barta.keyboard.ai.PhoneSpeech
+import com.barta.keyboard.ai.VoiceEngine
 import com.barta.keyboard.ai.RefineAction
 import com.barta.keyboard.ai.SecureStore
 import com.google.android.material.button.MaterialButton
@@ -216,6 +218,7 @@ class SettingsActivity : AppCompatActivity() {
         }
         refreshers += refreshMic
         refreshMic()
+        card.addView(voiceEngineRow(ai))
 
         card.addView(text(getString(R.string.pref_ai_provider) + ": " + ai.provider.label, 14f, subColor).apply { setPadding(0, dp(10), 0, 0) })
         card.addView(keyRow(R.string.pref_gemini_key, null, SecureStore.Secret.GEMINI_KEY, secrets))
@@ -237,12 +240,46 @@ class SettingsActivity : AppCompatActivity() {
         })
         card.addView(testStatus)
 
-        card.addView(keyRow(R.string.pref_translate_key, R.string.pref_translate_key_summary, SecureStore.Secret.TRANSLATE_KEY, secrets))
         card.addView(textRow(R.string.pref_model, ai.model, singleLine = true) { ai.model = it })
         card.addView(textRow(R.string.pref_fallback_model, ai.fallbackModel, singleLine = true) { ai.fallbackModel = it })
         card.addView(textRow(R.string.pref_style, ai.styleGuide, singleLine = false) { ai.styleGuide = it })
         card.addView(textRow(R.string.pref_examples, ai.examples, singleLine = false) { ai.examples = it })
         content.addView(card)
+    }
+
+    /** Fast (phone speech recognition + AI fix) or the whole recording to the AI. */
+    private fun voiceEngineRow(ai: AiSettings): View {
+        val col = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(0, dp(12), 0, dp(4))
+        }
+        col.addView(text(getString(R.string.pref_voice_engine), 16f, textColor))
+        val group = MaterialButtonToggleGroup(this).apply {
+            isSingleSelection = true
+            isSelectionRequired = true
+        }
+        val ids = listOf(
+            VoiceEngine.PHONE to R.string.pref_voice_engine_phone,
+            VoiceEngine.AI_AUDIO to R.string.pref_voice_engine_audio,
+        ).associate { (engine, label) ->
+            val b = MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
+                id = View.generateViewId()
+                text = getString(label)
+                isAllCaps = false
+                maxLines = 1
+            }
+            group.addView(b, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            engine to b.id
+        }
+        ids[ai.voiceEngine]?.let { group.check(it) }
+        group.addOnButtonCheckedListener { _, checkedId, isChecked ->
+            if (!isChecked) return@addOnButtonCheckedListener
+            ids.entries.firstOrNull { it.value == checkedId }?.let { ai.voiceEngine = it.key }
+        }
+        col.addView(group, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(4) })
+        val summary = if (PhoneSpeech.available(this)) R.string.pref_voice_engine_summary else R.string.pref_voice_engine_unavailable
+        col.addView(text(getString(summary), 13f, subColor))
+        return col
     }
 
     /** A secret key: shows only a masked form; paste a new one, Save or Remove. */

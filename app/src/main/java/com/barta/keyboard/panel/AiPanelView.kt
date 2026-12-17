@@ -12,15 +12,15 @@ import com.barta.keyboard.ai.AiPrompts
 import com.barta.keyboard.ai.AiProvider
 import com.barta.keyboard.ai.AiRunner
 import com.barta.keyboard.ai.AiSettings
-import com.barta.keyboard.ai.GoogleTranslate
 import com.barta.keyboard.ai.RefineAction
-import com.barta.keyboard.ai.SecureStore
+import com.barta.keyboard.ai.VietnameseCheck
 import com.barta.keyboard.keyboard.KeyboardTheme
 
 /**
  * The ✨ button: rewrites the selection, or the text before the cursor.
  * Fix / Professional / Casual / Short / Translate to EN, বাংলা, VI. The new text replaces the
- * old (Undo takes it back); Vietnamese is previewed first with Google Translate's English.
+ * old (Undo takes it back); Vietnamese is previewed first with a literal
+ * English translation by the AI (what the client reads).
  */
 @SuppressLint("ViewConstructor")
 class AiPanelView(
@@ -87,12 +87,11 @@ class AiPanelView(
             val provider = AiProvider.create(appContext)
             var result = provider.fromText(AiPrompts.system(settings), AiPrompts.refine(source.text, action))
             // → Vietnamese must really be Vietnamese; ask once more if the model wrote English.
-            if (action == RefineAction.TO_VI && result.message.isNotBlank() && !VI_LETTERS.containsMatchIn(result.message)) {
+            if (action == RefineAction.TO_VI && result.message.isNotBlank() && !VietnameseCheck.looksVietnamese(result.message)) {
                 result = provider.fromText(AiPrompts.system(settings), AiPrompts.refine(result.message, action))
             }
             val check = if (action == RefineAction.TO_VI && result.message.isNotBlank()) {
-                val translate = GoogleTranslate(SecureStore.get(appContext))
-                if (translate.hasKey) runCatching { translate.viToEn(result.message) } else null
+                VietnameseCheck.toEnglish(provider, result.message)
             } else {
                 null
             }
@@ -130,7 +129,7 @@ class AiPanelView(
 
     private fun showViPreview(source: com.barta.keyboard.panel.AiSource, message: String, check: Result<String>?) {
         val col = column(Gravity.TOP)
-        val checkText = check?.fold({ it }, { AiRunner.message(it) }) ?: context.getString(R.string.ai_need_translate_key)
+        val checkText = check?.fold({ it }, { AiRunner.message(it) }).orEmpty()
         col.addView(ui.preview(message, context.getString(R.string.ai_check_title), checkText), LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
         val buttons = ui.row()
         buttons.addView(ui.button(ui.closeLabel()) { showChoices() })
@@ -177,9 +176,5 @@ class AiPanelView(
     override fun onDetachedFromWindow() {
         stopAll()
         super.onDetachedFromWindow()
-    }
-
-    private companion object {
-        val VI_LETTERS = Regex("[ăơưđĂƠƯĐạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]")
     }
 }

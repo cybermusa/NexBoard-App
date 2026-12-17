@@ -21,22 +21,31 @@ import com.barta.keyboard.ai.AiResult
 import com.barta.keyboard.ai.AiRunner
 import com.barta.keyboard.ai.AiSettings
 import com.barta.keyboard.ai.AudioRecorder
-import com.barta.keyboard.ai.GoogleTranslate
+import com.barta.keyboard.ai.PhoneSpeech
 import com.barta.keyboard.ai.RefineAction
-import com.barta.keyboard.ai.SecureStore
+import com.barta.keyboard.ai.VietnameseCheck
+import com.barta.keyboard.ai.VoiceStats
+import com.barta.keyboard.ai.VoiceEngine
 import com.barta.keyboard.ai.VoiceMode
+import android.speech.SpeechRecognizer
+import android.util.Log
 import com.barta.keyboard.keyboard.KeyboardTheme
 
 /**
- * Voice typing. Opening the panel starts recording at once in the chosen mode (বাংলা / EN / VI);
- * Stop sends the audio to the AI, which returns the message:
+ * Voice typing. Opening the panel starts listening at once in the chosen mode (বাংলা / EN / VI).
+ * Two ways to turn speech into text ([VoiceEngine], a setting):
+ * - PHONE (default, fast): the phone's own speech recognition writes the words live
+ *   ([PhoneSpeech]); Stop sends only that text to the AI, which fixes it and applies the mode
+ *   and any spoken instruction.
+ * - AI_AUDIO: the recording itself goes to the AI.
+ * Then:
  * - বাংলা and EN: inserted straight away (Undo can take it back).
- * - VI: preview first, with the official Google Translate Vietnamese → English under it.
- * - Listen: records a client's voice message from the speaker; shows the transcript and its
- *   Bangla meaning.
+ * - VI: preview first, with the AI's literal Vietnamese → English under it.
+ * - Listen: always records audio for the AI (a client's voice message from the speaker, in any
+ *   language); shows the transcript and its Bangla meaning.
  *
- * Fail-safe: a finished recording is kept ([AudioRecorder.pending]) until its text is in. If the
- * AI call fails it can be sent again, and if the keyboard closed mid-way, the next open offers it.
+ * Fail-safe: a finished recording or transcript is kept until its text is in. If the AI call
+ * fails it can be sent again, and if the keyboard closed mid-way, the next open offers it.
  */
 @SuppressLint("ViewConstructor")
 class VoicePanelView(
@@ -53,13 +62,18 @@ class VoicePanelView(
     private var listening = false
     private var startedAt = 0L
 
+    /** Set while the phone's speech recognition is listening. */
+    private var speech: PhoneSpeech? = null
+    private var speechLevel = 0
+    private val pendingText: java.io.File get() = java.io.File(context.cacheDir, "barta_pending.txt")
+
     private val modeChips = mutableMapOf<VoiceMode, android.widget.TextView>()
     private val listenChip: android.widget.TextView
     private val body = FrameLayout(context)
 
     private val ticker = object : Runnable {
         override fun run() {
-            if (!recorder.isRecording) return
+            if (!recorder.isRecording && speech == null) return
             updateRecording()
             handler.postDelayed(this, 120L)
         }
@@ -69,6 +83,7 @@ class VoicePanelView(
     private var timerText: android.widget.TextView? = null
     private var levelBar: View? = null
     private var levelTrack: FrameLayout? = null
+    private var liveText: android.widget.TextView? = null
 
     init {
         setBackgroundColor(theme.background)
@@ -96,7 +111,7 @@ class VoicePanelView(
     fun open() {
         listening = false
         styleChips()
-        if (recorder.waiting() != null) showPending() else start()
+        if (recorder.waiting() != null || waitingText() != null) showPending() else start()
     }
 
     /** Called when the panel closes or the keyboard hides: stop without sending. */
@@ -107,6 +122,12 @@ class VoicePanelView(
             val long = SystemClock.uptimeMillis() - startedAt > 2_000
             if (keepRecording && long && recorder.stop()) recorder.keep() else recorder.cancel()
         }
+        speech?.let { s ->
+            // Same for the phone path: keep what was heard so far.
+            if (keepRecording && s.text.isNotBlank()) keepText(s.text)
+            s.cancel()
+        }
+        speech = null
         job?.cancel()
         job = null
     }
@@ -141,10 +162,59 @@ class VoicePanelView(
     private fun start() {
         stopAll()
         recorder.pending.delete() // a new recording replaces one that was never sent
+        pendingText.delete()
         if (context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             showError(context.getString(R.string.voice_need_mic), context.getString(R.string.voice_open_settings)) { actions.openSettings() }
             return
         }
+        if (!listening && settings.voiceEngine == VoiceEngine.PHONE && PhoneSpeech.available(context)) {
+            startPhone()
+        } else {
+            startAudio()
+        }
+    }
+
+    private fun startPhone() {
+        val s = PhoneSpeech(context, object : PhoneSpeech.Listener {
+            override fun onText(text: String) {
+                liveText?.let {
+                    it.text = text
+                    it.setTextColor(theme.label)
+                }
+            }
+
+            override fun onLevel(level: Int) {
+                speechLevel = level
+            }
+
+            override fun onDone(text: String, error: Int?) {
+                val done = speech ?: return
+                speech = null
+                val wait = if (done.stopTappedAt > 0) SystemClock.uptimeMillis() - done.stopTappedAt else -1
+                VoiceStats.log(context, "phone speech: ${(SystemClock.uptimeMillis() - startedAt) / 1000} s spoken, ${text.length} chars, last words ${wait} ms after Stop, error $error")
+                handler.removeCallbacks(ticker)
+                phoneDone(text, error)
+            }
+        })
+        speech = s
+        speechLevel = 0
+        startedAt = SystemClock.uptimeMillis()
+        try {
+            s.start(PhoneSpeech.languageFor(settings.voiceMode))
+        } catch (e: Exception) {
+            Log.w(TAG, "phone speech could not start", e)
+            speech = null
+            s.cancel()
+            phoneDone("", SpeechRecognizer.ERROR_CLIENT)
+            return
+        }
+        showRecording()
+        handler.post(ticker)
+    }
+
+    /** Records audio for the AI: the AI_AUDIO setting, Listen, or when the phone's recognition failed. */
+    private fun startAudio() {
+        stopAll(keepRecording = false)
         try {
             recorder.start()
         } catch (e: Exception) {
@@ -158,11 +228,14 @@ class VoicePanelView(
 
     private fun showRecording() {
         val col = column()
-        col.addView(
-            ui.text(context.getString(if (listening) R.string.voice_hint_listen else R.string.voice_hint_speak), 14f, theme.hint).apply {
-                gravity = Gravity.CENTER
-            },
-        )
+        // On the phone path the words appear here live, in place of the hint (2 lines, newest
+        // words kept), so the panel keeps its height and Stop stays on screen.
+        val hint = ui.text(context.getString(if (listening) R.string.voice_hint_listen else R.string.voice_hint_speak), 14f, theme.hint).apply {
+            gravity = Gravity.CENTER
+            maxLines = 2
+            ellipsize = android.text.TextUtils.TruncateAt.START
+        }
+        col.addView(hint, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
         val timer = ui.text("0:00", 28f, theme.label, bold = true).apply { gravity = Gravity.CENTER }
         col.addView(timer, wrap().apply { topMargin = ui.dp(6) })
         val track = FrameLayout(context).apply { background = PanelUi.rounded(theme.key, ui.dp(3).toFloat()) }
@@ -189,6 +262,7 @@ class VoicePanelView(
         timerText = timer
         levelTrack = track
         levelBar = bar
+        liveText = hint.takeIf { speech != null }
     }
 
     private fun updateRecording() {
@@ -196,7 +270,8 @@ class VoicePanelView(
         timerText?.text = "%d:%02d".format(secs / 60, secs % 60)
         val track = levelTrack ?: return
         val bar = levelBar ?: return
-        val w = track.width * recorder.level() / 100
+        val level = if (speech != null) speechLevel else recorder.level()
+        val w = track.width * level / 100
         if (bar.layoutParams.width != w) {
             bar.layoutParams = bar.layoutParams.apply { width = w }
         }
@@ -205,6 +280,12 @@ class VoicePanelView(
 
     private fun finishRecording() {
         handler.removeCallbacks(ticker)
+        speech?.let { s ->
+            // The last piece arrives in a moment, then phoneDone() sends the text.
+            showWorking(s.text)
+            s.stop()
+            return
+        }
         val elapsed = SystemClock.uptimeMillis() - startedAt
         if (!recorder.stop()) {
             val message = if (elapsed < 1_500) R.string.voice_too_short else R.string.voice_no_audio
@@ -212,6 +293,76 @@ class VoicePanelView(
             return
         }
         send(recorder.keep(), listening)
+    }
+
+    private fun phoneDone(text: String, error: Int?) {
+        if (text.isNotBlank()) {
+            sendText(keepText(text))
+            return
+        }
+        when (error) {
+            null, SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT ->
+                showError(context.getString(R.string.voice_no_speech), context.getString(R.string.voice_speak_again)) { start() }
+            SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS ->
+                showError(context.getString(R.string.voice_need_mic), context.getString(R.string.voice_open_settings)) { actions.openSettings() }
+            else -> showError(
+                context.getString(phoneErrorText(error), error),
+                context.getString(R.string.voice_speak_again),
+                secondary = context.getString(R.string.voice_use_ai_audio) to { startAudio() },
+            ) { start() }
+        }
+    }
+
+    private fun keepText(text: String): String {
+        runCatching { pendingText.writeText(text) }
+        return text
+    }
+
+    /** A transcript from the phone path that was never sent, if not too old. */
+    private fun waitingText(): String? = pendingText.takeIf {
+        it.exists() && System.currentTimeMillis() - it.lastModified() < PENDING_KEEP_MS
+    }?.let { runCatching { it.readText() }.getOrNull() }?.takeIf { it.isNotBlank() }
+
+    /** The fast path: the phone's transcript goes to the AI as text. */
+    private fun sendText(transcript: String) {
+        showWorking(transcript)
+        val mode = settings.voiceMode
+        val token = actions.fieldToken()
+        val appContext = context.applicationContext
+        val sentAt = SystemClock.uptimeMillis()
+        job = AiRunner.run({
+            val provider = AiProvider.create(appContext)
+            val system = AiPrompts.system(settings)
+            val result = provider.fromText(system, AiPrompts.composeFromText(transcript, mode))
+            finishVi(provider, system, mode, false, result).also {
+                VoiceStats.log(appContext, "phone path ${mode.name}: AI ${result.model} ${result.elapsedMs} ms, total ${SystemClock.uptimeMillis() - sentAt} ms")
+            }
+        }) { r ->
+            job = null
+            r.onSuccess { (result, check, vi) ->
+                pendingText.delete()
+                onResult(result, check, vi, false, token)
+            }
+            r.onFailure {
+                showError(
+                    AiRunner.message(it),
+                    context.getString(R.string.voice_send_again),
+                    secondary = context.getString(R.string.voice_speak_again) to { start() },
+                ) { sendText(transcript) }
+            }
+        }
+    }
+
+    /** VI mode must give Vietnamese, checked by a literal English translation. */
+    private fun finishVi(provider: AiProvider, system: String, mode: VoiceMode, listen: Boolean, first: AiResult): Triple<AiResult, Result<String>?, Boolean> {
+        var result = first
+        // If the model answered in English anyway, translate it.
+        if (!listen && mode == VoiceMode.VI && result.message.isNotBlank() && !isVietnamese(result)) {
+            result = provider.fromText(system, AiPrompts.refine(result.message, RefineAction.TO_VI))
+        }
+        val vi = !listen && (mode == VoiceMode.VI || isVietnamese(result))
+        val viCheck = if (vi && result.message.isNotBlank()) VietnameseCheck.toEnglish(provider, result.message) else null
+        return Triple(result, viCheck, vi)
     }
 
     /** Sends a kept recording to the AI. On failure the same audio can be sent again. */
@@ -224,14 +375,12 @@ class VoicePanelView(
         job = AiRunner.run({
             val provider = AiProvider.create(appContext)
             val system = AiPrompts.system(settings)
-            var result = provider.fromAudio(file, mime, system, if (listen) AiPrompts.listen() else AiPrompts.compose(mode))
-            // VI mode must give Vietnamese. If the model answered in English anyway, translate it.
-            if (!listen && mode == VoiceMode.VI && result.message.isNotBlank() && !isVietnamese(result)) {
-                result = provider.fromText(system, AiPrompts.refine(result.message, RefineAction.TO_VI))
+            val sentAt = SystemClock.uptimeMillis()
+            val result = provider.fromAudio(file, mime, system, if (listen) AiPrompts.listen() else AiPrompts.compose(mode))
+            finishVi(provider, system, mode, listen, result).also {
+                val what = if (listen) "LISTEN" else mode.name
+                VoiceStats.log(appContext, "audio path $what: ${file.length() / 1024} KB, AI ${result.model} ${result.elapsedMs} ms, total ${SystemClock.uptimeMillis() - sentAt} ms")
             }
-            val vi = !listen && (mode == VoiceMode.VI || isVietnamese(result))
-            val viCheck = if (vi) translateCheck(appContext, result.message) else null
-            Triple(result, viCheck, vi)
         }) { r ->
             job = null
             r.onSuccess { (result, check, vi) ->
@@ -255,7 +404,10 @@ class VoicePanelView(
         val buttons = ui.row()
         buttons.addView(ui.button(context.getString(R.string.voice_pending_delete)) { start() })
         buttons.addView(ui.gapH(10))
-        buttons.addView(ui.button(context.getString(R.string.voice_pending_send), primary = true) { send(recorder.pending, false) })
+        val text = waitingText()
+        buttons.addView(ui.button(context.getString(R.string.voice_pending_send), primary = true) {
+            if (text != null) sendText(text) else send(recorder.pending, false)
+        })
         col.addView(buttons, wrap().apply { topMargin = ui.dp(14) })
         setBody(col)
     }
@@ -281,7 +433,7 @@ class VoicePanelView(
 
     private fun showViPreview(message: String, check: Result<String>?, token: Int) {
         val col = column(Gravity.TOP)
-        val checkText = check?.fold({ it }, { AiRunner.message(it) }) ?: context.getString(R.string.ai_need_translate_key)
+        val checkText = check?.fold({ it }, { AiRunner.message(it) }).orEmpty()
         col.addView(ui.preview(message, context.getString(R.string.ai_check_title), checkText), LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
         val buttons = ui.row()
         buttons.addView(ui.button(context.getString(R.string.voice_speak_again)) { start() })
@@ -312,8 +464,18 @@ class VoicePanelView(
         setBody(col)
     }
 
-    private fun showWorking() {
+    private fun showWorking(heard: String = "") {
         val col = column()
+        if (heard.isNotBlank()) {
+            col.addView(
+                ui.text(heard, 14f, theme.hint).apply {
+                    gravity = Gravity.CENTER
+                    maxLines = 3
+                    ellipsize = android.text.TextUtils.TruncateAt.START
+                },
+                LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = ui.dp(8) },
+            )
+        }
         col.addView(ProgressBar(context).apply {
             isIndeterminate = true
             indeterminateTintList = android.content.res.ColorStateList.valueOf(theme.accent)
@@ -344,6 +506,7 @@ class VoicePanelView(
     private fun cancel() {
         stopAll(keepRecording = false)
         recorder.pending.delete()
+        pendingText.delete()
         actions.closePanel()
     }
 
@@ -358,6 +521,7 @@ class VoicePanelView(
         timerText = null
         levelBar = null
         levelTrack = null
+        liveText = null
         body.removeAllViews()
         body.addView(v, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
     }
@@ -368,16 +532,17 @@ class VoicePanelView(
     }
 
     companion object {
-        /** Letters only Vietnamese uses (ă ơ ư đ and the stacked tone marks). */
-        private val VI_LETTERS = Regex("[ăơưđĂƠƯĐạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]")
+        private const val TAG = "BartaAi"
+        private const val PENDING_KEEP_MS = 30 * 60 * 1000L
 
         private fun isVietnamese(r: AiResult) =
-            r.language.contains("viet", ignoreCase = true) && VI_LETTERS.containsMatchIn(r.message)
+            r.language.contains("viet", ignoreCase = true) && VietnameseCheck.looksVietnamese(r.message)
 
-        private fun translateCheck(context: Context, text: String): Result<String>? {
-            val translate = GoogleTranslate(SecureStore.get(context))
-            if (!translate.hasKey) return null
-            return runCatching { translate.viToEn(text) }
+        private fun phoneErrorText(error: Int) = when (error) {
+            SpeechRecognizer.ERROR_NETWORK, SpeechRecognizer.ERROR_NETWORK_TIMEOUT -> R.string.voice_phone_error_network
+            SpeechRecognizer.ERROR_AUDIO, SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> R.string.voice_phone_error_busy
+            12, 13 -> R.string.voice_phone_error_language // ERROR_LANGUAGE_NOT_SUPPORTED / _UNAVAILABLE
+            else -> R.string.voice_phone_error
         }
     }
 }

@@ -47,8 +47,7 @@
     <string name="ai_close">Close</string>
     <string name="ai_try_again">Try again</string>
     <string name="ai_insert">Insert</string>
-    <string name="ai_check_title">What the client reads (Google Translate, Vietnamese → English)</string>
-    <string name="ai_need_translate_key">Add a Google Translate key in settings</string>
+    <string name="ai_check_title">What the client reads (Vietnamese → English, by the AI)</string>
     <string name="ai_field_changed">The text box changed meanwhile, so nothing was inserted.</string>
     <string name="ai_empty_reply">The AI gave an empty reply. Try again.</string>
     <string name="ai_not_in_password">Voice and AI are off in password fields</string>
@@ -143,8 +142,6 @@
     <string name="section_ai">Voice &amp; AI</string>
     <string name="pref_ai_provider">AI provider</string>
     <string name="pref_gemini_key">Gemini API key</string>
-    <string name="pref_translate_key">Google Translate key</string>
-    <string name="pref_translate_key_summary">Used only to check Vietnamese messages (Vietnamese → English). Needs the Cloud Translation API turned on. The first 500,000 characters each month are free.</string>
     <string name="pref_key_none">Not set</string>
     <string name="pref_key_hint">Paste the key here</string>
     <string name="pref_key_save">Save</string>
@@ -184,4 +181,15 @@
     <string name="voice_pending">Your last recording was not turned into text yet.</string>
     <string name="voice_pending_delete">Record new</string>
     <string name="voice_pending_send">Send it</string>
+    <!-- Voice typing: phone speech recognition path (v0.6.0) -->
+    <string name="voice_use_ai_audio">Record for AI</string>
+    <string name="voice_phone_error">The phone\'s speech recognition failed (error %d).</string>
+    <string name="voice_phone_error_network">The phone\'s speech recognition needs the internet (error %d).</string>
+    <string name="voice_phone_error_busy">The microphone is busy. Another app may be using it (error %d).</string>
+    <string name="voice_phone_error_language">This phone cannot recognize Bangla speech (error %d). Tap \"Record for AI\".</string>
+    <string name="pref_voice_engine">Voice typing</string>
+    <string name="pref_voice_engine_phone">Fast (phone)</string>
+    <string name="pref_voice_engine_audio">Audio to AI</string>
+    <string name="pref_voice_engine_summary">Fast: the phone\'s speech recognition writes the words, then the AI fixes them. Audio to AI: the recording goes to the AI (slower). Listen always sends the recording.</string>
+    <string name="pref_voice_engine_unavailable">This phone has no speech recognition service, so voice typing sends the recording to the AI.</string>
 </resources>

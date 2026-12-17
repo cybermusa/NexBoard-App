@@ -9,6 +9,13 @@ enum class VoiceMode(val label: String, val language: String) {
     VI("VI", "Vietnamese"),
 }
 
+/**
+ * How voice typing turns speech into text.
+ * - PHONE: the phone's own speech recognition writes the words, then the AI fixes the text (fast).
+ * - AI_AUDIO: the whole recording goes to the AI (slower, often more accurate).
+ */
+enum class VoiceEngine { PHONE, AI_AUDIO }
+
 /** Which AI service answers. Only Gemini for now; a new provider is a new class plus a value here. */
 enum class AiProviderId(val label: String) { GEMINI("Gemini") }
 
@@ -46,7 +53,12 @@ class AiSettings private constructor(context: Context) {
         get() = VoiceMode.entries.firstOrNull { it.name == sp.getString(K_VOICE_MODE, null) } ?: VoiceMode.BN
         set(v) = sp.edit().putString(K_VOICE_MODE, v.name).apply()
 
+    var voiceEngine: VoiceEngine
+        get() = VoiceEngine.entries.firstOrNull { it.name == sp.getString(K_VOICE_ENGINE, null) } ?: VoiceEngine.PHONE
+        set(v) = sp.edit().putString(K_VOICE_ENGINE, v.name).apply()
+
     companion object {
+        const val K_VOICE_ENGINE = "voice_engine"
         private const val FILE = "barta_ai"
         private const val K_PROVIDER = "provider"
         private const val K_MODEL = "model"
