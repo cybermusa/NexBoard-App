@@ -117,10 +117,14 @@ class PhoneSpeech(private val context: Context, private val listener: Listener) 
         override fun onPartialResults(partialResults: Bundle?) {
             if (finished) return
             val next = best(partialResults) ?: return
-            // Some recognizers (seen on the TECNO) do not end the piece after a pause: the live
-            // guess just starts again with the new words, and the earlier words never come as a
-            // result. Keep them as a finished piece.
-            if (restarted(live, next)) {
+            // Lengths only, never the words: to see how this phone's recognizer behaves.
+            Log.i(TAG, "partial ${next.length} (was ${live.length}, same start ${live.commonPrefixWith(next).length}) " +
+                "unstable ${partialResults?.getString(UNSTABLE_TEXT)?.length ?: -1} keys ${partialResults?.keySet()}")
+            // Some recognizers (Google's on the S25 and the TECNO) close a part of the speech
+            // on their own while the user keeps talking: the live guess then starts again (often
+            // from empty) with the new words, and the earlier words never come as a result.
+            // Keep them as a finished piece; the AI joins and fixes the pieces anyway.
+            if (live.isNotBlank() && (next.isBlank() || restarted(live, next))) {
                 pieces += live
                 trace += "s${live.length}"
             }
@@ -198,6 +202,9 @@ class PhoneSpeech(private val context: Context, private val listener: Listener) 
 
     companion object {
         private const val TAG = "BartaAi"
+
+        /** Google's recognizer puts the not-yet-stable end of a partial guess here. */
+        private const val UNSTABLE_TEXT = "android.speech.extra.UNSTABLE_TEXT"
 
         fun available(context: Context) = SpeechRecognizer.isRecognitionAvailable(context)
 
