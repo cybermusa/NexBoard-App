@@ -14,6 +14,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.graphics.ColorUtils
 import com.barta.keyboard.R
 import com.barta.keyboard.settings.KeyboardSettings
+import com.barta.keyboard.settings.PopupAnim
 import kotlin.math.abs
 import kotlin.math.floor
 import kotlin.math.max
@@ -251,6 +252,11 @@ class KeyboardView(context: Context) : View(context) {
 
     private fun releaseFade(key: Key): Float? {
         val at = releasedAt[key] ?: return null
+        // Quick style: a released key goes back to its normal colour at once, like AOSP LatinIME.
+        if (settings.popupAnimStyle == PopupAnim.QUICK) {
+            releasedAt.remove(key)
+            return null
+        }
         val fadeMs = settings.popupAnimMs * 2f
         val f = if (fadeMs <= 0f) 0f else 1f - (android.os.SystemClock.uptimeMillis() - at) / fadeMs
         if (f <= 0f) {
@@ -423,6 +429,7 @@ class KeyboardView(context: Context) : View(context) {
             if (other.mode == Mode.NORMAL && other.pk.key.code == KeyCode.CHAR) {
                 other.cancelCallbacks()
                 other.mode = Mode.DONE
+                overlay?.hidePreview(other)
                 commitTap(other)
             }
         }
@@ -434,7 +441,7 @@ class KeyboardView(context: Context) : View(context) {
         listener?.onKeyPressFeedback(key)
         when (key.code) {
             KeyCode.CHAR -> {
-                showPreview(pk)
+                showPreview(p, pk)
                 if (hasLongPress(key)) postDelayed(p.longPress, settings.longPressMs.toLong())
             }
             KeyCode.SHIFT -> postDelayed(p.longPress, settings.longPressMs.toLong())
@@ -480,10 +487,10 @@ class KeyboardView(context: Context) : View(context) {
                     }
                 } else if (key.code == KeyCode.CHAR) {
                     val nk = findKey(x, y) ?: return
-                    if (nk !== p.pk && nk.key.code == KeyCode.CHAR) {
+                    if (nk !== p.pk && nk.key.code == KeyCode.CHAR && movedOffKey(p.pk, x, y)) {
                         p.pk = nk
                         removeCallbacks(p.longPress)
-                        showPreview(nk)
+                        showPreview(p, nk)
                         if (hasLongPress(nk.key)) {
                             postDelayed(p.longPress, settings.longPressMs.toLong())
                         }
@@ -514,7 +521,9 @@ class KeyboardView(context: Context) : View(context) {
         val p = pointers.remove(id) ?: return
         p.cancelCallbacks()
         val key = p.pk.key
-        if (p.mode != Mode.DONE) releasedAt[key] = android.os.SystemClock.uptimeMillis()
+        if (p.mode != Mode.DONE && settings.popupAnimStyle != PopupAnim.QUICK) {
+            releasedAt[key] = android.os.SystemClock.uptimeMillis()
+        }
         when (p.mode) {
             Mode.NORMAL -> when (key.code) {
                 KeyCode.CHAR -> commitTap(p)
@@ -545,9 +554,7 @@ class KeyboardView(context: Context) : View(context) {
             }
             Mode.DONE -> Unit
         }
-        if (pointers.values.none { it.mode == Mode.NORMAL && it.pk.key.code == KeyCode.CHAR }) {
-            overlay?.hidePreview(settings.popupDismissMs.toLong())
-        }
+        overlay?.hidePreview(p, settings.popupDismissMs.toLong())
         invalidate()
     }
 
@@ -562,7 +569,7 @@ class KeyboardView(context: Context) : View(context) {
         when (key.code) {
             KeyCode.CHAR -> if (key.longAction != 0) {
                 p.mode = Mode.DONE
-                overlay?.hidePreview()
+                overlay?.hidePreview(p, animate = false)
                 listener?.onKeyPressFeedback(key)
                 listener?.onKeyLongAction(key)
                 invalidate()
@@ -609,7 +616,7 @@ class KeyboardView(context: Context) : View(context) {
         p.mode = Mode.POPUP
         p.choices = choices
         p.selected = 0
-        ov.hidePreview()
+        ov.hidePreview(p, animate = false) // the long-press popup replaces it at once
 
         val ox = overlayOffsetX()
         val oy = overlayOffsetY()
@@ -633,7 +640,20 @@ class KeyboardView(context: Context) : View(context) {
         invalidate()
     }
 
-    private fun showPreview(pk: PlacedKey) {
+    /**
+     * Sliding to a neighbour key counts only once the finger is [HYSTERESIS_DP] past the old key's
+     * edge, so a finger resting on the border does not flip the preview back and forth
+     * (AOSP LatinIME's key hysteresis distance, 8 dp).
+     */
+    private fun movedOffKey(old: PlacedKey, x: Float, y: Float): Boolean {
+        val r = old.rect
+        val dx = if (x < r.left) r.left - x else if (x > r.right) x - r.right else 0f
+        val dy = if (y < r.top) r.top - y else if (y > r.bottom) y - r.bottom else 0f
+        val h = dp(HYSTERESIS_DP)
+        return dx * dx + dy * dy >= h * h
+    }
+
+    private fun showPreview(p: Pointer, pk: PlacedKey) {
         val ov = overlay ?: return
         val label = pk.key.displayLabel(shifted)
         if (label.isEmpty()) return
@@ -645,7 +665,7 @@ class KeyboardView(context: Context) : View(context) {
         var left = r.centerX() + ox - w / 2
         left = left.coerceIn(0f, max(0f, ov.width - w))
         val top = max(0f, r.top + oy - h - dp(4f))
-        ov.showPreview(RectF(left, top, left + w, top + h), label)
+        ov.showPreview(p, pk.key, RectF(left, top, left + w, top + h), label)
     }
 
     private val locSelf = IntArray(2)
@@ -685,5 +705,6 @@ class KeyboardView(context: Context) : View(context) {
     companion object {
         private const val REPEAT_START_MS = 400L
         private const val REPEAT_INTERVAL_MS = 50L
+        private const val HYSTERESIS_DP = 8f
     }
 }

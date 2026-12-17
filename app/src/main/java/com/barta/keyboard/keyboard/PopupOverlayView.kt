@@ -13,16 +13,27 @@ import android.graphics.RectF
 import android.graphics.Typeface
 import android.view.MotionEvent
 import android.view.View
+import android.view.animation.AnimationUtils
 import android.view.animation.DecelerateInterpolator
 import android.view.animation.LinearInterpolator
 import android.view.animation.OvershootInterpolator
 import com.barta.keyboard.settings.PopupAnim
 import kotlin.math.abs
+import kotlin.math.max
 
 /**
  * Transparent layer above the toolbar and the keys. Draws the key preview and the long-press
  * popup, so they can reach above the keyboard rows. It never takes touches: the finger stays
  * tracked by [KeyboardView].
+ *
+ * Key previews come in two families:
+ * - [PopupAnim.QUICK] (default): one preview per press, drawn at full opacity from the first frame.
+ *   It grows a little (98 % → 100 %, slowing down) and on release shrinks a little (100 % → 94 %,
+ *   speeding up) before it disappears. A release waits for the grow to finish, so a fast tap never
+ *   reverses mid-way. Sliding to another key starts a new preview while the old one shrinks.
+ *   Same model as AOSP LatinIME's key preview (KeyPreviewChoreographer / KeyPreviewAnimators,
+ *   Apache 2.0); Barta's own code, time-based instead of animators, so a press allocates nothing.
+ * - The older styles (Smooth, Linear, Bounce, Fade): one shared preview that grows and fades.
  */
 class PopupOverlayView(context: Context) : View(context) {
 
@@ -37,33 +48,56 @@ class PopupOverlayView(context: Context) : View(context) {
         typeface = Typeface.DEFAULT
     }
 
+    /** Key popup animation length from settings (in Quick: grow + shrink together); 0 turns it off. */
+    var animMs = 70
+
+    /** Key popup animation style from settings. */
+    var animStyle = PopupAnim.QUICK
+        set(value) {
+            if (field != value) {
+                field = value
+                hideAll()
+            }
+        }
+
+    // ------------------------------------------------------------ Quick previews
+
+    private class QuickPreview {
+        var token: Any? = null // the finger holding it; null once released
+        var key: Any? = null
+        val rect = RectF()
+        var label = ""
+        var shownAt = 0L
+        var releaseAt = Long.MAX_VALUE // finger up + stay time
+    }
+
+    private val quick = ArrayList<QuickPreview>(4)
+    private val quickPool = ArrayDeque<QuickPreview>(4)
+
+    // 17 ms grow + 53 ms shrink at the default 70 ms; system "Animator duration scale" applies.
+    private fun showMs(): Long = (animMs * 17L / 70L * ValueAnimator.getDurationScale()).toLong()
+    private fun dismissMs(): Long = (animMs * 53L / 70L * ValueAnimator.getDurationScale()).toLong()
+
+    private val quickTick = Runnable { invalidate() }
+
+    // ------------------------------------------------------------ older styles
+
     private var previewRect: RectF? = null
     private var previewLabel = ""
-
-    private var popupCells: List<RectF> = emptyList()
-    private var popupLabels: List<String> = emptyList()
-    private var popupSelected = 0
+    private val classicHeld = HashSet<Any>(4)
 
     // Smooth in / out, so the preview and the popup grow from the key instead of blinking.
     private var previewProgress = 0f
     private var previewAnimator: ValueAnimator? = null
-    private var popupProgress = 0f
-
-    /** Key popup animation length from settings; 0 turns the animation off. */
-    var animMs = 70
-
-    /** Key popup animation style from settings. */
-    var animStyle = PopupAnim.SMOOTH
 
     private fun interpolatorFor(showing: Boolean): TimeInterpolator = when (animStyle) {
         PopupAnim.LINEAR -> LinearInterpolator()
         PopupAnim.BOUNCE -> if (showing) OvershootInterpolator(2.5f) else DecelerateInterpolator()
-        PopupAnim.SMOOTH, PopupAnim.FADE -> DecelerateInterpolator()
+        PopupAnim.QUICK, PopupAnim.SMOOTH, PopupAnim.FADE -> DecelerateInterpolator()
     }
 
     /** Size at progress [p]: grows from [from] to full, except in Fade, which only fades. */
     private fun scaleAt(p: Float, from: Float) = if (animStyle == PopupAnim.FADE) 1f else from + (1f - from) * p
-    private var popupAnimator: ValueAnimator? = null
 
     private val hidePreviewRunnable = Runnable {
         previewAnimator?.cancel()
@@ -71,6 +105,14 @@ class PopupOverlayView(context: Context) : View(context) {
             previewRect = null
         }
     }
+
+    // ------------------------------------------------------------ long-press popup
+
+    private var popupCells: List<RectF> = emptyList()
+    private var popupLabels: List<String> = emptyList()
+    private var popupSelected = 0
+    private var popupProgress = 0f
+    private var popupAnimator: ValueAnimator? = null
 
     private fun animate(from: Float, to: Float, ms: Long, update: (Float) -> Unit, end: (() -> Unit)? = null): ValueAnimator =
         ValueAnimator.ofFloat(from, to).apply {
@@ -104,7 +146,66 @@ class PopupOverlayView(context: Context) : View(context) {
         importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
     }
 
-    fun showPreview(rect: RectF, label: String) {
+    /**
+     * Shows the preview of [key] for the finger [token]. A finger that already holds a preview
+     * (it slid to another key) lets the old one shrink away while the new one grows.
+     */
+    fun showPreview(token: Any, key: Any, rect: RectF, label: String) {
+        if (animStyle != PopupAnim.QUICK) {
+            classicHeld.add(token)
+            showClassic(rect, label)
+            return
+        }
+        val now = AnimationUtils.currentAnimationTimeMillis()
+        releaseQuick(token, now, 0L, animate = true)
+        // The same key pressed again while its last preview still shrinks: that one goes at once.
+        for (i in quick.indices.reversed()) {
+            if (quick[i].key === key) recycle(i)
+        }
+        val p = quickPool.removeLastOrNull() ?: QuickPreview()
+        p.token = token
+        p.key = key
+        p.rect.set(rect)
+        p.label = drawableText(label)
+        p.shownAt = now
+        p.releaseAt = Long.MAX_VALUE
+        quick.add(p)
+        invalidate()
+    }
+
+    /** The finger [token] let go: its preview leaves after [delayMs] (the stay time), or at once without [animate]. */
+    fun hidePreview(token: Any, delayMs: Long = 0, animate: Boolean = true) {
+        if (animStyle != PopupAnim.QUICK) {
+            if (classicHeld.remove(token) && classicHeld.isEmpty()) hideClassic(delayMs)
+            return
+        }
+        releaseQuick(token, AnimationUtils.currentAnimationTimeMillis(), delayMs.coerceAtLeast(0L), animate)
+    }
+
+    private fun releaseQuick(token: Any, now: Long, delayMs: Long, animate: Boolean) {
+        var changed = false
+        for (i in quick.indices.reversed()) {
+            val p = quick[i]
+            if (p.token !== token) continue
+            changed = true
+            if (animate) { // with animation 0 it still keeps the stay time, then vanishes
+                p.token = null
+                p.releaseAt = now + delayMs
+            } else {
+                recycle(i)
+            }
+        }
+        if (changed) invalidate()
+    }
+
+    private fun recycle(index: Int) {
+        val p = quick.removeAt(index)
+        p.token = null
+        p.key = null
+        quickPool.addLast(p)
+    }
+
+    private fun showClassic(rect: RectF, label: String) {
         removeCallbacks(hidePreviewRunnable)
         previewRect = rect
         previewLabel = drawableText(label)
@@ -116,9 +217,10 @@ class PopupOverlayView(context: Context) : View(context) {
         invalidate()
     }
 
-    fun hidePreview(delayMs: Long = 0) {
+    private fun hideClassic(delayMs: Long) {
         removeCallbacks(hidePreviewRunnable)
-        if (delayMs <= 0) hidePreviewRunnable.run() else postDelayed(hidePreviewRunnable, delayMs)
+        // Posted even with no delay: a new finger's press right after keeps the preview up and just moves it.
+        postDelayed(hidePreviewRunnable, delayMs.coerceAtLeast(0L))
     }
 
     fun showPopup(cells: List<RectF>, labels: List<String>, selected: Int) {
@@ -148,11 +250,14 @@ class PopupOverlayView(context: Context) : View(context) {
 
     fun hideAll() {
         removeCallbacks(hidePreviewRunnable)
+        removeCallbacks(quickTick)
         previewAnimator?.cancel()
         popupAnimator?.cancel()
         previewProgress = 0f
         popupProgress = 0f
         previewRect = null
+        classicHeld.clear()
+        for (i in quick.indices.reversed()) recycle(i)
         popupCells = emptyList()
         popupLabels = emptyList()
         invalidate()
@@ -162,6 +267,7 @@ class PopupOverlayView(context: Context) : View(context) {
     override fun onTouchEvent(event: MotionEvent): Boolean = false
 
     override fun onDraw(canvas: Canvas) {
+        drawQuick(canvas)
         previewRect?.let { r ->
             val p = previewProgress
             if (p <= 0f) return@let
@@ -194,6 +300,54 @@ class PopupOverlayView(context: Context) : View(context) {
         }
     }
 
+    /** Draws every Quick preview at its point in time and books the next frame it needs. */
+    private fun drawQuick(canvas: Canvas) {
+        if (quick.isEmpty()) return
+        val now = AnimationUtils.currentAnimationTimeMillis()
+        val showMs = showMs()
+        val dismissMs = dismissMs()
+        var moving = false
+        var wakeAt = Long.MAX_VALUE
+        var i = 0
+        while (i < quick.size) {
+            val p = quick[i]
+            val grown = p.shownAt + showMs
+            // The shrink never starts before the grow has ended.
+            val shrinkAt = if (p.releaseAt == Long.MAX_VALUE) Long.MAX_VALUE else max(p.releaseAt, grown)
+            val scale: Float
+            if (now < grown) {
+                val t = (now - p.shownAt).toFloat() / showMs
+                scale = SHOW_FROM + (1f - SHOW_FROM) * (1f - (1f - t) * (1f - t)) // slows down
+                moving = true
+            } else if (now < shrinkAt) {
+                scale = 1f
+                if (shrinkAt != Long.MAX_VALUE) wakeAt = minOf(wakeAt, shrinkAt)
+            } else {
+                val t = if (dismissMs <= 0L) 1f else (now - shrinkAt).toFloat() / dismissMs
+                if (t >= 1f) {
+                    recycle(i)
+                    continue
+                }
+                scale = 1f - (1f - DISMISS_TO) * t * t // speeds up
+                moving = true
+            }
+            val r = p.rect
+            canvas.save()
+            canvas.scale(scale, scale, r.centerX(), r.bottom) // grows out of the key: bottom middle
+            bgPaint.color = theme.popup
+            canvas.drawRoundRect(r, corner, corner, bgPaint)
+            drawCentered(canvas, p.label, r, r.height() * 0.5f, 1f)
+            canvas.restore()
+            i++
+        }
+        removeCallbacks(quickTick)
+        if (moving) {
+            postInvalidateOnAnimation()
+        } else if (wakeAt != Long.MAX_VALUE) {
+            postDelayed(quickTick, (wakeAt - now).coerceAtLeast(1L))
+        }
+    }
+
     private fun setColor(paint: Paint, color: Int, fraction: Float) {
         paint.color = color
         paint.alpha = (Color.alpha(color) * fraction).toInt().coerceIn(0, 255)
@@ -209,4 +363,8 @@ class PopupOverlayView(context: Context) : View(context) {
         BanglaFont.drawText(canvas, text, r.centerX(), r.centerY() - (fm.ascent + fm.descent) / 2f, textPaint)
     }
 
+    private companion object {
+        const val SHOW_FROM = 0.98f
+        const val DISMISS_TO = 0.94f
+    }
 }

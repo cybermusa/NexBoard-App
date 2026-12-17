@@ -5,8 +5,11 @@ import android.content.SharedPreferences
 
 enum class FeedbackMode { SYSTEM, ON, OFF }
 
-/** How the key popup moves in: smooth slow-down, steady, a small bounce, or a fade without growing. */
-enum class PopupAnim { SMOOTH, LINEAR, BOUNCE, FADE }
+/**
+ * How the key popup moves. QUICK (default): appears at once, a tiny grow and a tiny shrink, no fade.
+ * The older v0.5.5 styles: smooth slow-down, steady, a small bounce, or a fade without growing.
+ */
+enum class PopupAnim { QUICK, SMOOTH, LINEAR, BOUNCE, FADE }
 
 /** How long unpinned clipboard items are kept. */
 enum class ClipKeep(val millis: Long) {
@@ -29,9 +32,9 @@ data class KeyboardSettings(
     val heightLandscape: Int = 80,
     val alwaysShowEnter: Boolean = true,
     val longPressMs: Int = 230,
-    val popupDismissMs: Int = 100,
+    val popupDismissMs: Int = 0,
     val popupAnimMs: Int = 70,
-    val popupAnimStyle: PopupAnim = PopupAnim.SMOOTH,
+    val popupAnimStyle: PopupAnim = PopupAnim.QUICK,
     val spaceCursorDelayMs: Int = 1000,
     val spaceCursorSpeed: Int = 150,
     val vibration: FeedbackMode = FeedbackMode.SYSTEM,

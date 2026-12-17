@@ -159,6 +159,7 @@ class SettingsActivity : AppCompatActivity() {
                 KeyboardSettings.POPUP_ANIM_STYLE,
                 d.popupAnimStyle,
                 listOf(
+                    PopupAnim.QUICK to R.string.popup_anim_quick,
                     PopupAnim.SMOOTH to R.string.popup_anim_smooth,
                     PopupAnim.LINEAR to R.string.popup_anim_linear,
                     PopupAnim.BOUNCE to R.string.popup_anim_bounce,
