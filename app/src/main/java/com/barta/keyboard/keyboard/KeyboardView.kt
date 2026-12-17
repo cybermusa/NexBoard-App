@@ -30,7 +30,8 @@ enum class ShiftState { OFF, ON, LOCKED }
  * - sliding a finger onto another character key moves the press to that key;
  * - holding a key with long-press choices opens the popup; sliding picks a choice;
  * - delete fires on press and repeats while held;
- * - holding space opens the cursor mode, a horizontal swipe on space switches language.
+ * - holding space still opens the cursor mode; sliding on space moves a carousel of language
+ *   names (drawn by [PopupOverlayView]) and switches language on release.
  */
 class KeyboardView(context: Context) : View(context) {
 
@@ -101,22 +102,14 @@ class KeyboardView(context: Context) : View(context) {
     private val hGap = dp(6f)
     private val vGap = dp(6f)
     private val corner = dp(4f)
-    private val spaceSwipeThreshold = dp(20f)
+    private val touchSlop = android.view.ViewConfiguration.get(context).scaledTouchSlop.toFloat()
     private val deleteSwipeThreshold = dp(48f)
 
     /**
      * Name of the language a space-bar slide in [direction] (+1 right, -1 left) would switch to.
-     * Set by the service; shown in the box that floats above the space bar while sliding.
+     * Set by the service; shown in the slide box above the space bar.
      */
     var languageNameFor: ((direction: Int) -> String)? = null
-
-    /** The space bar being slid (like Ridmik: the next language's name floats above it). */
-    private var slideKey: PlacedKey? = null
-    private var slideDx = 0f
-    private val slidePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        textAlign = Paint.Align.CENTER
-        typeface = Typeface.DEFAULT_BOLD
-    }
 
     private var layout: KeyboardLayout? = null
     private var layoutGeneration = 0
@@ -240,28 +233,6 @@ class KeyboardView(context: Context) : View(context) {
                 BanglaFont.drawText(canvas, drawableText(hint), r.right - dp(5f), r.top + dp(2f) - fm.ascent, hintPaint)
             }
         }
-        drawSlideBox(canvas)
-    }
-
-    /**
-     * Ridmik's language slide: while a finger slides on space, a box over the row above the space
-     * bar shows the language it would switch to, in bold; the name follows the finger and is
-     * clipped by the box. The space bar itself stays still.
-     */
-    private fun drawSlideBox(canvas: Canvas) {
-        val pk = slideKey ?: return
-        val name = languageNameFor?.invoke(if (slideDx >= 0f) 1 else -1) ?: return
-        val above = rowBands.getOrNull(pk.row - 1) ?: return
-        val box = RectF(pk.rect.left, above[0] + vGap / 2, pk.rect.right, above[1] - vGap / 2)
-        keyPaint.color = theme.background
-        canvas.drawRoundRect(box, corner, corner, keyPaint)
-        slidePaint.color = theme.label
-        slidePaint.textSize = rowHeightPx * 0.38f * BanglaFont.apply(context, slidePaint, name, Typeface.DEFAULT_BOLD)
-        val fm = slidePaint.fontMetrics
-        canvas.save()
-        canvas.clipRect(box)
-        canvas.drawText(drawableText(name), box.centerX() + slideDx, box.centerY() - (fm.ascent + fm.descent) / 2f, slidePaint)
-        canvas.restore()
     }
 
     private fun drawLabel(canvas: Canvas, key: Key, r: RectF) {
@@ -444,16 +415,15 @@ class KeyboardView(context: Context) : View(context) {
                 val key = p.pk.key
                 if (key.code == KeyCode.SPACE) {
                     val dx = x - p.downX
-                    if (!p.spaceSwiped && abs(dx) > spaceSwipeThreshold && abs(dx) > abs(y - p.downY)) {
+                    val dy = y - p.downY
+                    // Moving past the touch slop, any way, ends the wait for the cursor mode
+                    // (it needs a still finger), so a slide never turns into a cursor move.
+                    if (abs(dx) > touchSlop || abs(dy) > touchSlop) removeCallbacks(p.longPress)
+                    if (!p.spaceSwiped && abs(dx) > touchSlop && abs(dx) >= abs(dy)) {
                         p.spaceSwiped = true
-                        removeCallbacks(p.longPress)
+                        startSlide(p.pk)
                     }
-                    // The next language's name floats above the space bar and follows the finger.
-                    if (p.spaceSwiped) {
-                        slideKey = p.pk
-                        slideDx = dx
-                        invalidate()
-                    }
+                    if (p.spaceSwiped) overlay?.moveSlide(dx)
                 } else if (key.code == KeyCode.DELETE) {
                     val dx = x - p.downX
                     val armed = -dx > deleteSwipeThreshold && abs(dx) > abs(y - p.downY)
@@ -506,13 +476,14 @@ class KeyboardView(context: Context) : View(context) {
             Mode.NORMAL -> when (key.code) {
                 KeyCode.CHAR -> commitTap(p)
                 KeyCode.SPACE -> {
-                    slideKey = null
                     val dx = x - p.downX
+                    val direction = if (dx > 0) 1 else -1
+                    val switch = (p.spaceSwiped && abs(dx) >= dp(SPACE_SWITCH_DP)) || isFlick(p, x)
+                    // The box glides first: switching rebuilds the keys, which would drop a slide still held.
+                    if (p.spaceSwiped) overlay?.endSlide(if (switch) direction else 0)
                     when {
-                        // Released away from the start (or a quick flick): switch language.
-                        (p.spaceSwiped && abs(dx) > spaceSwipeThreshold) || isFlick(p, x) ->
-                            listener?.onSpaceSwipe(if (dx > 0) 1 else -1)
-                        // Slid back to the start: cancelled, nothing typed.
+                        switch -> listener?.onSpaceSwipe(direction)
+                        // Slid, but not far enough: springs back, nothing typed.
                         p.spaceSwiped -> Unit
                         else -> listener?.onKeyTap(key, " ")
                     }
@@ -560,7 +531,6 @@ class KeyboardView(context: Context) : View(context) {
             }
             KeyCode.SPACE -> {
                 if (p.spaceSwiped) return
-                slideKey = null
                 p.mode = Mode.CURSOR
                 p.cursorAnchorX = p.lastX
                 cursorModeActive = true
@@ -571,7 +541,24 @@ class KeyboardView(context: Context) : View(context) {
         }
     }
 
-    /** A quick short flick on space also switches language, like Ridmik. */
+    /**
+     * Like Ridmik's language slide: a box as wide as the space bar sits right on top of it, as tall
+     * as 60 % of a key preview; the names in it follow the finger.
+     */
+    private fun startSlide(pk: PlacedKey) {
+        val ov = overlay ?: return
+        val ox = overlayOffsetX()
+        val oy = overlayOffsetY()
+        val r = pk.rect
+        val bottom = r.top + oy
+        val h = r.height() * PREVIEW_HEIGHT_KEYS * 0.6f
+        val box = RectF(r.left + ox, max(0f, bottom - h), r.right + ox, bottom)
+        val toRight = languageNameFor?.invoke(1) ?: return
+        val toLeft = languageNameFor?.invoke(-1) ?: return
+        ov.showSlide(box, spaceBarName, fromLeft = toRight, fromRight = toLeft, textSize = rowHeightPx * 0.38f)
+    }
+
+    /** A quick short flick on space also switches language. */
     private fun isFlick(p: Pointer, x: Float): Boolean {
         val dx = abs(x - p.downX)
         val ms = (android.os.SystemClock.uptimeMillis() - p.downAt).coerceAtLeast(1L)
@@ -645,8 +632,8 @@ class KeyboardView(context: Context) : View(context) {
         val qw = r.width() + dp(15f)
         val qLeft = (r.centerX() + ox - qw / 2).coerceIn(0f, max(0f, ov.width - qw))
         val keyTop = r.top + oy
-        val qTop = max(0f, keyTop - r.height() * 1.14f)
-        val qBottom = keyTop + r.height() * 0.8f
+        val qTop = max(0f, keyTop - r.height() * PREVIEW_ABOVE_KEYS)
+        val qBottom = keyTop + r.height() * (PREVIEW_HEIGHT_KEYS - PREVIEW_ABOVE_KEYS)
         ov.showPreview(p, pk.key, RectF(qLeft, qTop, qLeft + qw, qBottom), label, textBottom = keyTop, textSize = r.height() * 0.82f)
     }
 
@@ -673,7 +660,6 @@ class KeyboardView(context: Context) : View(context) {
         val hadCursor = pointers.values.any { it.mode == Mode.CURSOR }
         pointers.clear()
         cursorModeActive = false
-        slideKey = null
         overlay?.hideAll()
         if (hadCursor) listener?.onSpaceCursorEnd()
         invalidate()
@@ -688,5 +674,10 @@ class KeyboardView(context: Context) : View(context) {
         private const val REPEAT_START_MS = 400L
         private const val REPEAT_INTERVAL_MS = 50L
         private const val HYSTERESIS_DP = 8f
+        /** Key preview: 1.94 key heights tall, 1.14 of them above the key. */
+        private const val PREVIEW_HEIGHT_KEYS = 1.94f
+        private const val PREVIEW_ABOVE_KEYS = 1.14f
+        /** A space-bar slide this long (or a quick flick) switches language (the user chose this over Ridmik's 0.8 x space width). */
+        private const val SPACE_SWITCH_DP = 20f
     }
 }

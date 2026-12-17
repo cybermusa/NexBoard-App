@@ -31,6 +31,10 @@ import kotlin.math.max
  * Apache 2.0); Barta's own code, time-based instead of animators, so a press allocates nothing.
  *
  * Long-press popup: there at once, fades out in about 100 ms (AOSP more-keys panel).
+ *
+ * Space-bar slide: a box as wide as the space bar, right above it, with the language names in a
+ * row one box-width apart (a carousel) that moves 1:1 with the finger. It grows and shrinks like a
+ * key preview; on release the names glide to the new language or back before it shrinks away.
  */
 class PopupOverlayView(context: Context) : View(context) {
 
@@ -195,9 +199,121 @@ class PopupOverlayView(context: Context) : View(context) {
         popupAnimator?.cancel()
         popupProgress = 0f
         for (i in previews.indices.reversed()) recycle(i)
+        // A slide that was let go keeps gliding: switching language rebuilds the keys and lands here.
+        if (slide?.released != true) slide = null
         popupCells = emptyList()
         popupLabels = emptyList()
         invalidate()
+    }
+
+    // ------------------------------------------------------------ space-bar slide
+
+    private class SpaceSlide {
+        val rect = RectF()
+        var current = ""
+        var fromLeft = "" // comes in from the left when the finger goes right (dx > 0)
+        var fromRight = ""
+        var textSize = 0f
+        var dx = 0f
+        var shownAt = 0L
+        var released = false
+        var settleFrom = 0f
+        var settleTo = 0f
+        var settleAt = 0L
+    }
+
+    private var slide: SpaceSlide? = null
+    private val slideInset = 16f * density // names are cut this far inside the box's sides
+    private val slidePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER }
+
+    private fun settleMs(): Long = (animMs * 10L / 7L * ValueAnimator.getDurationScale()).toLong()
+
+    /** A finger started sliding on the space bar: the box shows above [rect] with the names. */
+    fun showSlide(rect: RectF, current: String, fromLeft: String, fromRight: String, textSize: Float) {
+        val s = SpaceSlide()
+        s.rect.set(rect)
+        s.current = drawableText(current)
+        s.fromLeft = drawableText(fromLeft)
+        s.fromRight = drawableText(fromRight)
+        s.textSize = textSize
+        s.shownAt = AnimationUtils.currentAnimationTimeMillis()
+        slide = s
+        invalidate()
+    }
+
+    /** The finger is [dx] from where it went down; the names follow it, at most one box-width. */
+    fun moveSlide(dx: Float) {
+        val s = slide ?: return
+        if (s.released) return
+        s.dx = dx.coerceIn(-s.rect.width(), s.rect.width())
+        invalidate()
+    }
+
+    /**
+     * The finger let go. [direction] +1: the language that came in from the left is now on, -1: the
+     * one from the right; 0: no change. The names glide there, then the box shrinks away.
+     */
+    fun endSlide(direction: Int) {
+        val s = slide ?: return
+        if (s.released) return
+        s.released = true
+        s.settleFrom = s.dx
+        s.settleTo = direction * s.rect.width()
+        s.settleAt = AnimationUtils.currentAnimationTimeMillis()
+        invalidate()
+    }
+
+    /** Draws the slide box; true while it still moves on its own. */
+    private fun drawSlide(canvas: Canvas): Boolean {
+        val s = slide ?: return false
+        val now = AnimationUtils.currentAnimationTimeMillis()
+        val showMs = showMs()
+        val settleMs = settleMs()
+        var moving = false
+        var scale = 1f
+        var dx = s.dx
+        if (now < s.shownAt + showMs) {
+            val t = (now - s.shownAt).toFloat() / showMs
+            scale = SHOW_FROM + (1f - SHOW_FROM) * (1f - (1f - t) * (1f - t))
+            moving = true
+        }
+        if (s.released) {
+            val settled = s.settleAt + settleMs
+            if (now < settled) {
+                val t = (now - s.settleAt).toFloat() / settleMs
+                dx = s.settleFrom + (s.settleTo - s.settleFrom) * (1f - (1f - t) * (1f - t)) // slows down
+                moving = true
+            } else {
+                dx = s.settleTo
+                val dismissMs = dismissMs()
+                val t = if (dismissMs <= 0L) 1f else (now - settled).toFloat() / dismissMs
+                if (t >= 1f) {
+                    slide = null
+                    return false
+                }
+                scale = 1f - (1f - DISMISS_TO) * t * t
+                moving = true
+            }
+        }
+        val r = s.rect
+        val w = r.width()
+        canvas.save()
+        canvas.scale(1f, scale, r.centerX(), r.bottom)
+        bgPaint.color = ColorUtils.blendARGB(theme.key, theme.popup, 0.25f)
+        canvas.drawRoundRect(r, previewCorner, previewCorner, bgPaint)
+        canvas.clipRect(r.left + slideInset, r.top, r.right - slideInset, r.bottom)
+        drawSlideName(canvas, s.current, r.centerX() + dx, r, s.textSize)
+        if (dx > 0f) drawSlideName(canvas, s.fromLeft, r.centerX() - w + dx, r, s.textSize)
+        if (dx < 0f) drawSlideName(canvas, s.fromRight, r.centerX() + w + dx, r, s.textSize)
+        canvas.restore()
+        return moving
+    }
+
+    private fun drawSlideName(canvas: Canvas, text: String, cx: Float, r: RectF, size: Float) {
+        slidePaint.color = theme.label
+        slidePaint.textSize = size * BanglaFont.apply(context, slidePaint, text, Typeface.DEFAULT_BOLD)
+        val fm = slidePaint.fontMetrics
+        BanglaFont.drawText(canvas, text, cx, r.centerY() - (fm.ascent + fm.descent) / 2f, slidePaint)
     }
 
     @SuppressLint("ClickableViewAccessibility")
@@ -205,6 +321,7 @@ class PopupOverlayView(context: Context) : View(context) {
 
     override fun onDraw(canvas: Canvas) {
         drawPreviews(canvas)
+        if (drawSlide(canvas)) postInvalidateOnAnimation()
         if (popupCells.isNotEmpty() && popupProgress > 0f) {
             val p = popupProgress
             val first = popupCells.first()
