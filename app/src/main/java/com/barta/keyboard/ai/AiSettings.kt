@@ -31,13 +31,14 @@ class AiSettings private constructor(context: Context) {
         get() = AiProviderId.entries.firstOrNull { it.name == sp.getString(K_PROVIDER, null) } ?: AiProviderId.GEMINI
         set(v) = sp.edit().putString(K_PROVIDER, v.name).apply()
 
+    /** A saved old default counts as "not set", so it moves to the new default. */
     var model: String
-        get() = (sp.getString(K_MODEL, null) ?: "").ifBlank { DEFAULT_MODEL }
+        get() = (sp.getString(K_MODEL, null) ?: "").takeUnless { it == OLD_DEFAULT_MODEL }.orEmpty().ifBlank { DEFAULT_MODEL }
         set(v) = sp.edit().putString(K_MODEL, v.trim().removePrefix("models/")).apply()
 
     /** Used when the main model is busy. */
     var fallbackModel: String
-        get() = sp.getString(K_FALLBACK, null) ?: DEFAULT_FALLBACK
+        get() = sp.getString(K_FALLBACK, null).takeUnless { it == OLD_DEFAULT_FALLBACK } ?: DEFAULT_FALLBACK
         set(v) = sp.edit().putString(K_FALLBACK, v.trim().removePrefix("models/")).apply()
 
     var styleGuide: String
@@ -67,10 +68,17 @@ class AiSettings private constructor(context: Context) {
         private const val K_EXAMPLES = "examples"
         private const val K_VOICE_MODE = "voice_mode"
 
-        /** Google's alias for its newest Flash-Lite model: fast and rarely overloaded. */
-        const val DEFAULT_MODEL = "gemini-flash-lite-latest"
-        /** Bigger Flash model, used when Flash-Lite is busy. */
-        const val DEFAULT_FALLBACK = "gemini-flash-latest"
+        /**
+         * Gemini 3.5 Flash-Lite (changed 2026-12-19). With it set on the S25, voice and AI
+         * answered in 2–3 s, about 10× faster than the old "gemini-flash-lite-latest" alias.
+         */
+        const val DEFAULT_MODEL = "gemini-3.5-flash-lite"
+        /** Gemini 3.8 Flash, Google's newest stable Flash (2026-12-19): used when Flash-Lite is busy. */
+        const val DEFAULT_FALLBACK = "gemini-3.8-flash"
+
+        /** The defaults before 2026-12-19, moved to the new ones when found saved. */
+        private const val OLD_DEFAULT_MODEL = "gemini-flash-lite-latest"
+        private const val OLD_DEFAULT_FALLBACK = "gemini-flash-latest"
 
         /** The user's style for messages to clients (English and Vietnamese). */
         val DEFAULT_STYLE = """

@@ -147,9 +147,16 @@ Rules:
 
 ## Voice and AI (ported from VoiceQuill)
 - Source: D:\Code\Projects\VoiceQuill\app\src\main\java\com\voicequill\app\
-  - Reuse GeminiClient.kt (REST; main model gemini-flash-lite-latest, backup gemini-flash-latest; the user's own key), AudioRecorder.kt, Prompts.kt (style guide, compose, listen, refine with FIX/PRO/CASUAL/SHORT/TRANSLATE) and Prefs.kt.
+  - Reuse GeminiClient.kt (REST; the user's own key; see "AI models" below), AudioRecorder.kt, Prompts.kt (style guide, compose, listen, refine with FIX/PRO/CASUAL/SHORT/TRANSLATE) and Prefs.kt.
   - Drop BubbleService, TextInserter and Accessibility entirely.
 - Known problem in VoiceQuill today: it writes only English, never Bangla. Find the cause (language prefs, Prompts.compose or the style guide) before reusing that code.
+
+**AI models** (changed 2026-12-19)
+- Main model: `gemini-3.5-flash-lite` (Gemini 3.5 Flash-Lite). When the user set it on the S25, voice and AI answered in 2–3 s, about 10–12× faster than the old default `gemini-flash-lite-latest`.
+- Backup model (when the main one is busy): `gemini-3.8-flash` (Gemini 3.8 Flash, Google's newest stable Flash; there is no "3.5 Flash"). The user chose it on 2026-12-19 over the old `gemini-flash-latest`.
+- A phone that still has an old default saved moves to the new one. A model the user typed in settings stays.
+- Live transcription (Audio to AI): `gemini-transcribe-live-1`, with `gemini-3.5-transcribe-live` as backup.
+- Before keeping a default, check Google's model list for newer, faster models.
 
 **AI provider**
 - The user finds Gemini slow and will test other, possibly paid, AIs. Put the AI behind one interface, so a new provider is a new class plus a choice in settings ("AI provider" + its key). Start with Gemini only.
