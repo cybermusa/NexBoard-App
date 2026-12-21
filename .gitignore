@@ -12,3 +12,11 @@
 *.apk
 *.aab
 tools/data/
+
+# Private: kept on this PC only
+/keystore/
+/.git-backup/
+/Reference/*.jpg
+/Reference/*.png
+/Reference/*.docx
+/Reference/লিখুন কিবোর্ড কোড বিশ্লেষণ ও নতুন কিবোর্ডের গাইড.md

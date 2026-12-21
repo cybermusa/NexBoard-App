@@ -6,7 +6,7 @@ Plan and decisions: `Reference/handoff.md`. This file only says where the code l
 - Open the project folder in Android Studio and press Run with the phone connected (USB debugging).
 - Same toolchain as VoiceQuill: AGP 8.7.3, Kotlin 2.1.0, Gradle 8.11.1, compileSdk/targetSdk 35, minSdk 29.
 - Installing an update stops the app's process, and some phones (seen on TECNO) then switch back to another keyboard. After `installDebug`, run `adb shell ime set com.barta.keyboard/.ime.BartaImeService` (in Git Bash set `MSYS_NO_PATHCONV=1`). Never `am start -S` (force-stop) while testing, for the same reason.
-- Updates keep the phone's settings: every build is signed with `keystore/barta-debug.keystore` (a copy of this PC's Android Studio debug key). Install with `gradlew.bat installDebug` (an in-place update). Never uninstall first.
+- Updates keep the phone's settings: every build is signed with `keystore/barta-debug.keystore` (a copy of this PC's Android Studio debug key). The file is kept on the PC only, not in git; keep a copy of it. Without it, Gradle uses the normal debug key, and that build will not install over the Barta on the phones. Install with `gradlew.bat installDebug` (an in-place update). Never uninstall first.
 - Command line: `gradlew.bat assembleDebug` with `JAVA_HOME` set to a JDK 17–21 (Android Studio's JBR 21 works). Gradle 8.11 does not run on JDK 25.
 
 ## Packages (`app/src/main/java/com/barta/keyboard/`)

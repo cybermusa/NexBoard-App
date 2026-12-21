@@ -17,15 +17,19 @@ android {
         versionName = "0.7.2"
     }
 
-    // One fixed signing key kept in the project, so every build installs as an update over the
-    // last one and the phone keeps Barta's settings. (A different key forces an uninstall.)
-    // It is a copy of this PC's Android Studio debug key, the key the first install used.
+    // One fixed signing key, so every build installs as an update over the last one and the
+    // phone keeps Barta's settings. (A different key forces an uninstall.) It is a copy of this
+    // PC's Android Studio debug key, the key the first install used. The file stays on the PC and
+    // is not in git (.gitignore); without it, builds use the normal Android debug key.
+    val bartaKeystore = rootProject.file("keystore/barta-debug.keystore")
     signingConfigs {
         getByName("debug") {
-            storeFile = rootProject.file("keystore/barta-debug.keystore")
-            storePassword = "android"
-            keyAlias = "androiddebugkey"
-            keyPassword = "android"
+            if (bartaKeystore.exists()) {
+                storeFile = bartaKeystore
+                storePassword = "android"
+                keyAlias = "androiddebugkey"
+                keyPassword = "android"
+            }
         }
     }
 
