@@ -95,6 +95,9 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
     private val mainHandler = Handler(Looper.getMainLooper())
     private val refreshRunnable = Runnable { refreshSuggestions() }
     private var suggestions: List<String> = emptyList()
+    /** Suggestions are worked out on this thread (spec B1/D1); a newer request drops older results. */
+    private val suggestThread = java.util.concurrent.Executors.newSingleThreadExecutor { r -> Thread(r, "BartaSuggest") }
+    private var suggestGeneration = 0
     /** The toggle hid the strip; it comes back when the typed word changes. */
     private var hiddenForPrefix: String? = null
     private var hasSelection = false
@@ -104,6 +107,10 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
     private var panel = Panel.NONE
     private var emojiSearch: String? = null
     private val undoHistory = UndoHistory()
+    /** The text before the cursor, kept by Barta so typing does not read the app on every key (spec B7). */
+    private val textCache = TextCache()
+    /** Takes the Undo snapshot while idle, not on the key press (spec B6). */
+    private val undoPrepare = Runnable { undoHistory.prepare(currentInputConnection) }
     private lateinit var clipboard: ClipboardHistory
     private var clipboardManager: ClipboardManager? = null
     private val clipListener = ClipboardManager.OnPrimaryClipChangedListener { captureClip() }
@@ -141,6 +148,9 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
     override fun onDestroy() {
         clipboardManager?.removePrimaryClipChangedListener(clipListener)
         KeyboardSettings.prefs(this).unregisterOnSharedPreferenceChangeListener(this)
+        feedback.release()
+        mainHandler.removeCallbacks(refreshRunnable)
+        suggestThread.shutdownNow()
         super.onDestroy()
     }
 
@@ -151,7 +161,7 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
         val column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
 
         val top = FrameLayout(this)
-        val bar = ToolbarView(this, theme, ::onToolbarButton, ::onSuggestionTap, ::onMoreSuggestions)
+        val bar = ToolbarView(this, theme, ::onToolbarButton, ::onSuggestionTap, ::onMoreSuggestions, ::removeSuggestion)
         top.addView(bar, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         val search = EmojiSearchBar(this, theme, onBack = ::endEmojiSearch, onPick = ::pickSearchedEmoji, feedback = ::keyFeedback)
         search.visibility = View.GONE
@@ -212,6 +222,7 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
     override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {
         super.onStartInputView(info, restarting)
         settings = KeyboardSettings.load(this)
+        feedback.refresh()
         editor = EditorState.from(info)
         language = LanguageRegistry.byId(settings.languageId)
         if (!restarting) {
@@ -225,7 +236,8 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
         }
         showSearchBar()
         captureClip()
-        hasSelection = false
+        hasSelection = info != null && info.initialSelStart != info.initialSelEnd
+        textCache.reset(info?.initialSelStart ?: -1, info?.initialSelEnd ?: -1)
         hiddenForPrefix = null
         scheduleRefresh()
         @Suppress("DEPRECATION")
@@ -241,6 +253,8 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
         // Never keep recording, or keep a request going, once the keyboard is hidden.
         if (panel == Panel.VOICE || panel == Panel.AI || panel == Panel.MORE) showPanel(Panel.NONE)
         mainHandler.removeCallbacks(refreshRunnable)
+        mainHandler.removeCallbacks(undoPrepare)
+        suggestGeneration++
         suggestions = emptyList()
         toolbar?.showSuggestions(suggestions)
         if (emojiSearch != null) {
@@ -270,6 +284,7 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
     private fun applySettingsToView() {
         val kv = keyboardView ?: return
         kv.settings = settings
+        kv.logTaps = settings.logTaps && !editor.isPassword
         kv.overlay?.animMs = settings.popupAnimMs
         val landscape = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
         val baseDp = if (landscape) LANDSCAPE_ROW_DP else PORTRAIT_ROW_DP
@@ -392,6 +407,7 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
 
     override fun onSpaceCursorStart() {
         val ic = currentInputConnection ?: return
+        textCache.invalidate()
         cursorActive = true
         val request = ExtractedTextRequest().apply { hintMaxChars = 100_000 }
         val extracted = ic.getExtractedText(request, 0)
@@ -437,36 +453,64 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
         val ic = currentInputConnection ?: return
         if (editor.inputType == InputType.TYPE_NULL && text.length == 1) {
             sendKeyChar(text[0])
+            textCache.invalidate()
         } else {
             ic.commitText(text, 1)
+            // Typing over a selection replaces it: the cache cannot follow that.
+            if (hasSelection) textCache.invalidate() else textCache.committed(text)
         }
+        afterEdit()
     }
 
     private fun deleteBackward() {
         val ic = currentInputConnection ?: return
-        val selected = ic.getSelectedText(0)
-        if (!selected.isNullOrEmpty()) {
-            ic.commitText("", 1)
-            return
+        // Only ask the app for the selection when there is one (spec B8).
+        if (hasSelection) {
+            val selected = ic.getSelectedText(0)
+            if (!selected.isNullOrEmpty()) {
+                ic.commitText("", 1)
+                textCache.invalidate()
+                afterEdit()
+                return
+            }
         }
-        val before = ic.getTextBeforeCursor(32, 0)
+        val before = textCache.before(ic)
         if (before.isNullOrEmpty() || editor.inputType == InputType.TYPE_NULL) {
             sendDownUpKeyEvents(KeyEvent.KEYCODE_DEL)
+            textCache.invalidate()
+            afterEdit()
             return
         }
-        ic.deleteSurroundingText(TextEditing.charsToDelete(before), 0)
+        val count = TextEditing.charsToDelete(before)
+        ic.deleteSurroundingText(count, 0)
+        textCache.deleted(count)
+        afterEdit()
+    }
+
+    /** After each edit: the Undo snapshot is taken once the keys go quiet (spec B6). */
+    private fun afterEdit() {
+        mainHandler.removeCallbacks(undoPrepare)
+        mainHandler.postDelayed(undoPrepare, UNDO_PREPARE_MS)
     }
 
     private fun handleEnter() {
         val ic = currentInputConnection ?: return
         val action = editor.enterAction
         when {
-            action != null -> ic.performEditorAction(action)
+            action != null -> {
+                ic.performEditorAction(action)
+                textCache.invalidate()
+            }
             editor.isMultiLine -> {
                 undoHistory.beforeEdit(ic, UndoHistory.Kind.TYPING, isSpace = true)
                 ic.commitText("\n", 1)
+                if (hasSelection) textCache.invalidate() else textCache.committed("\n")
+                afterEdit()
             }
-            else -> sendDownUpKeyEvents(KeyEvent.KEYCODE_ENTER)
+            else -> {
+                sendDownUpKeyEvents(KeyEvent.KEYCODE_ENTER)
+                textCache.invalidate()
+            }
         }
     }
 
@@ -488,7 +532,9 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
         if (page != KeyboardPage.ALPHA || !language.hasLetterCase || shift == ShiftState.LOCKED || cursorActive) return
         val ic = currentInputConnection ?: return
         val type = editor.inputType
-        val caps = type != InputType.TYPE_NULL && ic.getCursorCapsMode(type) != 0
+        // From Barta's own copy of the text before the cursor, the same rule the app uses (spec B7).
+        val before = if (type == InputType.TYPE_NULL) null else textCache.before(ic)
+        val caps = before != null && android.text.TextUtils.getCapsMode(before, before.length, type) != 0
         setShift(if (caps) ShiftState.ON else ShiftState.OFF)
     }
 
@@ -502,6 +548,9 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
     ) {
         super.onUpdateSelection(oldSelStart, oldSelEnd, newSelStart, newSelEnd, candidatesStart, candidatesEnd)
         hasSelection = newSelStart != newSelEnd
+        // A change Barta did not make (a tap in the text, the app clearing the box…): the text
+        // cache and the idle Undo snapshot are out of date.
+        if (!textCache.onSelection(newSelStart, newSelEnd)) undoHistory.outsideChange()
         if (oldSelStart != newSelStart || oldSelEnd != newSelEnd) {
             updateAutoCaps()
             scheduleRefresh()
@@ -524,6 +573,7 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
                 closePanel()
             } else if (toolbar?.showingSuggestions == true) {
                 hiddenForPrefix = currentWordContext()?.prefix ?: ""
+                suggestGeneration++
                 suggestions = emptyList()
                 toolbar?.showButtons()
             } else {
@@ -635,6 +685,7 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
 
     override fun moveCursor(keyCode: Int, select: Boolean) {
         val ic = currentInputConnection ?: return
+        textCache.invalidate()
         val now = SystemClock.uptimeMillis()
         val meta = if (select) KeyEvent.META_SHIFT_ON or KeyEvent.META_SHIFT_LEFT_ON else 0
         if (select) ic.sendKeyEvent(KeyEvent(now, now, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_SHIFT_LEFT, 0, meta))
@@ -652,6 +703,7 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
      */
     override fun contextAction(id: Int) {
         val ic = currentInputConnection ?: return
+        textCache.invalidate()
         val cm = clipboardManager
         when (id) {
             android.R.id.copy, android.R.id.cut -> {
@@ -726,10 +778,12 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
     }
 
     override fun undo() {
+        textCache.invalidate()
         undoHistory.undo(currentInputConnection)
     }
 
     override fun redo() {
+        textCache.invalidate()
         undoHistory.redo(currentInputConnection)
     }
 
@@ -737,6 +791,7 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
 
     private fun deleteAll(fromSwipe: Boolean) {
         val ic = currentInputConnection ?: return
+        textCache.invalidate()
         if (!fromSwipe || !undoHistory.joinRecentDelete()) undoHistory.beforeEdit(ic, UndoHistory.Kind.BIG)
         val text = undoHistory.fieldText(ic)
         ic.beginBatchEdit()
@@ -771,6 +826,7 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
 
     override fun replaceAiSource(source: AiSource, text: String): Boolean {
         val ic = currentInputConnection ?: return false
+        textCache.invalidate()
         if (source.token != fieldToken) return false
         if (source.isSelection) {
             if (ic.getSelectedText(0)?.toString() != source.text) return false
@@ -789,9 +845,10 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
 
     // ---------------------------------------------------------------- suggestions
 
+    /** Like the reference: suggestions follow 100 ms after the last key (spec B1). */
     private fun scheduleRefresh() {
         mainHandler.removeCallbacks(refreshRunnable)
-        mainHandler.post(refreshRunnable)
+        mainHandler.postDelayed(refreshRunnable, SUGGEST_DELAY_MS)
     }
 
     private fun suggestionsWanted(): Boolean =
@@ -802,7 +859,8 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
     private fun learningOn(): Boolean = editor.learningAllowed && editor.suggestionsAllowed && !settings.pauseLearning
 
     private fun currentWordContext(): WordContext? {
-        val before = currentInputConnection?.getTextBeforeCursor(64, 0) ?: return null
+        val ic = currentInputConnection ?: return null
+        val before = textCache.before(ic) ?: return null
         return WordText.context(before)
     }
 
@@ -811,13 +869,26 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
         if (panel == Panel.MORE) return
         val ctx = if (suggestionsWanted()) currentWordContext() else null
         if (hiddenForPrefix != null && ctx?.prefix != hiddenForPrefix) hiddenForPrefix = null
-        suggestions = if (ctx == null || hiddenForPrefix != null) {
-            emptyList()
-        } else {
-            val lang = if (language.id.startsWith("bn")) "bn" else "en"
-            suggester.suggest(ctx, lang, settings.personalizedSuggestions, settings.nextWordSuggestions)
+        val generation = ++suggestGeneration
+        if (ctx == null || hiddenForPrefix != null) {
+            suggestions = emptyList()
+            bar.showSuggestions(suggestions)
+            return
         }
-        bar.showSuggestions(suggestions)
+        // The text is read here; the lists are searched on the suggestion thread.
+        val lang = if (language.id.startsWith("bn")) "bn" else "en"
+        val personalized = settings.personalizedSuggestions
+        val nextWord = settings.nextWordSuggestions
+        suggestThread.execute {
+            val list = runCatching { suggester.suggest(ctx, lang, personalized, nextWord) }
+                .onFailure { Log.w(KEYS_TAG, "suggest failed", it) }
+                .getOrDefault(emptyList())
+            mainHandler.post {
+                if (generation != suggestGeneration || panel == Panel.MORE) return@post
+                suggestions = list
+                toolbar?.showSuggestions(list)
+            }
+        }
     }
 
     /** Called before a space, Enter or punctuation: the word just finished is learned. */
@@ -848,13 +919,30 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
         undoHistory.beforeEdit(ic, UndoHistory.Kind.BIG)
         ic.beginBatchEdit()
         val prefix = ctx?.prefix.orEmpty()
-        if (prefix.isNotEmpty()) ic.deleteSurroundingText(prefix.length, 0)
+        if (prefix.isNotEmpty()) {
+            ic.deleteSurroundingText(prefix.length, 0)
+            textCache.deleted(prefix.length)
+        }
         ic.commitText("$word ", 1)
+        textCache.committed("$word ")
         ic.endBatchEdit()
-        if (learningOn()) suggester.learn(word, ctx?.previous)
+        afterEdit()
+        // A picked word counts twice: the user chose it (spec D7).
+        if (learningOn()) suggester.learn(word, ctx?.previous, weight = 2)
         if (shift == ShiftState.ON) setShift(ShiftState.OFF)
         if (panel == Panel.MORE) showPanel(Panel.NONE)
         scheduleRefresh()
+    }
+
+    /** Long-press → Remove on a suggestion (spec D9). Works even while learning is paused. */
+    override fun removeSuggestion(word: String) {
+        suggester.remove(word)
+        suggestions = suggestions - word
+        Toast.makeText(this, R.string.suggest_removed, Toast.LENGTH_SHORT).show()
+        if (panel != Panel.MORE) {
+            toolbar?.showSuggestions(suggestions)
+            scheduleRefresh()
+        }
     }
 
     // ---------------------------------------------------------------- clipboard
@@ -931,6 +1019,8 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
     companion object {
         /** Logcat tag for the x / c / v long-press actions (debugging cut / copy / paste). */
         private const val KEYS_TAG = "BartaKeys"
+        private const val SUGGEST_DELAY_MS = 100L
+        private const val UNDO_PREPARE_MS = 150L
         /** Letter-row height at 100 %; the default 80 % matches Ridmik's default size. */
         private const val PORTRAIT_ROW_DP = 68f
         private const val LANDSCAPE_ROW_DP = 46f

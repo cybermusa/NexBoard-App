@@ -36,6 +36,8 @@ interface PanelActions {
 
     // Suggestions
     fun pickSuggestion(word: String)
+    /** Long-press → Remove (spec D9): never suggest [word] again. */
+    fun removeSuggestion(word: String)
 
     // Voice and AI
     /** Changes whenever the keyboard moves to another text box; results for an old one are dropped. */

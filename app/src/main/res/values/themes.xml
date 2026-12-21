@@ -9,5 +9,22 @@
         <item name="android:windowBackground">@color/settings_background</item>
         <item name="android:statusBarColor">@color/settings_background</item>
         <item name="android:navigationBarColor">@color/settings_background</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+        <item name="colorSurface">@color/settings_card</item>
+        <item name="colorOnSurface">@color/settings_text</item>
+        <item name="colorOnSurfaceVariant">@color/settings_subtext</item>
+        <item name="colorOutline">@color/settings_subtext</item>
+        <item name="materialAlertDialogTheme">@style/ThemeOverlay.Barta.Dialog</item>
+    </style>
+
+    <!-- Every dialog dark, in the keyboard's navy colours (spec E4). -->
+    <style name="ThemeOverlay.Barta.Dialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">
+        <item name="colorSurface">@color/settings_raised</item>
+        <item name="colorSurfaceContainerHigh">@color/settings_raised</item>
+        <item name="colorOnSurface">@color/settings_text</item>
+        <item name="colorOnSurfaceVariant">@color/settings_subtext</item>
+        <item name="colorPrimary">@color/settings_accent</item>
+        <item name="colorOutline">@color/settings_subtext</item>
     </style>
 </resources>

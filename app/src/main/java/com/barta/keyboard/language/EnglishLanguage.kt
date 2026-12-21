@@ -77,13 +77,13 @@ object EnglishLanguage : InputLanguage {
                     Key.spacer(0.5f),
                 ),
             ),
+            // Widths as on Likhun and Ridmik (v0.7.0): shift 15 %, seven keys at 10 %, ⌫ 15 %.
             KeyRow(
                 listOf(
-                    Key(KeyCode.SHIFT, icon = KeyIcon.SHIFT, width = 1.3f),
+                    Key(KeyCode.SHIFT, icon = KeyIcon.SHIFT, width = 1.5f),
                     letter("z", "\""), letter("x"), letter("c"), letter("v"),
                     letter("b", "'"), letter("n", ":"), letter("m", "/"),
-                    // A wide ⌫ is easier to hit and to swipe from (swipe left = Delete all).
-                    Key(KeyCode.DELETE, icon = KeyIcon.DELETE, width = 1.7f),
+                    Key(KeyCode.DELETE, icon = KeyIcon.DELETE, width = 1.5f),
                 ),
             ),
         )

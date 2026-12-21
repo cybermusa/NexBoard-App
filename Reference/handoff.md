@@ -2,6 +2,8 @@
 
 Status: plan finalized with the user on 2026-12-16. Read this whole file before writing any code.
 
+Current work plan (2026-12-19): `Reference/REFERENCE_PARITY_SPEC.md` (v0.7: smoother key preview, tap accuracy, suggestions, grouped dark settings). Where it changes something below, it says so, and it wins. Built 2026-12-20 up to v0.7.2 (all but A5 and F3); see the spec's status line. Typing reference: Likhun, the user's old keyboard whose typing feels perfect to them.
+
 ## About the user
 - Bangladeshi. Works on social media account recovery for international clients. Not fluent in English.
 - Talk to them in Bangla, short and clear. All app/UI text in English (strings.xml).
@@ -27,6 +29,7 @@ A new, separate Android app: a full keyboard (InputMethodService) that looks and
 - Keyboard pages: English, Bangla, symbols, numpad, text-edit pad, clipboard, emoji.
 - Settings pages: Appearance & layout, Text correction, Advanced.
 - Read them for exact key positions and long-press hints.
+- Also in `Reference/`: `লিখুন কিবোর্ড কোড বিশ্লেষণ ও নতুন কিবোর্ডের গাইড.md` and the `.docx`: the user's background notes on another keyboard. Background only; `REFERENCE_PARITY_SPEC.md` already holds everything Barta needs from them. Copy no code or data from that keyboard.
 
 ## Layouts (from the screenshots)
 
@@ -94,12 +97,13 @@ A new, separate Android app: a full keyboard (InputMethodService) that looks and
 - Keyboard height: separate values for portrait and landscape, both 80% by default.
 - Always show the Enter button (no emoji on it): on.
 - Key vibration and key sound: system defaults.
-- Long-press duration: 230 ms.
+- Long-press duration: 230 ms. The user tunes it in Settings themselves (decided 2026-12-19; spec C1 dropped).
 - Space-bar cursor: long-press delay 1000 ms, speed 150.
 - Key popup (decided 2026-12-17): only the Quick popup style stays (it is the default). The other styles (Smooth, Linear, Bounce, Fade) are removed, and so is the style choice in settings. Settings keeps just two popup options: animation speed and stay time.
 - Show suggestions, personalized suggestions, next-word suggestions: all on.
 - Autocorrect: not built at all.
 - Keys section: see "Keys and security".
+- Settings screen look (decided 2026-12-19): a main page listing groups, each group on its own page, dark in the keyboard's navy colours. Details: spec Part E.
 
 Left out: split keyboard, foldable split, physical-keyboard emoji, all phonetic options, theme store, stickers, swipe/glide typing, text-to-speech, incognito mode, one-handed mode (the user said it is not needed, 2026-12-17).
 

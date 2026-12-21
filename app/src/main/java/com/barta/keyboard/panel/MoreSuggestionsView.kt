@@ -35,7 +35,21 @@ class MoreSuggestionsView(
         addView(scroll, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
     }
 
+    /** The cell showing "Remove …?" after a long-press, or null. */
+    private var asking: TextView? = null
+    private val endAskRunnable = Runnable { endAsk() }
+
+    private fun endAsk() {
+        val cell = asking ?: return
+        asking = null
+        removeCallbacks(endAskRunnable)
+        cell.removeCallbacks(endAskRunnable)
+        cell.text = cell.tag as? String ?: cell.text
+        cell.setTextColor(theme.label)
+    }
+
     fun show(words: List<String>) {
+        asking = null
         rows.removeAllViews()
         words.chunked(3).forEach { chunk ->
             val line = ui.row()
@@ -52,7 +66,24 @@ class MoreSuggestionsView(
                     background = PanelUi.pressable(PanelUi.rounded(theme.key, ui.dp(8).toFloat()), theme)
                     setOnClickListener {
                         actions.keyFeedback(it)
-                        actions.pickSuggestion(word)
+                        if (asking == this) {
+                            // Second tap on "Remove …?": remove it (spec D9).
+                            asking = null
+                            actions.removeSuggestion(word)
+                            show(words - word)
+                        } else {
+                            actions.pickSuggestion(word)
+                        }
+                    }
+                    setOnLongClickListener {
+                        endAsk()
+                        asking = this
+                        it.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
+                        text = context.getString(R.string.suggest_remove_ask, word)
+                        setTextColor(theme.hint)
+                        tag = word
+                        postDelayed(endAskRunnable, 4_000L)
+                        true
                     }
                 }
                 line.addView(cell, LinearLayout.LayoutParams(0, ui.dp(46), 1f))

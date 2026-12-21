@@ -2,6 +2,7 @@ package com.barta.keyboard.keyboard
 
 import android.content.Context
 import androidx.core.content.ContextCompat
+import androidx.core.graphics.ColorUtils
 import com.barta.keyboard.R
 
 /**
@@ -18,7 +19,13 @@ data class KeyboardTheme(
     val hint: Int,
     val icon: Int,
     val accent: Int,
+    /** Key preview colour: the key blended with this colour (spec A3); themes may change both. */
+    val previewBlend: Int = 0xFF51607A.toInt(),
+    val previewBlendRatio: Float = 0.30f,
 ) {
+    /** The key preview and space-slide box colour. */
+    val preview: Int = ColorUtils.blendARGB(key, previewBlend, previewBlendRatio)
+
     companion object {
         fun navy(context: Context): KeyboardTheme {
             fun c(id: Int) = ContextCompat.getColor(context, id)

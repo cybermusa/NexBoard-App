@@ -14,7 +14,6 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.animation.AnimationUtils
 import android.view.animation.DecelerateInterpolator
-import androidx.core.graphics.ColorUtils
 import kotlin.math.abs
 import kotlin.math.max
 
@@ -29,6 +28,8 @@ import kotlin.math.max
  * mid-way. Sliding to another key starts a new preview while the old one shrinks.
  * Same model as AOSP LatinIME's key preview (KeyPreviewChoreographer / KeyPreviewAnimators,
  * Apache 2.0); Barta's own code, time-based instead of animators, so a press allocates nothing.
+ * Like an Android animator, each phase's clock starts on the first frame it is drawn (v0.7.0,
+ * spec A1), not at the touch: otherwise a late first frame skips most of the 17 ms grow.
  *
  * Long-press popup: there at once, fades out in about 100 ms (AOSP more-keys panel).
  *
@@ -42,7 +43,7 @@ class PopupOverlayView(context: Context) : View(context) {
 
     private val density = resources.displayMetrics.density
     private val corner = 6f * density
-    private val previewCorner = 2f * density
+    private val previewCorner = 4f * density
     private val textRect = RectF()
 
     private val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -63,8 +64,9 @@ class PopupOverlayView(context: Context) : View(context) {
         var label = ""
         var textBottom = 0f // the label is centred between the top and this line (above the finger)
         var textSize = 0f
-        var shownAt = 0L
+        var shownAt = 0L // frame time of the first drawn frame; 0 = not drawn yet
         var releaseAt = Long.MAX_VALUE // finger up + stay time
+        var shrinkAt = 0L // frame time of the first shrink frame; 0 = not shrinking yet
     }
 
     private val previews = ArrayList<KeyPreview>(4)
@@ -134,8 +136,9 @@ class PopupOverlayView(context: Context) : View(context) {
         p.label = drawableText(label)
         p.textBottom = textBottom
         p.textSize = textSize
-        p.shownAt = now
+        p.shownAt = 0L
         p.releaseAt = Long.MAX_VALUE
+        p.shrinkAt = 0L
         previews.add(p)
         invalidate()
     }
@@ -215,11 +218,12 @@ class PopupOverlayView(context: Context) : View(context) {
         var fromRight = ""
         var textSize = 0f
         var dx = 0f
-        var shownAt = 0L
+        var shownAt = 0L // first drawn frame; 0 = not drawn yet
         var released = false
         var settleFrom = 0f
         var settleTo = 0f
-        var settleAt = 0L
+        var settleAt = 0L // first frame after release; 0 = not yet
+        var shrinkAt = 0L // first shrink frame; 0 = not yet
     }
 
     private var slide: SpaceSlide? = null
@@ -236,7 +240,7 @@ class PopupOverlayView(context: Context) : View(context) {
         s.fromLeft = drawableText(fromLeft)
         s.fromRight = drawableText(fromRight)
         s.textSize = textSize
-        s.shownAt = AnimationUtils.currentAnimationTimeMillis()
+        s.shownAt = 0L
         slide = s
         invalidate()
     }
@@ -259,7 +263,7 @@ class PopupOverlayView(context: Context) : View(context) {
         s.released = true
         s.settleFrom = s.dx
         s.settleTo = direction * s.rect.width()
-        s.settleAt = AnimationUtils.currentAnimationTimeMillis()
+        s.settleAt = 0L
         invalidate()
     }
 
@@ -272,6 +276,8 @@ class PopupOverlayView(context: Context) : View(context) {
         var moving = false
         var scale = 1f
         var dx = s.dx
+        if (s.shownAt == 0L) s.shownAt = now
+        if (s.released && s.settleAt == 0L) s.settleAt = now
         if (now < s.shownAt + showMs) {
             val t = (now - s.shownAt).toFloat() / showMs
             scale = SHOW_FROM + (1f - SHOW_FROM) * (1f - (1f - t) * (1f - t))
@@ -285,8 +291,9 @@ class PopupOverlayView(context: Context) : View(context) {
                 moving = true
             } else {
                 dx = s.settleTo
+                if (s.shrinkAt == 0L) s.shrinkAt = now
                 val dismissMs = dismissMs()
-                val t = if (dismissMs <= 0L) 1f else (now - settled).toFloat() / dismissMs
+                val t = if (dismissMs <= 0L) 1f else (now - s.shrinkAt).toFloat() / dismissMs
                 if (t >= 1f) {
                     slide = null
                     return false
@@ -299,7 +306,7 @@ class PopupOverlayView(context: Context) : View(context) {
         val w = r.width()
         canvas.save()
         canvas.scale(1f, scale, r.centerX(), r.bottom)
-        bgPaint.color = ColorUtils.blendARGB(theme.key, theme.popup, 0.25f)
+        bgPaint.color = theme.preview
         canvas.drawRoundRect(r, previewCorner, previewCorner, bgPaint)
         canvas.clipRect(r.left + slideInset, r.top, r.right - slideInset, r.bottom)
         drawSlideName(canvas, s.current, r.centerX() + dx, r, s.textSize)
@@ -349,19 +356,21 @@ class PopupOverlayView(context: Context) : View(context) {
         var i = 0
         while (i < previews.size) {
             val p = previews[i]
+            if (p.shownAt == 0L) p.shownAt = now // the grow starts on this frame, at 98 %
             val grown = p.shownAt + showMs
             // The shrink never starts before the grow has ended.
-            val shrinkAt = if (p.releaseAt == Long.MAX_VALUE) Long.MAX_VALUE else max(p.releaseAt, grown)
+            val due = if (p.releaseAt == Long.MAX_VALUE) Long.MAX_VALUE else max(p.releaseAt, grown)
             val scale: Float
             if (now < grown) {
                 val t = (now - p.shownAt).toFloat() / showMs
                 scale = SHOW_FROM + (1f - SHOW_FROM) * (1f - (1f - t) * (1f - t)) // slows down
                 moving = true
-            } else if (now < shrinkAt) {
+            } else if (now < due) {
                 scale = 1f
-                if (shrinkAt != Long.MAX_VALUE) wakeAt = minOf(wakeAt, shrinkAt)
+                if (due != Long.MAX_VALUE) wakeAt = minOf(wakeAt, due)
             } else {
-                val t = if (dismissMs <= 0L) 1f else (now - shrinkAt).toFloat() / dismissMs
+                if (p.shrinkAt == 0L) p.shrinkAt = now // the shrink starts on this frame, at 100 %
+                val t = if (dismissMs <= 0L) 1f else (now - p.shrinkAt).toFloat() / dismissMs
                 if (t >= 1f) {
                     recycle(i)
                     continue
@@ -372,10 +381,10 @@ class PopupOverlayView(context: Context) : View(context) {
             val r = p.rect
             canvas.save()
             canvas.scale(1f, scale, r.centerX(), r.bottom) // only the height moves, from the bottom middle
-            bgPaint.color = ColorUtils.blendARGB(theme.key, theme.popup, 0.25f) // a shade lighter than the key
+            bgPaint.color = theme.preview // a shade lighter than the key (spec A3)
             canvas.drawRoundRect(r, previewCorner, previewCorner, bgPaint)
             textRect.set(r.left, r.top, r.right, p.textBottom)
-            drawCentered(canvas, p.label, textRect, p.textSize, 1f)
+            drawCentered(canvas, p.label, textRect, p.textSize, 1f, squeeze = true)
             canvas.restore()
             i++
         }
@@ -392,12 +401,19 @@ class PopupOverlayView(context: Context) : View(context) {
         paint.alpha = (Color.alpha(color) * fraction).toInt().coerceIn(0, 255)
     }
 
-    private fun drawCentered(canvas: Canvas, text: String, r: RectF, size: Float, fraction: Float) {
+    /**
+     * A label centred in [r]. Too wide: a key preview's label is squeezed sideways ([squeeze],
+     * spec A3); a long-press cell's is made smaller.
+     */
+    private fun drawCentered(canvas: Canvas, text: String, r: RectF, size: Float, fraction: Float, squeeze: Boolean = false) {
         setColor(textPaint, theme.label, fraction)
+        textPaint.textScaleX = 1f
         textPaint.textSize = size * BanglaFont.apply(context, textPaint, text)
-        val maxW = r.width() * 0.85f
+        val maxW = if (squeeze) r.width() - 8f * density else r.width() * 0.85f
         val w = textPaint.measureText(text)
-        if (w > maxW && w > 0f) textPaint.textSize *= maxW / w
+        if (w > maxW && w > 0f) {
+            if (squeeze) textPaint.textScaleX = maxW / w else textPaint.textSize *= maxW / w
+        }
         val fm = textPaint.fontMetrics
         BanglaFont.drawText(canvas, text, r.centerX(), r.centerY() - (fm.ascent + fm.descent) / 2f, textPaint)
     }

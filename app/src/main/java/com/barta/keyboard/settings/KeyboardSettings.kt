@@ -38,6 +38,8 @@ data class KeyboardSettings(
     val personalizedSuggestions: Boolean = true,
     val nextWordSuggestions: Boolean = true,
     val pauseLearning: Boolean = false,
+    /** Debug aid: each key tap goes to logcat (tag BartaTaps). Never in password fields. */
+    val logTaps: Boolean = false,
 ) {
     companion object {
         const val FILE = "barta_settings"
@@ -61,6 +63,7 @@ data class KeyboardSettings(
         const val PERSONALIZED_SUGGESTIONS = "personalized_suggestions"
         const val NEXT_WORD_SUGGESTIONS = "next_word_suggestions"
         const val PAUSE_LEARNING = "pause_learning"
+        const val LOG_TAPS = "log_taps"
 
         val DEFAULT = KeyboardSettings()
 
@@ -92,6 +95,7 @@ data class KeyboardSettings(
                 personalizedSuggestions = p.getBoolean(PERSONALIZED_SUGGESTIONS, d.personalizedSuggestions),
                 nextWordSuggestions = p.getBoolean(NEXT_WORD_SUGGESTIONS, d.nextWordSuggestions),
                 pauseLearning = p.getBoolean(PAUSE_LEARNING, d.pauseLearning),
+                logTaps = p.getBoolean(LOG_TAPS, d.logTaps),
             )
         }
 

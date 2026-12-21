@@ -13,8 +13,8 @@ android {
         applicationId = "com.barta.keyboard"
         minSdk = 29
         targetSdk = 35
-        versionCode = 24
-        versionName = "0.6.8"
+        versionCode = 27
+        versionName = "0.7.2"
     }
 
     // One fixed signing key kept in the project, so every build installs as an update over the

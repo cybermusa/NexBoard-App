@@ -11,6 +11,11 @@ import android.view.inputmethod.InputConnection
  * paste, clipboard insert, Delete all and, later, per AI or voice insert). Undo puts the saved text
  * back, changing only the part that differs. Works in apps that share their text with the
  * keyboard (most do); in the others Undo does nothing.
+ *
+ * Reading the field can copy up to 50,000 characters, so for typing and deleting the snapshot is
+ * taken while the keys are quiet ([prepare], 150 ms after the last edit) and used at the next
+ * key if nothing changed since (spec B6). Paste, AI, voice and Delete all still read the field
+ * live.
  */
 class UndoHistory {
 
@@ -23,11 +28,28 @@ class UndoHistory {
     private var lastKind: Kind? = null
     private var lastAt = 0L
     private var lastWasSpace = false
+    /** Counts edits and outside changes; a ready snapshot is good only for the count it was taken at. */
+    private var edits = 0
+    private var ready: Snapshot? = null
+    private var readyAt = -1
 
     fun clear() {
         undo.clear()
         redo.clear()
         lastKind = null
+        ready = null
+    }
+
+    /** Takes the snapshot for the next typing or delete group now, while the keys are quiet. */
+    fun prepare(ic: InputConnection?) {
+        ic ?: return
+        ready = snapshot(ic)
+        readyAt = edits
+    }
+
+    /** The text or cursor changed without Barta (a tap in the text, the app's own edit). */
+    fun outsideChange() {
+        edits++
     }
 
     /** Call before the keyboard changes the field. [isSpace]: the typed text is a space or newline. */
@@ -41,8 +63,11 @@ class UndoHistory {
         lastKind = kind
         lastAt = now
         lastWasSpace = isSpace
+        val fresh = ready?.takeIf { readyAt == edits && kind != Kind.BIG }
+        edits++
+        ready = null
         if (!newGroup) return
-        val snap = snapshot(ic) ?: return
+        val snap = fresh ?: snapshot(ic) ?: return
         if (undo.lastOrNull()?.text == snap.text) {
             redo.clear()
             return
@@ -76,6 +101,8 @@ class UndoHistory {
         to.addLast(current)
         restore(ic, current.text, target)
         lastKind = null
+        edits++
+        ready = null
         return true
     }
 

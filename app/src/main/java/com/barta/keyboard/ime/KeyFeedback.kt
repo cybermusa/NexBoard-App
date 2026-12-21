@@ -1,7 +1,10 @@
 package com.barta.keyboard.ime
 
 import android.content.Context
+import android.database.ContentObserver
 import android.media.AudioManager
+import android.os.Handler
+import android.os.Looper
 import android.provider.Settings
 import android.view.HapticFeedbackConstants
 import android.view.View
@@ -14,10 +17,38 @@ import com.barta.keyboard.settings.KeyboardSettings
  * Key vibration and key sound.
  * "System default" follows the phone's own settings: Haptic feedback for vibration and
  * Touch sounds for the click.
+ *
+ * The phone's Touch sounds switch is read once and then kept up to date by an observer, not read
+ * on every key press: that read is a call into another process (spec B2).
  */
 class KeyFeedback(private val context: Context) {
 
     private val audio = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+
+    @Volatile private var touchSounds = readTouchSounds()
+
+    private val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
+        override fun onChange(selfChange: Boolean) {
+            touchSounds = readTouchSounds()
+        }
+    }
+
+    init {
+        runCatching {
+            context.contentResolver.registerContentObserver(
+                Settings.System.getUriFor(Settings.System.SOUND_EFFECTS_ENABLED), false, observer,
+            )
+        }
+    }
+
+    /** Reads the phone's Touch sounds switch again (when the keyboard opens). */
+    fun refresh() {
+        touchSounds = readTouchSounds()
+    }
+
+    fun release() {
+        runCatching { context.contentResolver.unregisterContentObserver(observer) }
+    }
 
     fun onKeyPress(view: View, key: Key, settings: KeyboardSettings) {
         when (settings.vibration) {
@@ -30,7 +61,7 @@ class KeyFeedback(private val context: Context) {
             FeedbackMode.OFF -> Unit
         }
         val playSound = when (settings.sound) {
-            FeedbackMode.SYSTEM -> systemTouchSounds()
+            FeedbackMode.SYSTEM -> touchSounds
             FeedbackMode.ON -> true
             FeedbackMode.OFF -> false
         }
@@ -45,6 +76,7 @@ class KeyFeedback(private val context: Context) {
         }
     }
 
-    private fun systemTouchSounds(): Boolean =
-        Settings.System.getInt(context.contentResolver, Settings.System.SOUND_EFFECTS_ENABLED, 0) == 1
+    private fun readTouchSounds(): Boolean =
+        runCatching { Settings.System.getInt(context.contentResolver, Settings.System.SOUND_EFFECTS_ENABLED, 0) == 1 }
+            .getOrDefault(false)
 }

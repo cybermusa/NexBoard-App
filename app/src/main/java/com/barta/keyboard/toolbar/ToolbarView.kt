@@ -37,6 +37,8 @@ class ToolbarView(
     private val onSuggestion: (String, View) -> Unit,
     /** The ••• under the middle suggestion was tapped. */
     private val onMoreSuggestions: (View) -> Unit,
+    /** "Remove" was tapped after a long-press on a suggestion (spec D9). */
+    private val onRemoveSuggestion: (String) -> Unit,
 ) : FrameLayout(context) {
 
     /** The middle buttons; hidden by the toggle, and where phase 5 shows suggestions. */
@@ -50,6 +52,9 @@ class ToolbarView(
     private val slots = mutableListOf<TextView>()
     private val more: TextView
     private var suggestions: List<String> = emptyList()
+    /** The word a long-press asked to remove, while Remove / Cancel show (spec D9). */
+    private var removing: String? = null
+    private val endRemoveRunnable = Runnable { endRemove() }
     /** The T button: a fixed T inside two arrows that turn on every tap (like Ridmik's). */
     private val toggleRing: ImageView
 
@@ -98,7 +103,18 @@ class ToolbarView(
                 setTextColor(theme.label)
                 setBackgroundResource(ripple())
                 setPadding(dp(4), 0, dp(4), 0)
-                setOnClickListener { v -> (v.tag as? String)?.let { onSuggestion(it, v) } }
+                val index = i
+                setOnClickListener { v -> onSlotTap(index, v) }
+                setOnLongClickListener { v ->
+                    val word = v.tag as? String
+                    if (removing == null && word != null) {
+                        v.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
+                        askRemove(word)
+                        true
+                    } else {
+                        false
+                    }
+                }
             }
             slots += slot
             if (i == 1) {
@@ -198,8 +214,53 @@ class ToolbarView(
             .setInterpolator(DecelerateInterpolator(1.5f)).start()
     }
 
+    private fun onSlotTap(index: Int, v: View) {
+        val word = removing
+        if (word == null) {
+            (v.tag as? String)?.let { onSuggestion(it, v) }
+            return
+        }
+        // While asking: slot 1 is Remove, slot 2 Cancel.
+        v.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP)
+        if (index == 1) {
+            removing = null
+            removeCallbacks(endRemoveRunnable)
+            onRemoveSuggestion(word)
+        } else if (index == 2) {
+            endRemove()
+        }
+    }
+
+    /** Long-press on a suggestion: for up to 4 s the slots show the word, Remove and Cancel. */
+    private fun askRemove(word: String) {
+        removing = word
+        val labels = listOf(word, context.getString(R.string.suggest_remove), context.getString(R.string.suggest_cancel))
+        slots.forEachIndexed { i, slot ->
+            slot.text = labels[i]
+            slot.isClickable = i > 0
+            val face = if (i == 0 && BanglaFont.isBangla(word)) BanglaFont.typeface(context) else null
+            slot.setTypeface(face, if (i == 1) Typeface.BOLD else Typeface.NORMAL)
+            slot.setTextColor(if (i == 0) theme.hint else theme.label)
+        }
+        more.visibility = GONE
+        removeCallbacks(endRemoveRunnable)
+        postDelayed(endRemoveRunnable, REMOVE_ASK_MS)
+    }
+
+    /** Cancel, the timeout or any key: the suggestions come back. */
+    fun endRemove() {
+        if (removing == null) return
+        removing = null
+        removeCallbacks(endRemoveRunnable)
+        showSuggestions(suggestions)
+    }
+
     /** Shows the strip with [list] (best first), or the buttons when it is empty. */
     fun showSuggestions(list: List<String>) {
+        if (removing != null) {
+            removing = null
+            removeCallbacks(endRemoveRunnable)
+        }
         suggestions = list
         val order = listOf(1, 0, 2) // best in the middle
         slots.forEachIndexed { i, slot ->
@@ -207,6 +268,7 @@ class ToolbarView(
             slot.text = word ?: ""
             slot.tag = word
             slot.isClickable = word != null
+            slot.setTextColor(theme.label)
             // Bangla words in Kalpurush, like the keys; the best one (middle) is bold.
             val face = if (word != null && BanglaFont.isBangla(word)) BanglaFont.typeface(context) else null
             slot.setTypeface(face, if (i == 1) Typeface.BOLD else Typeface.NORMAL)
@@ -250,5 +312,6 @@ class ToolbarView(
 
     companion object {
         const val HEIGHT_DP = 44
+        private const val REMOVE_ASK_MS = 4_000L
     }
 }

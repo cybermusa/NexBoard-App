@@ -71,13 +71,15 @@ object BanglaProbhatLanguage : InputLanguage {
                     Key.spacer(0.5f),
                 ),
             ),
+            // Widths as on Likhun and Ridmik (the user's typing reference, v0.7.0): shift 14 %,
+            // nine keys at 8 %, ⌫ 14 % of the row. Before, the keys sat up to half a key further
+            // left, so taps aimed at য় শ চ আ often landed on the key to their right.
             KeyRow(
                 listOf(
-                    Key(KeyCode.SHIFT, icon = KeyIcon.SHIFT, width = 1.2f),
+                    Key(KeyCode.SHIFT, icon = KeyIcon.SHIFT, width = 1.75f),
                     bn(YYA, "য", shiftHint = "্য"), bn("শ", RHA), bn("চ", "ছ"), bn("আ", "ঋ"),
                     bn("ব", "ভ"), bn("ন", "ণ"), bn("ম", "ঙ"), bn("ৃ", "ৃ"), bn("্", "ঁ"),
-                    // A wide ⌫ is easier to hit and to swipe from (swipe left = Delete all).
-                    Key(KeyCode.DELETE, icon = KeyIcon.DELETE, width = 1.8f),
+                    Key(KeyCode.DELETE, icon = KeyIcon.DELETE, width = 1.75f),
                 ),
             ),
         )
