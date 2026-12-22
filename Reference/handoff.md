@@ -5,7 +5,6 @@ Status: plan finalized with the user on 2026-12-16. Read this whole file before 
 Current work plan (2026-12-19): `Reference/REFERENCE_PARITY_SPEC.md` (v0.7: smoother key preview, tap accuracy, suggestions, grouped dark settings). Where it changes something below, it says so, and it wins. Built 2026-12-20 up to v0.7.2 (all but A5 and F3); see the spec's status line. v0.7.3 (2026-12-22, the user's requests): all settings on one screen with groups that open in place and the keyboard as a live preview, ?123 switches on press (fast "?" was lost), Learned / Removed words lists, a typing report without the text, closest word first for a one-letter typo. v0.7.4 (2026-12-22, the user's requests): ্য on the য় key, Switch keyboard on the status card, colours and animation for the settings groups, the keypad only from the test field, Backup & sync (file on the phone, Google Drive, password lock). Typing reference: Likhun, the user's old keyboard whose typing feels perfect to them.
 
 ## About the user
-- Bangladeshi. Works on social media account recovery for international clients. Not fluent in English.
 - Talk to them in Bangla, short and clear. All app/UI text in English (strings.xml).
 - Phone: Samsung S25 Ultra. Builds and installs from Android Studio over USB debugging (Play Protect blocked the sideloaded APK).
 - Uses three Samsung spaces: Personal, Work profile, Secure Folder.
