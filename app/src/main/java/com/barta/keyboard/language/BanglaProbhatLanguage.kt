@@ -27,18 +27,22 @@ object BanglaProbhatLanguage : InputLanguage {
     private const val RRA = "ড়" // ড়
     private const val RHA = "ঢ়" // ঢ়
     private const val YYA = "য়" // য়
+    /** jo-phola: hasanta + য. On the য় key itself since v0.7.4 (the user's choice), not only on shift. */
+    private const val JOPHOLA = "্য"
 
     /**
      * A Probhat key: [normal] on tap, [shifted] with shift. The shifted character is also the
-     * corner hint and the long-press choice; [shiftHint] is the hint shown on the shift page.
+     * corner hint and the long-press choice, unless [hint] names another one: then the shifted
+     * character is the second choice. [shiftHint] is the hint shown on the shift page.
      */
-    private fun bn(normal: String, shifted: String?, shiftHint: String? = null) =
+    private fun bn(normal: String, shifted: String?, shiftHint: String? = null, hint: String? = shifted) =
         Key(
             KeyCode.CHAR,
             label = normal,
             shiftLabel = shifted,
-            hint = shifted?.takeIf { it != normal },
+            hint = hint?.takeIf { it != normal },
             shiftHint = shiftHint,
+            popup = if (hint != shifted && shifted != null) listOf(shifted) else emptyList(),
         )
 
     override fun periodKey() =
@@ -77,7 +81,7 @@ object BanglaProbhatLanguage : InputLanguage {
             KeyRow(
                 listOf(
                     Key(KeyCode.SHIFT, icon = KeyIcon.SHIFT, width = 1.75f),
-                    bn(YYA, "য", shiftHint = "্য"), bn("শ", RHA), bn("চ", "ছ"), bn("আ", "ঋ"),
+                    bn(YYA, "য", shiftHint = JOPHOLA, hint = JOPHOLA), bn("শ", RHA), bn("চ", "ছ"), bn("আ", "ঋ"),
                     bn("ব", "ভ"), bn("ন", "ণ"), bn("ম", "ঙ"), bn("ৃ", "ৃ"), bn("্", "ঁ"),
                     Key(KeyCode.DELETE, icon = KeyIcon.DELETE, width = 1.75f),
                 ),

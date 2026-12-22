@@ -52,8 +52,9 @@ object TypoVariants {
                 for (o in others) if (!add(prefixKey.substring(0, i) + o + prefixKey.substring(i + len))) return out
             }
         }
-        // 2. One letter left out (typed one too many).
-        for (i in prefixKey.indices) if (!add(prefixKey.removeRange(i, i + 1))) return out
+        // 2. One letter left out (typed one too many). The last letter is left out only by
+        // [withoutLast]: searching words that start with the shorter prefix would ignore it.
+        for (i in 0 until prefixKey.lastIndex) if (!add(prefixKey.removeRange(i, i + 1))) return out
         // 3. Two neighbouring letters swapped.
         for (i in 0 until prefixKey.length - 1) {
             val c = prefixKey.toCharArray()
@@ -70,6 +71,9 @@ object TypoVariants {
     }
 
     private val MARKS = listOf("্", "়")
+
+    /** [prefixKey] without its last letter: a match only as a whole word, not as a prefix. */
+    fun withoutLast(prefixKey: String): String? = if (prefixKey.length < 3) null else prefixKey.dropLast(1)
 
     /**
      * Neighbours on the letter rows: keys next to each other in a row, and keys in the row above or

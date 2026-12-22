@@ -1,6 +1,7 @@
 package com.barta.keyboard.settings
 
 import android.Manifest
+import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
 import android.content.pm.PackageManager
@@ -11,9 +12,10 @@ import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.view.inputmethod.InputMethodManager
-import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.Toast
+import androidx.annotation.ColorRes
+import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import com.barta.keyboard.R
 import com.barta.keyboard.ai.AiPrompts
@@ -28,56 +30,62 @@ import com.barta.keyboard.keyboard.TapLog
 import com.barta.keyboard.suggest.UserDictionary
 import com.google.android.material.button.MaterialButton
 
-/** The settings pages (spec E1). The main page lists the groups; each group has its own page. */
-enum class SettingsPage(@StringRes val title: Int) {
-    MAIN(R.string.app_name),
-    LAYOUT(R.string.section_layout),
-    KEYS(R.string.section_keys),
-    TEXT(R.string.section_text_correction),
-    VOICE_AI(R.string.section_ai),
-    CLIPBOARD(R.string.section_clipboard),
-    ADVANCED(R.string.section_advanced),
+/**
+ * The settings groups. All are on one screen (v0.7.3, the user's choice; before, each was a page):
+ * tapping one opens its rows under it and closes the one that was open. [color] marks the group.
+ */
+enum class SettingsGroup(@DrawableRes val icon: Int, @StringRes val title: Int, @StringRes val summary: Int, @ColorRes val color: Int) {
+    LAYOUT(R.drawable.ic_set_palette, R.string.section_layout, R.string.group_layout_summary, R.color.group_layout),
+    KEYS(R.drawable.ic_set_keyboard, R.string.section_keys, R.string.group_keys_summary, R.color.group_keys),
+    TEXT(R.drawable.ic_set_spellcheck, R.string.section_text_correction, R.string.group_text_summary, R.color.group_text),
+    VOICE_AI(R.drawable.ic_mic, R.string.section_ai, R.string.group_ai_summary, R.color.group_ai),
+    CLIPBOARD(R.drawable.ic_clipboard, R.string.section_clipboard, R.string.group_clipboard_summary, R.color.group_clipboard),
+    BACKUP(R.drawable.ic_set_sync, R.string.section_backup, R.string.group_backup_summary, R.color.group_backup),
+    ADVANCED(R.drawable.ic_set_tune, R.string.section_advanced, R.string.group_advanced_summary, R.color.group_advanced),
 }
 
-/** What the pages need from the activity that hosts them. */
+/** What the groups need from the activity that hosts them. */
 interface SettingsHost {
     val rows: SettingsRows
     val prefs: SharedPreferences
-    fun openPage(page: SettingsPage)
+    val backup: BackupController
     fun requestMicPermission()
     /** Learn from a text file (spec D8): opens the system file picker. */
     fun pickTextFileToLearn()
+    /** Saves the typing report where the user chooses. */
+    fun saveReport(text: String)
 }
 
-/** Builds one page into [into]. */
+/** Builds the top of the settings screen and the rows of each group. */
 object SettingsPages {
 
-    fun build(page: SettingsPage, host: SettingsHost, into: LinearLayout) {
-        when (page) {
-            SettingsPage.MAIN -> main(host, into)
-            SettingsPage.LAYOUT -> layout(host, into)
-            SettingsPage.KEYS -> keys(host, into)
-            SettingsPage.TEXT -> text(host, into)
-            SettingsPage.VOICE_AI -> voiceAi(host, into)
-            SettingsPage.CLIPBOARD -> clipboard(host, into)
-            SettingsPage.ADVANCED -> advanced(host, into)
+    fun fill(group: SettingsGroup, host: SettingsHost, into: LinearLayout) {
+        when (group) {
+            SettingsGroup.LAYOUT -> layout(host, into)
+            SettingsGroup.KEYS -> keys(host, into)
+            SettingsGroup.TEXT -> text(host, into)
+            SettingsGroup.VOICE_AI -> voiceAi(host, into)
+            SettingsGroup.CLIPBOARD -> clipboard(host, into)
+            SettingsGroup.BACKUP -> backup(host, into)
+            SettingsGroup.ADVANCED -> advanced(host, into)
         }
     }
 
     private val d = KeyboardSettings.DEFAULT
 
-    /** Adds one card holding [items], under an optional subheader. */
+    /** Adds [items], with dividers between them, under an optional subheader. */
     private fun section(host: SettingsHost, into: LinearLayout, @StringRes sub: Int?, vararg items: View) {
         val r = host.rows
         if (sub != null) into.addView(r.subheader(sub))
-        val card = r.card()
-        items.forEach { r.add(card, it) }
-        into.addView(card)
+        val part = LinearLayout(into.context).apply { orientation = LinearLayout.VERTICAL }
+        items.forEach { r.add(part, it) }
+        into.addView(part)
     }
 
-    // ---------------------------------------------------------------- main
+    // ---------------------------------------------------------------- top and bottom of the screen
 
-    private fun main(host: SettingsHost, into: LinearLayout) {
+    /** The title and the status card. */
+    fun top(host: SettingsHost, into: LinearLayout) {
         val r = host.rows
         val ctx = into.context
         into.addView(r.text(ctx.getString(R.string.app_name), 28f, r.textColor, bold = true))
@@ -85,14 +93,13 @@ object SettingsPages {
             setPadding(0, r.dp(2), 0, r.dp(16))
         })
 
-        // Status: only while Barta is not the current keyboard, the one button that is needed.
-        val status = r.card().apply { setPadding(r.dp(16), r.dp(14), r.dp(16), r.dp(14)) }
+        // Status: whether Barta is the current keyboard, and the one button that fits.
+        val status = r.card().apply { setPadding(r.dp(16), r.dp(8), r.dp(8), r.dp(8)) }
         val refreshStatus: () -> Unit = {
             status.removeAllViews()
             val imm = ctx.getSystemService(InputMethodManager::class.java)
             val enabled = imm.enabledInputMethodList.any { it.packageName == ctx.packageName }
-            val current = Settings.Secure.getString(ctx.contentResolver, Settings.Secure.DEFAULT_INPUT_METHOD)
-                ?.startsWith("${ctx.packageName}/") == true
+            val current = isCurrentKeyboard(ctx)
             if (current) {
                 val line = LinearLayout(ctx).apply {
                     orientation = LinearLayout.HORIZONTAL
@@ -107,10 +114,13 @@ object SettingsPages {
                     },
                     LinearLayout.LayoutParams(r.dp(10), r.dp(10)).apply { marginEnd = r.dp(12) },
                 )
-                line.addView(r.text(ctx.getString(R.string.setup_status_ready), 15f, r.textColor))
+                line.addView(r.text(ctx.getString(R.string.setup_status_ready), 15f, r.textColor), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+                line.addView(r.linkButton(ctx.getString(R.string.setup_switch_other)) { imm.showInputMethodPicker() }.apply {
+                    setPadding(r.dp(12), 0, r.dp(12), 0)
+                })
                 status.addView(line)
             } else {
-                status.addView(r.text(ctx.getString(if (enabled) R.string.setup_status_enabled else R.string.setup_status_disabled), 14f, r.subColor))
+                status.addView(r.text(ctx.getString(if (enabled) R.string.setup_status_enabled else R.string.setup_status_disabled), 14f, r.subColor).apply { setPadding(0, r.dp(6), r.dp(8), 0) })
                 status.addView(
                     MaterialButton(ctx).apply {
                         text = ctx.getString(if (enabled) R.string.setup_switch else R.string.setup_enable)
@@ -123,41 +133,22 @@ object SettingsPages {
                             }
                         }
                     },
-                    LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = r.dp(10) },
+                    LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                        topMargin = r.dp(8)
+                        marginEnd = r.dp(8)
+                    },
                 )
             }
         }
         refreshStatus()
         r.refreshers += refreshStatus
         into.addView(status)
+    }
 
-        val testCard = r.card().apply { setPadding(r.dp(16), r.dp(4), r.dp(16), r.dp(8)) }
-        testCard.addView(
-            EditText(ctx).apply {
-                hint = ctx.getString(R.string.test_field_hint)
-                // Like a chat box: sentence capitals and new lines, so auto-caps can be tried here.
-                inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES or
-                    android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE
-                setTextColor(r.textColor)
-                setHintTextColor(r.subColor)
-                minLines = 2
-                backgroundTintList = android.content.res.ColorStateList.valueOf(r.accent)
-            },
-        )
-        into.addView(testCard)
-
-        val groups = r.card()
-        r.add(groups, r.groupRow(R.drawable.ic_set_palette, R.string.section_layout, R.string.group_layout_summary) { host.openPage(SettingsPage.LAYOUT) })
-        r.add(groups, r.groupRow(R.drawable.ic_set_keyboard, R.string.section_keys, R.string.group_keys_summary) { host.openPage(SettingsPage.KEYS) })
-        r.add(groups, r.groupRow(R.drawable.ic_set_spellcheck, R.string.section_text_correction, R.string.group_text_summary) { host.openPage(SettingsPage.TEXT) })
-        r.add(groups, r.groupRow(R.drawable.ic_mic, R.string.section_ai, R.string.group_ai_summary) { host.openPage(SettingsPage.VOICE_AI) })
-        r.add(groups, r.groupRow(R.drawable.ic_clipboard, R.string.section_clipboard, R.string.group_clipboard_summary) { host.openPage(SettingsPage.CLIPBOARD) })
-        r.add(groups, r.groupRow(R.drawable.ic_set_tune, R.string.section_advanced, R.string.group_advanced_summary) { host.openPage(SettingsPage.ADVANCED) })
-        into.addView(groups)
-
-        @Suppress("DEPRECATION")
-        val version = ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName ?: ""
-        into.addView(r.text(ctx.getString(R.string.version_footer, version), 12f, r.subColor).apply {
+    fun version(host: SettingsHost, into: LinearLayout) {
+        val r = host.rows
+        val ctx = into.context
+        into.addView(r.text(ctx.getString(R.string.version_footer, versionName(ctx)), 12f, r.subColor).apply {
             gravity = Gravity.CENTER
             setPadding(0, r.dp(8), 0, 0)
         })
@@ -209,14 +200,71 @@ object SettingsPages {
         val dict = UserDictionary.get(ctx)
         section(host, into, R.string.sub_learning,
             r.switchRow(R.string.pref_pause_learning, R.string.pref_pause_learning_summary, KeyboardSettings.PAUSE_LEARNING, d.pauseLearning),
-            r.infoRow(ctx.getString(R.string.pref_learned_words)) { dict.size().toString() },
+            r.expandRow(R.string.pref_learned_words, ctx.getString(R.string.pref_learned_words_summary), { dict.size().toString() }) { learnedWords(host, dict, it) },
+            r.expandRow(R.string.pref_removed_words, ctx.getString(R.string.pref_removed_words_summary), { dict.removedWords().size.toString() }) { removedWords(host, dict, it) },
             r.actionRow(R.string.pref_learn_file, ctx.getString(R.string.pref_learn_file_summary)) { host.pickTextFileToLearn() }.view,
             r.actionRow(R.string.pref_clear_dictionary, danger = true) {
-                r.confirm(R.string.pref_clear_dictionary, R.string.pref_clear_dictionary_confirm, R.string.pref_clear_dictionary_yes) {
+                val message = if (host.backup.state.connected) R.string.pref_clear_dictionary_confirm_sync else R.string.pref_clear_dictionary_confirm
+                r.confirm(R.string.pref_clear_dictionary, message, R.string.pref_clear_dictionary_yes) {
                     dict.clear()
-                    r.refreshers.forEach { it() }
+                    r.refreshAll()
                 }
             }.view)
+    }
+
+    /** The learned words, most used first, with a search; Delete forgets one word. */
+    private fun learnedWords(host: SettingsHost, dict: UserDictionary, into: LinearLayout) {
+        val r = host.rows
+        val ctx = into.context
+        val list = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
+        var query = ""
+        var limit = WORDS_SHOWN
+        fun show() {
+            val words = dict.learnedWords(query)
+            list.removeAllViews()
+            if (words.isEmpty()) {
+                list.addView(r.text(ctx.getString(if (query.isBlank()) R.string.learned_none else R.string.learned_not_found), 14f, r.subColor).apply { setPadding(0, r.dp(12), 0, r.dp(12)) })
+            }
+            for ((lang, e) in words.take(limit)) {
+                list.addView(r.wordRow(e.word, ctx.getString(R.string.learned_count, e.count), R.string.learned_delete, danger = true) {
+                    dict.forget(lang, e.word)
+                    r.refreshAll()
+                    show()
+                })
+            }
+            if (words.size > limit) {
+                list.addView(r.linkButton(ctx.getString(R.string.show_more, words.size - limit)) {
+                    limit += WORDS_SHOWN * 4
+                    show()
+                })
+            }
+        }
+        into.addView(r.searchField(R.string.learned_search) {
+            query = it
+            limit = WORDS_SHOWN
+            show()
+        })
+        into.addView(list)
+        show()
+    }
+
+    /** The words removed from suggestions; Restore lets one come back. */
+    private fun removedWords(host: SettingsHost, dict: UserDictionary, into: LinearLayout) {
+        val r = host.rows
+        val ctx = into.context
+        fun show() {
+            into.removeAllViews()
+            val words = dict.removedWords()
+            if (words.isEmpty()) into.addView(r.text(ctx.getString(R.string.removed_none), 14f, r.subColor).apply { setPadding(0, 0, 0, r.dp(8)) })
+            for ((lang, key) in words) {
+                into.addView(r.wordRow(key, null, R.string.removed_restore, danger = false) {
+                    dict.unblock(lang, key)
+                    r.refreshAll()
+                    show()
+                })
+            }
+        }
+        show()
     }
 
     private fun voiceAi(host: SettingsHost, into: LinearLayout) {
@@ -289,6 +337,64 @@ object SettingsPages {
             ))
     }
 
+    /** Backup file and sync (v0.7.4). The steps are in [BackupController]. */
+    private fun backup(host: SettingsHost, into: LinearLayout) {
+        val r = host.rows
+        val ctx = into.context
+        val b = host.backup
+        fun str(@StringRes res: Int) = ctx.getString(res)
+        fun note(@StringRes res: Int): (LinearLayout) -> Unit = { it.addView(r.text(str(res), 14f, r.subColor).apply { setLineSpacing(0f, 1.15f) }) }
+
+        val password = r.actionRow(R.string.backup_password) { b.changePassword() }
+        val refreshPassword: () -> Unit = {
+            password.setSummary(str(if (b.hasPassword) R.string.backup_password_set else R.string.backup_password_none))
+            password.view.visibility = if (b.state.lock) View.VISIBLE else View.GONE
+        }
+        refreshPassword()
+        r.refreshers += refreshPassword
+        section(host, into, R.string.sub_backup_lock,
+            r.switchRow(R.string.backup_lock, R.string.backup_lock_summary, { b.state.lock }) { b.setLock(it) },
+            password.view,
+            r.expandRow(R.string.backup_why, null, null, note(R.string.backup_why_text)),
+            r.expandRow(R.string.backup_what, null, null, note(R.string.backup_what_text)))
+
+        val save = r.actionRow(R.string.backup_save) { b.save() }
+        val restore = r.actionRow(R.string.backup_restore) { b.restore() }
+        section(host, into, R.string.sub_backup_file,
+            save.view,
+            restore.view)
+
+        // Both forms of the Drive part are built; the one that fits is shown.
+        into.addView(r.subheader(R.string.sub_backup_drive))
+        val join = r.actionRow(R.string.sync_join) { b.joinSync() }
+        val off = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
+        section(host, off, null,
+            r.actionRow(R.string.sync_start, str(R.string.sync_start_summary)) { b.startSync() }.view,
+            join.view)
+        val on = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
+        val now = r.actionRow(R.string.sync_now) { b.syncNow() }
+        section(host, on, null,
+            now.view,
+            r.switchRow(R.string.sync_daily, R.string.sync_daily_summary, { b.state.daily }) { b.setDaily(it) },
+            r.actionRow(R.string.sync_stop, danger = true) {
+                r.confirm(R.string.sync_stop, R.string.sync_stop_confirm, R.string.sync_stop_yes) { b.stopSync() }
+            }.view)
+        into.addView(off)
+        into.addView(on)
+        val refreshSync: () -> Unit = {
+            off.visibility = if (b.state.connected) View.GONE else View.VISIBLE
+            on.visibility = if (b.state.connected) View.VISIBLE else View.GONE
+            now.setSummary(b.status())
+            fun summary(row: SettingsRows.ActionRow, step: BackupController.Step, @StringRes text: Int) =
+                row.setSummary(str(if (b.busy == step) R.string.sync_working else text))
+            summary(save, BackupController.Step.SAVE, R.string.backup_save_summary)
+            summary(restore, BackupController.Step.RESTORE, R.string.backup_restore_summary)
+            summary(join, BackupController.Step.SYNC, R.string.sync_join_summary)
+        }
+        refreshSync()
+        r.refreshers += refreshSync
+    }
+
     private fun advanced(host: SettingsHost, into: LinearLayout) {
         val r = host.rows
         val ctx = into.context
@@ -296,10 +402,11 @@ object SettingsPages {
         section(host, into, R.string.sub_tap_log,
             r.switchRow(R.string.pref_log_taps, R.string.pref_log_taps_summary, KeyboardSettings.LOG_TAPS, d.logTaps),
             size,
+            r.expandRow(R.string.pref_report, ctx.getString(R.string.pref_report_summary), null) { report(host, it) },
             r.actionRow(R.string.pref_tap_log_delete, danger = true) {
                 TapLog.clear(ctx) {
                     size.post {
-                        r.refreshers.forEach { it() }
+                        r.refreshAll()
                         Toast.makeText(ctx, R.string.pref_tap_log_deleted, Toast.LENGTH_SHORT).show()
                     }
                 }
@@ -312,9 +419,44 @@ object SettingsPages {
                     host.prefs.edit().clear().apply {
                         if (language != null) putString(KeyboardSettings.LANGUAGE_ID, language)
                     }.apply()
-                    r.refreshers.forEach { it() }
+                    r.refreshAll()
                     Toast.makeText(ctx, R.string.reset_done, Toast.LENGTH_SHORT).show()
                 }
             }.view)
     }
+
+    /** Works out the typing report off the main thread and shows it, with a button to save it. */
+    private fun report(host: SettingsHost, into: LinearLayout) {
+        val r = host.rows
+        val ctx = into.context
+        val status = r.text(ctx.getString(R.string.report_working), 14f, r.subColor)
+        into.addView(status)
+        val s = KeyboardSettings.load(ctx)
+        val head = listOf(
+            "Barta ${versionName(ctx)}, height ${s.heightPortrait} %, number row ${if (s.numberRow) "on" else "off"}, long press ${s.longPressMs} ms",
+        )
+        val app = ctx.applicationContext
+        Thread {
+            val text = runCatching { TapLog.report(app, head) }.getOrNull()
+            into.post {
+                if (status.parent !== into) return@post // closed meanwhile
+                if (text == null) {
+                    status.text = ctx.getString(R.string.report_none)
+                    return@post
+                }
+                into.removeView(status)
+                into.addView(r.linkButton(ctx.getString(R.string.report_save)) { host.saveReport(text) })
+                into.addView(r.text(text, 12f, r.subColor).apply { setTextIsSelectable(true) })
+            }
+        }.start()
+    }
+
+    @Suppress("DEPRECATION")
+    private fun versionName(ctx: Context): String = ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName ?: ""
+
+    /** Is Barta the keyboard in use? */
+    fun isCurrentKeyboard(ctx: Context): Boolean =
+        Settings.Secure.getString(ctx.contentResolver, Settings.Secure.DEFAULT_INPUT_METHOD)?.startsWith("${ctx.packageName}/") == true
+
+    private const val WORDS_SHOWN = 25
 }

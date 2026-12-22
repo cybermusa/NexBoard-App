@@ -26,8 +26,10 @@ enum class ShiftState { OFF, ON, LOCKED }
  * decision about what a key does is made by the [Listener] (the input method service).
  *
  * Touch model (like AOSP LatinIME):
- * - character keys commit on release; a second finger landing first commits the earlier key,
- *   so fast two-thumb typing keeps its order;
+ * - character keys commit on release; a second finger landing first commits the earlier key
+ *   (space and shift too), so fast two-thumb typing keeps its order;
+ * - the page keys (?123, ABC, =\<) switch on press, so a symbol tapped while the finger is still
+ *   on ?123 is not lost; sliding from a page key onto a character types it and goes back;
  * - sliding a finger onto another character key moves the press to that key;
  * - holding a key with long-press choices opens the popup; sliding picks a choice;
  * - delete fires on press and repeats while held;
@@ -402,7 +404,8 @@ class KeyboardView(context: Context) : View(context) {
 
     // ---------------------------------------------------------------- touch
 
-    private enum class Mode { NORMAL, POPUP, CURSOR, DONE }
+    /** PAGE: the finger is still on a page key (?123, ABC, =\<) that has already switched the page. */
+    private enum class Mode { NORMAL, PAGE, POPUP, CURSOR, DONE }
 
     private inner class Pointer(var pk: PlacedKey, val downX: Float, val downY: Float) {
         val downAt = SystemClock.uptimeMillis()
@@ -417,6 +420,9 @@ class KeyboardView(context: Context) : View(context) {
         var choices: List<String> = emptyList()
         var cells: List<RectF> = emptyList()
         var selected = 0
+        /** Slid from a page key onto a character: the page key's page to go back to after typing it. */
+        var returnTo: Key? = null
+        var pageReturns = true
         val longPress = Runnable { onLongPress(this) }
         val repeat = Runnable { onRepeat(this) }
 
@@ -430,36 +436,68 @@ class KeyboardView(context: Context) : View(context) {
 
     @SuppressLint("ClickableViewAccessibility")
     override fun onTouchEvent(event: MotionEvent): Boolean {
+        if (!pageJustChanged()) bottomOnScreen = event.rawY - event.y + height
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN, MotionEvent.ACTION_POINTER_DOWN -> {
                 val i = event.actionIndex
-                handleDown(event.getPointerId(i), event.getX(i), event.getY(i))
+                handleDown(event.getPointerId(i), event.getX(i), touchY(event, i))
             }
             MotionEvent.ACTION_MOVE -> {
                 for (i in 0 until event.pointerCount) {
-                    handleMove(event.getPointerId(i), event.getX(i), event.getY(i))
+                    handleMove(event.getPointerId(i), event.getX(i), touchY(event, i))
                 }
             }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_POINTER_UP -> {
                 val i = event.actionIndex
-                handleUp(event.getPointerId(i), event.getX(i), event.getY(i))
+                handleUp(event.getPointerId(i), event.getX(i), touchY(event, i))
             }
             MotionEvent.ACTION_CANCEL -> cancelAllPointers()
         }
         return true
     }
 
+    /** Where the bottom of the keys is on the screen; it stays there when a page has another height. */
+    private var bottomOnScreen = 0f
+    private var pageChangedAt = 0L
+
+    private fun pageJustChanged() = SystemClock.uptimeMillis() - pageChangedAt < PAGE_SETTLE_MS
+
+    /**
+     * The touch's y on the keys as they are placed now. With the number row off, the symbols page
+     * is one row taller than the letters: the keys are placed at once, but the window grows some
+     * frames later, and until then touches are still measured from the old top. So just after a
+     * page change y is worked out from the screen position and the bottom edge, which do not move.
+     */
+    private fun touchY(event: MotionEvent, index: Int): Float {
+        val bottom = rowBands.lastOrNull()?.get(1)
+        if (bottom == null || !pageJustChanged()) return event.getY(index)
+        return event.getRawY(index) - bottomOnScreen + bottom + paddingBottom
+    }
+
+    private fun changePage(key: Key) {
+        pageChangedAt = SystemClock.uptimeMillis()
+        listener?.onKeyTap(key, "")
+    }
+
     private fun handleDown(id: Int, x: Float, y: Float) {
-        // Rolling typing: a new finger commits the character keys still held by other fingers.
+        // Rolling typing: a new finger commits the character, space and shift keys still held by
+        // other fingers, so their order stays right and a capital is not lost.
         val generation = layoutGeneration
         for (other in pointers.values.toList()) {
-            if (other.mode == Mode.NORMAL && other.pk.key.code == KeyCode.CHAR) {
-                other.cancelCallbacks()
-                other.mode = Mode.DONE
-                overlay?.hidePreview(other)
-                logTap(other, "roll", other.lastX, other.lastY)
-                commitTap(other)
+            if (other.mode != Mode.NORMAL) continue
+            val code = other.pk.key.code
+            val rolls = code == KeyCode.CHAR || code == KeyCode.SHIFT || (code == KeyCode.SPACE && !other.spaceSwiped)
+            if (!rolls) continue
+            other.cancelCallbacks()
+            other.mode = Mode.DONE
+            overlay?.hidePreview(other)
+            logTap(other, "roll", other.lastX, other.lastY)
+            when (code) {
+                KeyCode.CHAR -> commitTap(other)
+                KeyCode.SPACE -> listener?.onKeyTap(other.pk.key, " ")
+                else -> listener?.onKeyTap(other.pk.key, "")
             }
+            if (code != KeyCode.CHAR) invalidate()
         }
         if (generation != layoutGeneration) return
         val pk = findKey(x, y) ?: return
@@ -479,10 +517,34 @@ class KeyboardView(context: Context) : View(context) {
                 postDelayed(p.repeat, REPEAT_START_MS)
             }
             KeyCode.SPACE -> postDelayed(p.longPress, settings.spaceCursorDelayMs.toLong())
+            KeyCode.TO_SYMBOLS, KeyCode.TO_SYMBOLS_2, KeyCode.TO_ALPHA -> {
+                pressPageKey(id, p)
+                return
+            }
             else -> Unit
         }
         // A letter key looks the same pressed or not, so only other keys need a redraw (spec B4).
         if (drawnPressed(p)) invalidate()
+    }
+
+    /**
+     * A page key switches at once, on press (like AOSP LatinIME). Before v0.7.3 it switched on
+     * release, so with fast typing a "?" tapped before the finger had left ?123 hit the old page
+     * and was dropped by the switch. The new layout drops all pointers; this finger is kept, on the
+     * key now at its place, so it can slide on to a character.
+     */
+    private fun pressPageKey(id: Int, p: Pointer) {
+        val key = p.pk.key
+        // Counted from the bottom: with the number row off, the symbols page is one row taller.
+        val rowFromBottom = rowBands.size - p.pk.row
+        p.pageReturns = layout?.page != KeyboardPage.NUMPAD
+        logTap(p, "press", p.downX, p.downY)
+        p.mode = Mode.PAGE
+        changePage(key)
+        val row = rowBands.size - rowFromBottom
+        p.pk = placed.firstOrNull { it.row == row && it.key.code in PAGE_KEYS } ?: return
+        pointers[id] = p
+        invalidate()
     }
 
     /** True when the key under [p] is drawn in its pressed colour. */
@@ -536,6 +598,17 @@ class KeyboardView(context: Context) : View(context) {
                     }
                 }
             }
+            Mode.PAGE -> {
+                val nk = findKey(x, y) ?: return
+                if (nk.key.code == KeyCode.CHAR && movedOffKey(p.pk, x, y, PAGE_SLIDE_DP)) {
+                    if (p.pageReturns) p.returnTo = p.pk.key
+                    p.mode = Mode.NORMAL
+                    p.pk = nk
+                    showPreview(p, nk)
+                    if (hasLongPress(nk.key)) postDelayed(p.longPress, settings.longPressMs.toLong())
+                    invalidate()
+                }
+            }
             Mode.POPUP -> {
                 val first = p.cells.firstOrNull() ?: return
                 val ox = overlayOffsetX()
@@ -562,7 +635,8 @@ class KeyboardView(context: Context) : View(context) {
         val key = p.pk.key
         when (p.mode) {
             Mode.NORMAL -> when (key.code) {
-                KeyCode.CHAR -> {
+                // Slid from a page key and back onto it: nothing is typed.
+                KeyCode.CHAR -> if (p.returnTo == null || findKey(x, y)?.key?.code !in PAGE_KEYS) {
                     logTap(p, "tap", x, y)
                     commitTap(p)
                 }
@@ -605,9 +679,11 @@ class KeyboardView(context: Context) : View(context) {
                 cursorModeActive = false
                 listener?.onSpaceCursorEnd()
             }
-            Mode.DONE -> Unit
+            Mode.PAGE, Mode.DONE -> Unit
         }
         overlay?.hidePreview(p, settings.popupDismissMs.toLong())
+        // Slid from ?123 to a symbol: typed, so back to the page before.
+        if (p.mode != Mode.DONE) p.returnTo?.let(::changePage)
         if (redraw) invalidate()
     }
 
@@ -731,11 +807,11 @@ class KeyboardView(context: Context) : View(context) {
      * edge, so a finger resting on the border does not flip the preview back and forth
      * (AOSP LatinIME's key hysteresis distance, 8 dp).
      */
-    private fun movedOffKey(old: PlacedKey, x: Float, y: Float): Boolean {
+    private fun movedOffKey(old: PlacedKey, x: Float, y: Float, byDp: Float = HYSTERESIS_DP): Boolean {
         val r = old.rect
         val dx = if (x < r.left) r.left - x else if (x > r.right) x - r.right else 0f
         val dy = if (y < r.top) r.top - y else if (y > r.bottom) y - r.bottom else 0f
-        val h = dp(HYSTERESIS_DP)
+        val h = dp(byDp)
         return dx * dx + dy * dy >= h * h
     }
 
@@ -798,6 +874,10 @@ class KeyboardView(context: Context) : View(context) {
         private const val REPEAT_START_MS = 400L
         private const val REPEAT_INTERVAL_MS = 50L
         private const val HYSTERESIS_DP = 8f
+        /** The page keys: they switch on press. A slide on to a character starts this far past the key. */
+        private val PAGE_KEYS = setOf(KeyCode.TO_SYMBOLS, KeyCode.TO_SYMBOLS_2, KeyCode.TO_ALPHA)
+        private const val PAGE_SLIDE_DP = 16f
+        private const val PAGE_SETTLE_MS = 600L
         /** Key preview, as on the reference keyboard (spec A2). */
         private const val PREVIEW_HEIGHT_DP = 122f
         private const val PREVIEW_BELOW_KEY_TOP_DP = 50f

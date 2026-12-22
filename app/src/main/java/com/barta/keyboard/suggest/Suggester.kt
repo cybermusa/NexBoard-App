@@ -80,7 +80,7 @@ class Suggester(context: Context) {
             .map { list?.word(it.key) ?: shown[it.key] ?: it.key }
     }
 
-    /** Words starting with the typed [prefix], plus words one letter off (score ÷ 4). */
+    /** Words starting with the typed [prefix], plus words one letter off (score ÷ 4, or ÷ 1.5 for the closest). */
     private fun completions(prefix: String, prev: String?, personalized: Boolean): List<String> {
         val lang = WordText.lang(prefix)
         val prefixKey = BanglaText.key(prefix)
@@ -142,15 +142,26 @@ class Suggester(context: Context) {
         for ((k, e) in userNext) if (k.startsWith(prefixKey)) consider(k, e.word, list?.rank(k) ?: -1, 1.0)
 
         // Help for a mistyped letter: only words not already found by the exact prefix.
+        // The closest word is a whole word one letter off ("আমী" → "আমি"): it counts more than a
+        // longer word that only starts that way ("আমিও"), unless what is typed is a word itself.
         val exact = scores.keys.toHashSet()
+        val typedIsWord = (list?.rank(prefixKey) ?: -1) >= 0 || (personalized && (user.entry(lang, prefixKey)?.count ?: 0) >= 2)
         for (variant in TypoVariants.of(prefixKey, lang)) {
-            list?.complete(variant, 8)?.forEach { if (it.key !in exact) consider(it.key, it.word, it.rank, TYPO_DIVIDE) }
+            // Not for a letter left out: "or" is no close match while "wor(ld)" is being typed.
+            val wholeDivide = if (typedIsWord || variant.length < prefixKey.length) TYPO_DIVIDE else TYPO_WHOLE_DIVIDE
+            list?.complete(variant, 8)?.forEach {
+                if (it.key !in exact) consider(it.key, it.word, it.rank, if (it.key == variant) wholeDivide else TYPO_DIVIDE)
+            }
             if (personalized) {
                 for (e in user.wordsStartingWith(lang, variant, 8)) {
                     val k = BanglaText.key(e.word)
-                    if (k !in exact) consider(k, e.word, list?.rank(k) ?: -1, TYPO_DIVIDE)
+                    if (k !in exact) consider(k, e.word, list?.rank(k) ?: -1, if (k == variant) wholeDivide else TYPO_DIVIDE)
                 }
             }
+        }
+        TypoVariants.withoutLast(prefixKey)?.takeIf { it !in exact }?.let { k ->
+            val word = list?.word(k) ?: user.entry(lang, k)?.word?.takeIf { personalized }
+            if (word != null) consider(k, word, list?.rank(k) ?: -1, TYPO_DIVIDE)
         }
 
         return scores.entries
@@ -194,6 +205,7 @@ class Suggester(context: Context) {
     companion object {
         const val MAX = 18
         private const val TYPO_DIVIDE = 4.0
+        private const val TYPO_WHOLE_DIVIDE = 1.5
         private const val DAY_MS = 86_400_000.0
         private const val TAG = "BartaSuggest"
     }

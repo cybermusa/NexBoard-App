@@ -57,11 +57,11 @@ class Key(
     /** Corner hint for the current shift state. */
     fun hintFor(shifted: Boolean): String? = if (shifted) shiftHint else hint
 
-    /** Long-press choices: the corner hint first, then the extra ones. */
+    /** Long-press choices: the corner hint first, then the extra ones the key does not type by itself. */
     fun longPressChoices(shifted: Boolean): List<String> =
         buildList {
             hintFor(shifted)?.let { add(it) }
-            popup.forEach { if (it !in this) add(it) }
+            popup.forEach { if (it !in this && it != outputText(shifted)) add(it) }
         }
 
     /** Label shown for the current shift state. */

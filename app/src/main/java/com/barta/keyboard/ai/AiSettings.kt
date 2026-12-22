@@ -1,6 +1,7 @@
 package com.barta.keyboard.ai
 
 import android.content.Context
+import android.content.SharedPreferences
 
 /** The voice button's output language. */
 enum class VoiceMode(val label: String, val language: String) {
@@ -25,7 +26,7 @@ enum class AiProviderId(val label: String) { GEMINI("Gemini") }
  */
 class AiSettings private constructor(context: Context) {
 
-    private val sp = context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+    private val sp = prefs(context)
 
     var provider: AiProviderId
         get() = AiProviderId.entries.firstOrNull { it.name == sp.getString(K_PROVIDER, null) } ?: AiProviderId.GEMINI
@@ -61,11 +62,11 @@ class AiSettings private constructor(context: Context) {
     companion object {
         const val K_VOICE_ENGINE = "voice_engine"
         private const val FILE = "barta_ai"
-        private const val K_PROVIDER = "provider"
-        private const val K_MODEL = "model"
-        private const val K_FALLBACK = "fallback_model"
-        private const val K_STYLE = "style_guide"
-        private const val K_EXAMPLES = "examples"
+        const val K_PROVIDER = "provider"
+        const val K_MODEL = "model"
+        const val K_FALLBACK = "fallback_model"
+        const val K_STYLE = "style_guide"
+        const val K_EXAMPLES = "examples"
         private const val K_VOICE_MODE = "voice_mode"
 
         /**
@@ -89,6 +90,9 @@ class AiSettings private constructor(context: Context) {
             - Start with "Hi <name>," only when I mention the client's name.
             - Never promise a guaranteed result or an exact time unless I said it.
         """.trimIndent()
+
+        fun prefs(context: Context): SharedPreferences =
+            context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
 
         @Volatile
         private var instance: AiSettings? = null

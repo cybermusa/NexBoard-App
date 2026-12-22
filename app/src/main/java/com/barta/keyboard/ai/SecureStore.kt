@@ -11,14 +11,18 @@ import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
 /**
- * Secret keys (Gemini key, later the sync token), encrypted with an AES key
- * that lives in the Android Keystore and never leaves the phone. Kept apart from the normal
- * settings; nothing here is backed up (allowBackup=false) or synced.
+ * Secret keys (Gemini key, the backup password), encrypted with an AES key that lives in the
+ * Android Keystore and never leaves the phone. Kept apart from the normal settings and out of
+ * Android's own backup (allowBackup=false). The Gemini key goes into a Barta backup only when that
+ * is locked with the user's password; the password itself never leaves the phone.
  */
 class SecureStore private constructor(context: Context) {
 
     enum class Secret(val pref: String) {
         GEMINI_KEY("gemini_key"),
+        BACKUP_PASSWORD("backup_password"),
+        /** The one before a change: the file in Drive is still locked with it until the next sync. */
+        OLD_BACKUP_PASSWORD("old_backup_password"),
     }
 
     private val prefs = context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
@@ -40,6 +44,9 @@ class SecureStore private constructor(context: Context) {
     }
 
     fun has(secret: Secret): Boolean = get(secret).isNotEmpty()
+
+    /** Something is stored but cannot be read (the Keystore lost its key): not the same as not set. */
+    fun unreadable(secret: Secret): Boolean = prefs.contains(secret.pref) && !has(secret)
 
     fun set(secret: Secret, value: String) {
         val v = value.trim()

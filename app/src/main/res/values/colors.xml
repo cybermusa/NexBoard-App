@@ -22,5 +22,13 @@
     <color name="settings_danger">#FFEF9A9A</color>
     <color name="settings_switch_off">#FF3A3D4D</color>
     <color name="settings_ok">#FF81C784</color>
+    <!-- One colour per settings group: its icon, and the outline and title while it is open. -->
+    <color name="group_layout">#FF80CBC4</color>
+    <color name="group_keys">#FF90CAF9</color>
+    <color name="group_text">#FFA5D6A7</color>
+    <color name="group_ai">#FFCE93D8</color>
+    <color name="group_clipboard">#FFFFCC80</color>
+    <color name="group_backup">#FFF48FB1</color>
+    <color name="group_advanced">#FFB0BEC5</color>
     <color name="launcher_background">#FF111320</color>
 </resources>

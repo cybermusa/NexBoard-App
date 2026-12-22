@@ -2,7 +2,7 @@
 
 Status: plan finalized with the user on 2026-12-16. Read this whole file before writing any code.
 
-Current work plan (2026-12-19): `Reference/REFERENCE_PARITY_SPEC.md` (v0.7: smoother key preview, tap accuracy, suggestions, grouped dark settings). Where it changes something below, it says so, and it wins. Built 2026-12-20 up to v0.7.2 (all but A5 and F3); see the spec's status line. Typing reference: Likhun, the user's old keyboard whose typing feels perfect to them.
+Current work plan (2026-12-19): `Reference/REFERENCE_PARITY_SPEC.md` (v0.7: smoother key preview, tap accuracy, suggestions, grouped dark settings). Where it changes something below, it says so, and it wins. Built 2026-12-20 up to v0.7.2 (all but A5 and F3); see the spec's status line. v0.7.3 (2026-12-22, the user's requests): all settings on one screen with groups that open in place and the keyboard as a live preview, ?123 switches on press (fast "?" was lost), Learned / Removed words lists, a typing report without the text, closest word first for a one-letter typo. v0.7.4 (2026-12-22, the user's requests): ্য on the য় key, Switch keyboard on the status card, colours and animation for the settings groups, the keypad only from the test field, Backup & sync (file on the phone, Google Drive, password lock). Typing reference: Likhun, the user's old keyboard whose typing feels perfect to them.
 
 ## About the user
 - Bangladeshi. Works on social media account recovery for international clients. Not fluent in English.
@@ -10,7 +10,7 @@ Current work plan (2026-12-19): `Reference/REFERENCE_PARITY_SPEC.md` (v0.7: smoo
 - Phone: Samsung S25 Ultra. Builds and installs from Android Studio over USB debugging (Play Protect blocked the sideloaded APK).
 - Uses three Samsung spaces: Personal, Work profile, Secure Folder.
   - The user thinks Secure Folder probably uses the Personal keyboard, and the Work profile needs its own install. (Update 2026-12-17.)
-  - Where a separate install is needed, the user installs it there and pastes the keys into each one by hand. Profiles share data only through the server sync described below.
+  - Where a separate install is needed, the user installs it there and pastes the keys into each one by hand. Profiles share data only through Backup and sync, described below.
   - Check this on the phone as part of the last phase (sync), after everything else works.
 - VoiceQuill is already uninstalled (2026-12-17). Ridmik stays installed for now.
 - Personal use only, never published.
@@ -122,22 +122,20 @@ Left out: split keyboard, foldable split, physical-keyboard emoji, all phonetic 
 ## Keys and security
 Settings has two key fields (the Google Translate key was dropped on 2026-12-17; see Vietnamese):
 1. **AI key**: for formatting, refining, translating and the Vietnamese check. Gemini for now; the AI provider must be swappable (see Voice and AI).
-2. **Sync token**: for the user's own server.
+2. ~~Sync token~~: dropped on 2026-12-22, there is no own server (see Backup and sync).
 
 Rules:
 - Stored encrypted on the phone with Android Keystore.
 - Shown masked (••••) in settings, with an eye icon to reveal.
-- Never synced to the server and never in Android backup (allowBackup off or excluded). The user pastes them into each profile by hand.
-- Server side: HTTPS only; the token is long and random; the server stores only a hash of it, never the token itself; repeated wrong tokens get blocked (rate limit). Keep the PHP config outside public_html.
+- Never in Android's own backup (allowBackup off or excluded). Since 2026-12-22 the Gemini key may go into Barta's backup file, only when that file is locked with the password.
 - Tip for the user (tell them in Bangla when they create the key): in Google Cloud, restrict the Translate key to "Cloud Translation API" only.
 
-## Sync to the user's own hosting (cPanel + PHP available)
-- A small PHP script (plus MySQL or a JSON file), reached over HTTPS only.
-- The same sync token is entered in each profile's settings.
-- Sync runs automatically once a day, plus a "Sync now" button.
-- Each device uploads its own counts, keyed by device id. The server returns the sum over all devices, so nothing is double-counted.
-- What syncs: dictionary, settings (this is the "settings backup"), theme.
-- What never syncs: clipboard history, and every key (AI key, sync token).
+## Backup and sync (decided 2026-12-22, built in v0.7.4; replaces the cPanel/PHP server plan)
+- No own server and no sync token. Sync goes through one file in the user's Google Drive, same Gmail on every phone; the same file format can also be saved on the phone.
+- Password lock on by default, with an on/off switch and a short text that says when it is needed.
+- What syncs: learned words, removed words, settings, and the Gemini key only when the file is locked.
+- What never syncs: clipboard history, tap log, recordings, the password.
+- Once a day by itself, plus "Sync now". Details: `docs/ARCHITECTURE.md`, point 5.
 
 ## Clipboard history
 - Local only.
@@ -206,7 +204,7 @@ Rules:
 - Quick replies: no.
 - "Explain in Bangla" on clipboard cards: no.
 - Automatic incognito mode: no.
-- Settings backup: yes, as part of server sync.
+- Settings backup: yes, as part of Backup and sync.
 
 ## Phases (each one usable on its own)
 1. Project setup and English keyboard: number row, shift/caps, symbols, long-press popups, key preview, backspace repeat, space cursor, language switch, default theme, height setting.
@@ -215,7 +213,7 @@ Rules:
 4. Voice and AI ported from VoiceQuill: swappable AI provider, mic with the বাংলা/EN/VI mode button and spoken instructions, Vietnamese preview (back-translation by the AI), AI ✨ refine, Listen mode, the keys settings with encryption.
 5. Suggestions: word lists and learning.
 6. GIF and more themes. (One-handed mode dropped.)
-7. **Last of all**, only after everything else works well: server sync (PHP script and client), plus the Work profile / Secure Folder check.
+7. **Last of all**, only after everything else works well: sync (built in v0.7.4 through a Google Drive file, no server), plus the Work profile / Secure Folder check (still open).
 
 Order changed on 2026-12-17: sync used to be phase 6, now it is the very last phase.
 

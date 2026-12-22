@@ -4,6 +4,9 @@
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- The daily sync (off until the user sets it up): only when online, and again after a restart. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <!-- Lets Barta find the phone's speech recognition service (fast voice typing, Android 11+). -->
     <queries>
@@ -12,7 +15,8 @@
         </intent>
     </queries>
 
-    <!-- Keys and tokens (later phases) must never leave the phone: no backup, no device transfer. -->
+    <!-- No Android backup or device transfer: learned words and keys leave the phone only through
+         Barta's own backup file (package backup), which the user starts and can lock. -->
     <application
         android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
@@ -25,12 +29,18 @@
 
         <activity
             android:name=".settings.SettingsActivity"
-            android:exported="true">
+            android:exported="true"
+            android:windowSoftInputMode="stateHidden|adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <service
+            android:name=".backup.SyncJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
 
         <service
             android:name=".ime.BartaImeService"

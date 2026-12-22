@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Given an id so its text survives a rotation. -->
+    <item name="settings_test_field" type="id" />
+    <item name="slide_animator" type="id" />
+</resources>

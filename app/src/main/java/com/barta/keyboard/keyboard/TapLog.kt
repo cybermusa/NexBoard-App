@@ -50,6 +50,13 @@ object TapLog {
         return File(dir, FILE).length() + File(dir, OLD_FILE).length()
     }
 
+    /** [TypingReport] over both log files, oldest first; null without taps. Not on the main thread. */
+    fun report(context: Context, head: List<String>): String? {
+        val dir = context.applicationContext.filesDir
+        val files = listOf(File(dir, OLD_FILE), File(dir, FILE)).filter { it.exists() }
+        return TypingReport.build(files.asSequence().flatMap { f -> f.readLines(Charsets.UTF_8) }, head)
+    }
+
     /** Deletes both log files (on the background thread, after any pending lines). */
     fun clear(context: Context, done: () -> Unit = {}) {
         val dir = context.applicationContext.filesDir
