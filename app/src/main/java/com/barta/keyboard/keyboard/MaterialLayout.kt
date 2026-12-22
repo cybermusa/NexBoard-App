@@ -12,7 +12,12 @@ import com.barta.keyboard.settings.KeyboardSettings
  */
 internal object MaterialLayout {
 
-    private const val NUMBER_ROW_FACTOR = 0.85f
+    /**
+     * Row heights with the number row on, top to bottom: like Google's keyboard, five rows are each
+     * a little lower and closer together than four (measured on the same phone, v0.7.9).
+     */
+    private val FIVE_ROWS = listOf(0.86f, 0.91f, 0.91f, 0.91f, 0.97f)
+    private const val FIVE_ROWS_GAP = 8f
     private const val BANGLA_DIGITS = "১২৩৪৫৬৭৮৯০"
     private const val LATIN_DIGITS = "1234567890"
 
@@ -32,7 +37,7 @@ internal object MaterialLayout {
         }
         when (page) {
             KeyboardPage.ALPHA -> {
-                if (extraRow) rows += KeyRow(language.numberRow(), NUMBER_ROW_FACTOR)
+                if (extraRow) rows += numberRow(language)
                 rows += letterRows(language, digitsOnTop = !extraRow)
                 rows += KeyRow(
                     listOf(
@@ -46,8 +51,8 @@ internal object MaterialLayout {
                 )
             }
             KeyboardPage.SYMBOLS -> {
-                if (extraRow) rows += KeyRow(MORE_SYMBOLS, NUMBER_ROW_FACTOR)
-                rows += KeyRow(language.numberRow().map { it.with(labelSize = LabelSize.LARGE) })
+                if (extraRow) rows += KeyRow(MORE_SYMBOLS)
+                rows += numberRow(language)
                 rows += KeyRow(
                     listOf(
                         sym("@"), sym("#"), sym("৳", "$", "€", "£", "¥", "₹", "¢"), sym("_"), sym("&"),
@@ -65,7 +70,7 @@ internal object MaterialLayout {
                 rows += symbolsBottomRow(language, fn(","), fn("."), enter)
             }
             KeyboardPage.SYMBOLS_2 -> {
-                if (extraRow) rows += KeyRow(language.numberRow(), NUMBER_ROW_FACTOR)
+                if (extraRow) rows += numberRow(language)
                 rows += KeyRow(MORE_SYMBOLS)
                 rows += KeyRow("£¢€¥^°={}\\".map { sym(it.toString()) })
                 rows += KeyRow(
@@ -78,12 +83,16 @@ internal object MaterialLayout {
                 rows += symbolsBottomRow(language, fn("<"), fn(">"), enter)
             }
             KeyboardPage.NUMPAD -> {
-                if (extraRow) rows += KeyRow(digits(!numpadBangla).map { sym(it) }, NUMBER_ROW_FACTOR)
+                if (extraRow) rows += KeyRow(digits(!numpadBangla).map { sym(it) })
                 rows += numpadRows(language, numpadBangla, enter)
             }
         }
-        return KeyboardLayout(page, rows)
+        if (!extraRow) return KeyboardLayout(page, rows)
+        return KeyboardLayout(page, rows.mapIndexed { i, row -> KeyRow(row.keys, FIVE_ROWS[i]) }, FIVE_ROWS_GAP)
     }
+
+    /** The digits, as large as the letters. */
+    private fun numberRow(language: InputLanguage) = KeyRow(language.numberRow().map { it.with(labelSize = LabelSize.LARGE) })
 
     private fun sym(label: String, vararg popup: String) = Key(KeyCode.CHAR, label = label, popup = popup.toList())
 
@@ -109,7 +118,7 @@ internal object MaterialLayout {
                     val digit = if (digitsOnTop && r == 0) digits(!language.hasLetterCase).getOrNull(i) else null
                     when {
                         key.code != KeyCode.CHAR -> key
-                        !language.hasLetterCase -> key.with(popup = key.popup + listOfNotNull(digit), keepHint = true)
+                        !language.hasLetterCase && !language.phonetic -> key.with(popup = key.popup + listOfNotNull(digit), keepHint = true)
                         digit != null -> key.with(hint = digit, shiftHint = digit, popup = listOfNotNull(key.hint) + key.popup, keepHint = true)
                         else -> key
                     }

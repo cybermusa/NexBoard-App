@@ -1,10 +1,12 @@
 package com.barta.keyboard.settings
 
 import android.Manifest
+import android.app.Dialog
 import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
 import android.content.pm.PackageManager
+import android.content.res.ColorStateList
 import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.provider.Settings
@@ -13,6 +15,7 @@ import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.view.inputmethod.InputMethodManager
+import android.widget.ImageButton
 import android.widget.LinearLayout
 import android.widget.Toast
 import androidx.annotation.ColorRes
@@ -31,7 +34,9 @@ import com.barta.keyboard.ai.VoiceEngine
 import com.barta.keyboard.keyboard.TapLog
 import com.barta.keyboard.suggest.UserDictionary
 import com.barta.keyboard.update.AppUpdate
+import com.barta.keyboard.update.Release
 import com.google.android.material.button.MaterialButton
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 
 /**
  * The settings groups. All are on one screen (v0.7.3, the user's choice; before, each was a page):
@@ -188,6 +193,51 @@ object SettingsPages {
         return card
     }
 
+    /** "Update available" as a popup, with an X to close it. [onUpdate]: the download has started. */
+    fun updatePopup(host: SettingsHost, ctx: Context, release: Release, onUpdate: () -> Unit): Dialog {
+        val r = host.rows
+        val dialog = MaterialAlertDialogBuilder(ctx).create()
+        val close = ImageButton(ctx).apply {
+            setImageResource(R.drawable.ic_close)
+            imageTintList = ColorStateList.valueOf(r.subColor)
+            contentDescription = ctx.getString(R.string.update_close)
+            r.ripple(this, borderless = true)
+            setOnClickListener { dialog.dismiss() }
+        }
+        val head = LinearLayout(ctx).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            addView(r.text(ctx.getString(R.string.update_title, release.version), 18f, r.textColor, bold = true), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            addView(close, LinearLayout.LayoutParams(r.dp(48), r.dp(48)))
+        }
+        val buttons = LinearLayout(ctx).apply {
+            gravity = Gravity.END or Gravity.CENTER_VERTICAL
+            addView(r.linkButton(ctx.getString(R.string.update_page)) { host.update.showPage() }.apply { setPadding(r.dp(12), 0, r.dp(12), 0) })
+            addView(
+                MaterialButton(ctx).apply {
+                    setText(R.string.update_button)
+                    isAllCaps = false
+                    setOnClickListener {
+                        dialog.dismiss()
+                        host.update.start()
+                        onUpdate()
+                    }
+                },
+            )
+        }
+        dialog.setView(
+            LinearLayout(ctx).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(r.dp(24), r.dp(12), r.dp(12), r.dp(12))
+                addView(head)
+                addView(r.text(host.update.status(release), 15f, r.subColor).apply { setPadding(0, r.dp(4), r.dp(12), r.dp(12)) })
+                addView(buttons)
+            },
+        )
+        dialog.show()
+        return dialog
+    }
+
+    /** The end of the screen: the version, and who made Barta. */
     fun version(host: SettingsHost, into: LinearLayout) {
         val r = host.rows
         val ctx = into.context
@@ -197,9 +247,21 @@ object SettingsPages {
         })
         into.addView(r.linkButton(ctx.getString(R.string.update_check)) { host.update.checkNow() }.apply {
             setPadding(r.dp(12), 0, r.dp(12), 0)
-            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { gravity = Gravity.CENTER_HORIZONTAL }
+            layoutParams = centred()
         })
+        // The maker's name opens their website.
+        into.addView(
+            r.linkButton(ctx.getString(R.string.maker_name)) {
+                runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(ctx.getString(R.string.maker_site)))) }
+                    .onFailure { Toast.makeText(ctx, R.string.maker_no_app, Toast.LENGTH_SHORT).show() }
+            }.apply {
+                setPadding(r.dp(12), 0, r.dp(12), 0)
+                layoutParams = centred()
+            },
+        )
     }
+
+    private fun centred() = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { gravity = Gravity.CENTER_HORIZONTAL }
 
     // ---------------------------------------------------------------- groups
 
@@ -227,6 +289,28 @@ object SettingsPages {
         }
         showRows()
         r.refreshers += showRows
+        val fixRow = r.switchRow(R.string.pref_phonetic_fix, R.string.pref_phonetic_fix_summary, KeyboardSettings.PHONETIC_FIX, d.phoneticFix)
+        val showFix: () -> Unit = {
+            fixRow.visibility = if (KeyboardSettings.load(into.context).banglaTyping == BanglaTyping.PROBHAT) View.GONE else View.VISIBLE
+        }
+        showFix()
+        r.refreshers += showFix
+        val bangla = LinearLayout(into.context).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(
+                r.choiceRow(
+                    R.string.pref_bangla_typing,
+                    listOf(BanglaTyping.PROBHAT to R.string.bangla_probhat, BanglaTyping.PHONETIC to R.string.bangla_phonetic, BanglaTyping.BOTH to R.string.bangla_both),
+                    get = { KeyboardSettings.load(into.context).banglaTyping },
+                    set = {
+                        host.prefs.edit().putString(KeyboardSettings.BANGLA_TYPING, it.name).apply()
+                        showFix()
+                    },
+                    note = into.context.getString(R.string.pref_bangla_typing_note),
+                ),
+            )
+            addView(fixRow)
+        }
         section(
             host, into, null,
             r.choiceRow(
@@ -240,6 +324,7 @@ object SettingsPages {
                 note = into.context.getString(R.string.pref_theme_note),
             ),
             themeRows,
+            bangla,
             r.valueRow(R.string.pref_height_portrait, null, KeyboardSettings.HEIGHT_PORTRAIT, d.heightPortrait, 50, 130, 5, R.string.value_percent),
             r.valueRow(R.string.pref_height_landscape, null, KeyboardSettings.HEIGHT_LANDSCAPE, d.heightLandscape, 50, 130, 5, R.string.value_percent),
             r.switchRow(R.string.pref_always_enter, R.string.pref_always_enter_summary, KeyboardSettings.ALWAYS_SHOW_ENTER, d.alwaysShowEnter),

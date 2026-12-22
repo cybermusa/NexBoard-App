@@ -72,6 +72,7 @@ class ToolbarView(
             gravity = Gravity.CENTER_VERTICAL
         }
         addView(row, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+        if (material) row.setPadding(0, 0, 0, dp(3)) // the icons a little up, away from the keys
 
         buttonArea = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL

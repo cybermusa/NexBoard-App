@@ -5,6 +5,7 @@ import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.Typeface
 import android.graphics.drawable.Drawable
@@ -18,6 +19,7 @@ import kotlin.math.abs
 import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.roundToInt
 
 enum class ShiftState { OFF, ON, LOCKED }
 
@@ -140,12 +142,10 @@ class KeyboardView(context: Context) : View(context) {
     private fun dp(v: Float) = v * density
 
     private var hGap = 0f
-    private var vGap = 0f
     private var corner = 0f
 
     private fun applyShape() {
         hGap = dp(theme.shape.hGap)
-        vGap = dp(theme.shape.vGap)
         corner = dp(theme.shape.corner)
     }
 
@@ -189,9 +189,18 @@ class KeyboardView(context: Context) : View(context) {
         cancelAllPointers()
         layout = newLayout
         layoutGeneration++
+        applySpace()
         requestLayout()
         placeKeys()
         invalidate()
+    }
+
+    /** Material: the first and the last key keep their distance from the edges, whatever the gap between the rows. */
+    private fun applySpace() {
+        val shape = theme.shape
+        val gap = layout?.vGap ?: shape.vGap
+        if (shape.topSpace == null || shape.bottomSpace == null) return
+        setPadding(paddingLeft, dp(shape.topSpace - gap / 2).roundToInt(), paddingRight, dp(shape.bottomSpace - gap / 2).roundToInt())
     }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
@@ -212,6 +221,7 @@ class KeyboardView(context: Context) : View(context) {
         val current = layout ?: return
         val available = (width - paddingLeft - paddingRight).toFloat()
         if (available <= 0f) return
+        val vGap = dp(current.vGap ?: theme.shape.vGap)
         var y = paddingTop.toFloat()
         current.rows.forEachIndexed { rowIndex, row ->
             val rh = row.heightFactor * rowHeightPx
@@ -347,7 +357,7 @@ class KeyboardView(context: Context) : View(context) {
                 pk.face = labelPaint.typeface
                 pk.size = size
                 pk.x = cx
-                pk.y = r.centerY() + drop - (fm.ascent + fm.descent) / 2f
+                pk.y = if (material) r.centerY() + drop + materialBaseline(key, text, fm) else r.centerY() + drop - (fm.ascent + fm.descent) / 2f
             }
         }
         val hint = key.hintFor(shifted)
@@ -368,6 +378,24 @@ class KeyboardView(context: Context) : View(context) {
         }
     }
 
+    /**
+     * How far below the key's middle the text line is, as in Google's keyboard: small letters are
+     * centred by the height of an x, capitals and digits by their own height, so a small letter
+     * sits higher than it would on the capitals' line. Comma, full stop and ?123 are a little up.
+     */
+    private fun materialBaseline(key: Key, text: String, fm: Paint.FontMetrics): Float {
+        val c = text.singleOrNull() ?: ' '
+        val like = if (c in 'a'..'z') "x" else if (c in 'A'..'Z' || c in '0'..'9') "H" else null
+        if (like != null) {
+            labelPaint.getTextBounds(like, 0, 1, textBounds)
+            return textBounds.height() / 2f
+        }
+        val up = if (key.labelSize == LabelSize.SMALL) 0.015f else if (c == ',' || c == '.') 0.025f else 0f
+        return -(fm.ascent + fm.descent) / 2f - rowHeightPx * up
+    }
+
+    private val textBounds = Rect()
+
     /** The 12 / 34 of the key that opens the number pad. */
     private fun drawNumpadIcon(canvas: Canvas, r: RectF) {
         labelPaint.color = theme.label
@@ -384,7 +412,7 @@ class KeyboardView(context: Context) : View(context) {
     private fun drawSpace(canvas: Canvas, r: RectF) {
         val color = if (cursorModeActive) theme.accent else theme.hint
         labelPaint.color = color
-        labelPaint.textSize = rowHeightPx * (if (theme.material) 0.26f else 0.32f) * BanglaFont.apply(context, labelPaint, spaceBarName)
+        labelPaint.textSize = rowHeightPx * (if (theme.material) 0.28f else 0.32f) * BanglaFont.apply(context, labelPaint, spaceBarName)
         val fm = labelPaint.fontMetrics
         val cy = r.centerY()
         if (!cursorModeActive) {
@@ -435,12 +463,20 @@ class KeyboardView(context: Context) : View(context) {
             else -> theme.label
         }
         val d = iconDrawable(icon) ?: return
-        val size = min(rowHeightPx * (if (theme.material) 0.49f else 0.46f), r.height() * 0.8f)
+        val size = min(rowHeightPx * (if (theme.material) materialIconSize(icon) else 0.46f), r.height() * 0.8f)
         val left = (r.centerX() - size / 2).toInt()
         val top = (r.centerY() - size / 2).toInt()
         d.setBounds(left, top, left + size.toInt(), top + size.toInt())
         d.setTint(tint)
         d.draw(canvas)
+    }
+
+    /** Icon sizes compared with the row height, so each looks as large as in Google's keyboard. */
+    private fun materialIconSize(icon: KeyIcon): Float = when (icon) {
+        KeyIcon.DELETE -> 0.59f
+        KeyIcon.ENTER, KeyIcon.SHIFT -> 0.53f
+        KeyIcon.EMOJI -> 0.455f
+        else -> 0.49f
     }
 
     private fun iconDrawable(icon: KeyIcon): Drawable? =

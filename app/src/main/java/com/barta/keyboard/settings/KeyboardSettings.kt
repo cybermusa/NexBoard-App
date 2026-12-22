@@ -8,6 +8,9 @@ enum class FeedbackMode { SYSTEM, ON, OFF }
 /** The look and arrangement of the keyboard (setting "Theme"). */
 enum class KeyboardStyle { DEFAULT, MATERIAL }
 
+/** How Bangla is typed: on Probhat keys, with English letters ("ami" → আমি), or both, as two languages. */
+enum class BanglaTyping { PROBHAT, PHONETIC, BOTH }
+
 /** How long unpinned clipboard items are kept. */
 enum class ClipKeep(val millis: Long) {
     HOUR(3_600_000L),
@@ -42,6 +45,9 @@ data class KeyboardSettings(
     val vibration: FeedbackMode = FeedbackMode.SYSTEM,
     val sound: FeedbackMode = FeedbackMode.SYSTEM,
     val languageId: String = "en",
+    val banglaTyping: BanglaTyping = BanglaTyping.PROBHAT,
+    /** Phonetic: a finished word that is no Bangla word becomes the one that sounds the same (জাব → যাব). */
+    val phoneticFix: Boolean = true,
     val clipboardKeep: ClipKeep = ClipKeep.DAY,
     val showSuggestions: Boolean = true,
     val personalizedSuggestions: Boolean = true,
@@ -74,6 +80,8 @@ data class KeyboardSettings(
         const val VIBRATION = "vibration"
         const val SOUND = "sound"
         const val LANGUAGE_ID = "language_id"
+        const val BANGLA_TYPING = "bangla_typing"
+        const val PHONETIC_FIX = "phonetic_fix"
         const val CLIPBOARD_KEEP = "clipboard_keep"
         const val SHOW_SUGGESTIONS = "show_suggestions"
         const val PERSONALIZED_SUGGESTIONS = "personalized_suggestions"
@@ -109,6 +117,8 @@ data class KeyboardSettings(
                 vibration = feedback(p.getString(VIBRATION, null), d.vibration),
                 sound = feedback(p.getString(SOUND, null), d.sound),
                 languageId = p.getString(LANGUAGE_ID, d.languageId) ?: d.languageId,
+                banglaTyping = BanglaTyping.entries.firstOrNull { it.name == p.getString(BANGLA_TYPING, null) } ?: d.banglaTyping,
+                phoneticFix = p.getBoolean(PHONETIC_FIX, d.phoneticFix),
                 clipboardKeep = ClipKeep.entries.firstOrNull { it.name == p.getString(CLIPBOARD_KEEP, null) } ?: d.clipboardKeep,
                 showSuggestions = p.getBoolean(SHOW_SUGGESTIONS, d.showSuggestions),
                 personalizedSuggestions = p.getBoolean(PERSONALIZED_SUGGESTIONS, d.personalizedSuggestions),

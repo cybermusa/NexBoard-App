@@ -12,6 +12,6 @@ Barta has no server, no ads and no analytics. The developer receives nothing fro
 
 **Gemini, only if you add your own API key:** when you use voice typing with AI or the ✨ buttons, your recording or text goes to Google's Gemini API with your key. Google's terms for that API apply. Without AI, voice typing uses your phone's own speech recognition.
 
-**Updates:** Barta asks GitHub once a day whether there is a new version. Nothing about you is sent.
+**Updates:** Barta asks GitHub once a day, and each time you open its settings, whether there is a new version. Nothing about you is sent.
 
 Questions: open an issue at https://github.com/withmehedi007/Barta-Keyboard/issues

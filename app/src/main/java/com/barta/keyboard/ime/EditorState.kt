@@ -23,6 +23,8 @@ data class EditorState(
     val enterIcon: KeyIcon,
     /** False for passwords, numbers, emails, links and fields that ask for no suggestions. */
     val suggestionsAllowed: Boolean = false,
+    /** False where only English letters make sense: passwords, emails, links, numbers and fields without text. */
+    val phoneticAllowed: Boolean = false,
 ) {
     val learningAllowed: Boolean get() = !isPassword && !noPersonalizedLearning
 
@@ -76,6 +78,10 @@ data class EditorState(
                     variation != InputType.TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS &&
                     variation != InputType.TYPE_TEXT_VARIATION_URI &&
                     type and InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS == 0,
+                phoneticAllowed = cls == InputType.TYPE_CLASS_TEXT && !isPassword &&
+                    variation != InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS &&
+                    variation != InputType.TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS &&
+                    variation != InputType.TYPE_TEXT_VARIATION_URI,
             )
         }
     }

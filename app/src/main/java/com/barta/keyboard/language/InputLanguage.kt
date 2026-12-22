@@ -31,6 +31,9 @@ interface InputLanguage {
     /** True when shift means upper case and auto-capitalisation applies. */
     val hasLetterCase: Boolean
 
+    /** Typed with English letters that become Bangla words, see [BanglaPhonetic]. */
+    val phonetic: Boolean get() = false
+
     /** The full stop key on the letters page: "." for English, "।" for Bangla. */
     fun periodKey(): Key
 

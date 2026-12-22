@@ -26,7 +26,6 @@ object AppUpdate {
     private const val LATEST = "https://api.github.com/repos/withmehedi007/Barta-Keyboard/releases/latest"
     private const val FOLDER = "update"
     private const val K_LATEST = "latest"
-    private const val K_CHECKED = "checked"
 
     private val http by lazy {
         OkHttpClient.Builder().connectTimeout(15, TimeUnit.SECONDS).readTimeout(30, TimeUnit.SECONDS).build()
@@ -45,8 +44,6 @@ object AppUpdate {
     fun known(context: Context): Release? =
         prefs(context).getString(K_LATEST, null)?.let(::parse)?.takeIf { isNewer(it.version, installed(context)) }
 
-    fun lastCheck(context: Context): Long = prefs(context).getLong(K_CHECKED, 0L)
-
     /** Asks GitHub for the latest release. Blocks; throws [IOException] when that does not work. */
     fun check(context: Context): Release? {
         val request = Request.Builder().url(LATEST).header("Accept", "application/vnd.github+json").header("Cache-Control", "no-cache").build()
@@ -54,7 +51,7 @@ object AppUpdate {
             if (!it.isSuccessful) throw IOException("HTTP ${it.code}")
             it.body!!.string()
         }
-        prefs(context).edit().putString(K_LATEST, answer).putLong(K_CHECKED, System.currentTimeMillis()).apply()
+        prefs(context).edit().putString(K_LATEST, answer).apply()
         return known(context).also { if (it == null) File(context.cacheDir, FOLDER).deleteRecursively() }
     }
 

@@ -59,6 +59,19 @@ class TextCache {
         if (!atStart && buf.length < SIZE / 2) valid = false
     }
 
+    /** Barta put [text] in place of the last [count] characters (the word being typed), as one edit. */
+    fun replaced(count: Int, text: CharSequence) {
+        move(text.length - count)
+        if (!valid) return
+        if (count > buf.length) {
+            valid = false
+            return
+        }
+        buf.setLength(buf.length - count)
+        buf.append(text)
+        if (!atStart && buf.length < SIZE / 2) valid = false
+    }
+
     /** Any other edit (paste, AI, undo, cursor moves): read the app next time. */
     fun invalidate() {
         valid = false

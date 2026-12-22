@@ -33,6 +33,7 @@ import com.barta.keyboard.keyboard.KeyboardView
 import com.barta.keyboard.keyboard.LayoutFactory
 import com.barta.keyboard.keyboard.PopupOverlayView
 import com.barta.keyboard.keyboard.ShiftState
+import com.barta.keyboard.language.BanglaPhonetic
 import com.barta.keyboard.language.EnglishLanguage
 import com.barta.keyboard.language.InputLanguage
 import com.barta.keyboard.language.LanguageRegistry
@@ -61,8 +62,10 @@ import com.barta.keyboard.update.UpdateJob
  * The Barta keyboard.
  *
  * Where later phases plug in:
- * - Languages: each [InputLanguage] in [LanguageRegistry] (English, Bangla Probhat); the
- *   space-bar swipe cycles through them.
+ * - Languages: each [InputLanguage] in [LanguageRegistry] (English, Bangla Probhat, Bangla typed
+ *   with English letters); the space-bar swipe cycles through the ones chosen in the settings.
+ *   For the last one [phonetic] holds the word being typed, shown as composing text; every other
+ *   edit, panel or cursor move ends that word first ([endPhonetic]).
  * - Toolbar pages (3): [ToolbarView] buttons open panels (emoji, clipboard, text-edit pad) that
  *   cover [keyboardView] inside [keyArea], at the same height. Emoji search types on the English
  *   keys, into [EmojiSearchBar] shown in place of the toolbar.
@@ -121,12 +124,18 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
     private val clipListener = ClipboardManager.OnPrimaryClipChangedListener { captureClip() }
 
     private var language: InputLanguage = LanguageRegistry.all.first()
+    /** The Bangla word being typed with English letters. */
+    private val phonetic = PhoneticWord()
+    /** The last word a space or full stop put right, so ⌫ straight after it brings the typed one back. */
+    private var lastFix: PhoneticFix? = null
     private var page = KeyboardPage.ALPHA
     private var shift = ShiftState.OFF
     private var lastShiftTapAt = 0L
     /** Numpad digit grid: Bangla (from the toolbar) or English (number and phone fields). */
     private var numpadBangla = true
     private var editor = EditorState.NONE
+
+    private class PhoneticFix(val typed: String, val inserted: String)
 
     // Space-bar cursor state.
     private var cursorText: CharSequence? = null
@@ -139,7 +148,7 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
         settings = KeyboardSettings.load(this)
         theme = KeyboardTheme.of(this, settings.style)
         feedback = KeyFeedback(this)
-        language = LanguageRegistry.byId(settings.languageId)
+        language = LanguageRegistry.current(settings)
         KeyboardSettings.prefs(this).registerOnSharedPreferenceChangeListener(this)
         clipboard = ClipboardHistory.get(this)
         suggester = Suggester(this)
@@ -190,8 +199,7 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
             listener = this@BartaImeService
             theme = this@BartaImeService.theme
             setPadding(dp(2), 0, dp(2), dp(4))
-            languageNameFor = { dir -> LanguageRegistry.neighbour(language, dir).spaceBarName }
-            languageNames = LanguageRegistry.all.map { it.nativeName }
+            languageNameFor = { dir -> neighbour(dir).spaceBarName }
         }
         area.addView(kv, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         column.addView(area, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
@@ -245,7 +253,10 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
         updateTheme()
         feedback.refresh()
         editor = EditorState.from(info)
-        language = LanguageRegistry.byId(settings.languageId)
+        endPhonetic()
+        lastFix = null
+        language = LanguageRegistry.current(settings)
+        if (language.phonetic) suggestThread.execute { suggester.prepareSounds() }
         if (!restarting) {
             toolbar?.showUpdateDot(AppUpdate.known(this) != null)
             page = if (editor.isNumeric) KeyboardPage.NUMPAD else KeyboardPage.ALPHA
@@ -278,6 +289,7 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
     override fun onFinishInputView(finishingInput: Boolean) {
         keyboardView?.cancelAllPointers()
         endCursorMode()
+        endPhonetic()
         // Never keep recording, or keep a request going, once the keyboard is hidden.
         if (panel == Panel.VOICE || panel == Panel.AI || panel == Panel.MORE) showPanel(Panel.NONE)
         mainHandler.removeCallbacks(refreshRunnable)
@@ -301,7 +313,10 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
     override fun onSharedPreferenceChanged(prefs: SharedPreferences?, key: String?) {
         val old = settings
         settings = KeyboardSettings.load(this)
-        language = LanguageRegistry.byId(settings.languageId)
+        val next = LanguageRegistry.current(settings)
+        if (next != language) endPhonetic()
+        language = next
+        if (next.phonetic) suggestThread.execute { suggester.prepareSounds() }
         // A language change from our own space-bar swipe has already rebuilt the keys.
         if (old.copy(languageId = settings.languageId) == settings) return
         if (keyboardView != null) {
@@ -329,14 +344,18 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
         val lang = activeLanguage
         kv.setKeyboardLayout(LayoutFactory.build(lang, page, settings, enterAsEmoji, numpadBangla))
         kv.spaceBarName = if (theme.material) lang.nativeName else lang.spaceBarName
-        kv.languageIndex = LanguageRegistry.all.indexOf(lang)
+        val chosen = LanguageRegistry.chosen(settings)
+        kv.languageNames = chosen.map { it.nativeName }
+        kv.languageIndex = chosen.indexOf(lang)
         kv.enterIcon = editor.enterIcon
         kv.shiftState = shift
     }
 
-    /** Emoji search always types on the English letters. */
+    /** Emoji search always types on the English letters, and so do passwords and emails when Bangla is typed with them. */
     private val activeLanguage: InputLanguage
-        get() = if (emojiSearch != null) EnglishLanguage else language
+        get() = if (emojiSearch != null || (language.phonetic && !editor.phoneticAllowed)) EnglishLanguage else language
+
+    private fun neighbour(direction: Int) = LanguageRegistry.neighbour(LanguageRegistry.chosen(settings), language, direction)
 
     private fun setPage(newPage: KeyboardPage) {
         if (page == newPage) return
@@ -359,25 +378,30 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
 
     override fun onKeyTap(key: Key, text: String) {
         if (emojiSearch != null && onSearchKey(key, text)) return
+        val fixed = lastFix
+        lastFix = null
         when (key.code) {
             KeyCode.CHAR -> {
                 undoHistory.beforeEdit(currentInputConnection, UndoHistory.Kind.TYPING)
-                if (text.length == 1 && !WordText.isWordChar(text[0]) && text != "'") learnCurrentWord()
-                commitText(text)
+                if (!typePhonetic(text)) {
+                    if (text.length == 1 && !WordText.isWordChar(text[0]) && text != "'") finishWord(text)
+                    commitText(text)
+                }
                 if (shift == ShiftState.ON) setShift(ShiftState.OFF)
             }
             KeyCode.SPACE -> {
-                learnCurrentWord()
+                finishWord(" ")
                 undoHistory.beforeEdit(currentInputConnection, UndoHistory.Kind.TYPING, isSpace = true)
                 commitText(" ")
             }
             KeyCode.TAB -> commitText("\t")
             KeyCode.DELETE -> {
                 undoHistory.beforeEdit(currentInputConnection, UndoHistory.Kind.DELETE)
-                deleteBackward()
+                if (!deletePhonetic() && !takeBackFix(fixed)) deleteBackward()
             }
             KeyCode.ENTER -> {
-                learnCurrentWord()
+                // What Enter sends is what the text box shows; only a new line puts the word right.
+                if (editor.enterAction == null && editor.isMultiLine) finishWord("\n") else learnCurrentWord()
                 handleEnter()
             }
             KeyCode.SHIFT -> onShiftTap()
@@ -415,15 +439,16 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
     }
 
     override fun onSpaceSwipe(direction: Int) {
-        switchLanguage(LanguageRegistry.neighbour(language, direction))
+        switchLanguage(neighbour(direction))
     }
 
     override fun onLanguagePicked(index: Int) {
-        LanguageRegistry.all.getOrNull(index)?.let(::switchLanguage)
+        LanguageRegistry.chosen(settings).getOrNull(index)?.let(::switchLanguage)
     }
 
     private fun switchLanguage(next: InputLanguage) {
         if (emojiSearch != null || next == language) return
+        endPhonetic()
         language = next
         setShift(ShiftState.OFF)
         KeyboardSettings.prefs(this).edit().putString(KeyboardSettings.LANGUAGE_ID, next.id).apply()
@@ -445,6 +470,7 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
 
     override fun onSpaceCursorStart() {
         val ic = currentInputConnection ?: return
+        endPhonetic()
         textCache.invalidate()
         cursorActive = true
         val request = ExtractedTextRequest().apply { hintMaxChars = 100_000 }
@@ -487,8 +513,73 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
 
     // ---------------------------------------------------------------- editing
 
+    /** A letter of a Bangla word typed with English letters. False: [text] is typed as it is. */
+    private fun typePhonetic(text: String): Boolean {
+        val c = text.singleOrNull() ?: return false
+        if (!activeLanguage.phonetic || page != KeyboardPage.ALPHA) return false
+        if (!BanglaPhonetic.isLetter(c) && !(phonetic.isActive && BanglaPhonetic.isMark(c))) return false
+        val ic = currentInputConnection ?: return true
+        val before = if (phonetic.isActive) null else textCache.before(ic)?.lastOrNull()
+        val was = phonetic.shown.length
+        showPhonetic(was, phonetic.add(c, before))
+        return true
+    }
+
+    /** ⌫ in that word: back to how it was some letters ago. False when no such word is being typed. */
+    private fun deletePhonetic(): Boolean {
+        val was = phonetic.shown.length
+        if (was == 0) return false
+        showPhonetic(was, phonetic.removeLast())
+        return true
+    }
+
+    /** Puts [text] in the text box in place of the [was] characters shown for the word so far. */
+    private fun showPhonetic(was: Int, text: String) {
+        currentInputConnection?.setComposingText(text, 1)
+        if (hasSelection) textCache.invalidate() else textCache.replaced(was, text)
+        afterEdit()
+    }
+
+    /** The word typed with English letters is done: it is plain text from now on. */
+    private fun endPhonetic() {
+        if (!phonetic.isActive) return
+        phonetic.clear()
+        currentInputConnection?.finishComposingText()
+    }
+
+    /**
+     * A space, a new line or punctuation ([end]) follows the word being typed: it is put right when
+     * it was typed with English letters and is no Bangla word (জাব → যাব), and learned.
+     */
+    private fun finishWord(end: String) {
+        val typed = phonetic.shown
+        if (typed.isEmpty()) return learnCurrentWord()
+        val word = if (editor.suggestionsAllowed) suggester.soundFix(typed, phonetic.letters) else null
+        if (word != null && settings.phoneticFix) {
+            showPhonetic(typed.length, word)
+            lastFix = PhoneticFix(typed, word + end)
+        }
+        endPhonetic()
+        // With "put right" off, a spelling that is no word is not worth remembering.
+        if (word == null || settings.phoneticFix) learnCurrentWord()
+    }
+
+    /** ⌫ straight after a word was put right: the word as typed is back, and stays when it ends again. */
+    private fun takeBackFix(fix: PhoneticFix?): Boolean {
+        val ic = currentInputConnection ?: return false
+        if (fix == null || hasSelection || textCache.before(ic)?.endsWith(fix.inserted) != true) return false
+        ic.beginBatchEdit()
+        ic.deleteSurroundingText(fix.inserted.length, 0)
+        ic.commitText(fix.typed, 1)
+        ic.endBatchEdit()
+        textCache.replaced(fix.inserted.length, fix.typed)
+        afterEdit()
+        return true
+    }
+
     private fun commitText(text: String) {
         val ic = currentInputConnection ?: return
+        endPhonetic()
         if (editor.inputType == InputType.TYPE_NULL && text.length == 1) {
             sendKeyChar(text[0])
             textCache.invalidate()
@@ -502,6 +593,7 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
 
     private fun deleteBackward() {
         val ic = currentInputConnection ?: return
+        endPhonetic()
         // Only ask the app for the selection when there is one (spec B8).
         if (hasSelection) {
             val selected = ic.getSelectedText(0)
@@ -533,6 +625,7 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
 
     private fun handleEnter() {
         val ic = currentInputConnection ?: return
+        endPhonetic()
         val action = editor.enterAction
         when {
             action != null -> {
@@ -588,7 +681,11 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
         hasSelection = newSelStart != newSelEnd
         // A change Barta did not make (a tap in the text, the app clearing the box…): the text
         // cache and the idle Undo snapshot are out of date.
-        if (!textCache.onSelection(newSelStart, newSelEnd)) undoHistory.outsideChange()
+        if (!textCache.onSelection(newSelStart, newSelEnd)) {
+            undoHistory.outsideChange()
+            // Still at the end of the word being typed: then only its place was not known before.
+            if (candidatesEnd < 0 || newSelStart != candidatesEnd || newSelEnd != candidatesEnd) endPhonetic()
+        }
         if (oldSelStart != newSelStart || oldSelEnd != newSelEnd) {
             updateAutoCaps()
             scheduleRefresh()
@@ -642,6 +739,7 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
         val area = keyArea ?: return
         val kv = keyboardView ?: return
         kv.cancelAllPointers()
+        endPhonetic()
         panel = p
         val view: View? = when (p) {
             Panel.NONE -> null
@@ -654,7 +752,7 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
             Panel.MENU -> menuPanel ?: MenuPanelView(this, theme, ::onToolbarButton) {
                 keyFeedback(it)
                 closePanel()
-                switchLanguage(LanguageRegistry.neighbour(language, 1))
+                switchLanguage(neighbour(1))
             }.also { menuPanel = it }
             Panel.MORE -> morePanel ?: MoreSuggestionsView(this, theme, this).also { morePanel = it }
         }
@@ -732,6 +830,7 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
 
     override fun moveCursor(keyCode: Int, select: Boolean) {
         val ic = currentInputConnection ?: return
+        endPhonetic()
         textCache.invalidate()
         val now = SystemClock.uptimeMillis()
         val meta = if (select) KeyEvent.META_SHIFT_ON or KeyEvent.META_SHIFT_LEFT_ON else 0
@@ -750,6 +849,7 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
      */
     override fun contextAction(id: Int) {
         val ic = currentInputConnection ?: return
+        endPhonetic()
         textCache.invalidate()
         val cm = clipboardManager
         when (id) {
@@ -825,11 +925,13 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
     }
 
     override fun undo() {
+        endPhonetic()
         textCache.invalidate()
         undoHistory.undo(currentInputConnection)
     }
 
     override fun redo() {
+        endPhonetic()
         textCache.invalidate()
         undoHistory.redo(currentInputConnection)
     }
@@ -838,6 +940,7 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
 
     private fun deleteAll(fromSwipe: Boolean) {
         val ic = currentInputConnection ?: return
+        endPhonetic()
         textCache.invalidate()
         if (!fromSwipe || !undoHistory.joinRecentDelete()) undoHistory.beforeEdit(ic, UndoHistory.Kind.BIG)
         val text = undoHistory.fieldText(ic)
@@ -873,6 +976,7 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
 
     override fun replaceAiSource(source: AiSource, text: String): Boolean {
         val ic = currentInputConnection ?: return false
+        endPhonetic()
         textCache.invalidate()
         if (source.token != fieldToken) return false
         if (source.isSelection) {
@@ -926,8 +1030,10 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
         val lang = if (language.id.startsWith("bn")) "bn" else "en"
         val personalized = settings.personalizedSuggestions
         val nextWord = settings.nextWordSuggestions
+        val byLetters = activeLanguage.phonetic
+        val fix = phonetic.letters.takeIf { it.isNotEmpty() && settings.phoneticFix }
         suggestThread.execute {
-            val list = runCatching { suggester.suggest(ctx, lang, personalized, nextWord) }
+            val list = runCatching { suggester.suggest(ctx, lang, personalized, nextWord, byLetters, fix) }
                 .onFailure { Log.w(KEYS_TAG, "suggest failed", it) }
                 .getOrDefault(emptyList())
             mainHandler.post {
@@ -962,6 +1068,8 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
     /** Replaces the word being typed (or adds the next word) with [word] and a space. */
     override fun pickSuggestion(word: String) {
         val ic = currentInputConnection ?: return
+        endPhonetic()
+        lastFix = null
         val ctx = currentWordContext()
         undoHistory.beforeEdit(ic, UndoHistory.Kind.BIG)
         ic.beginBatchEdit()
@@ -1008,6 +1116,7 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
     // ---------------------------------------------------------------- emoji search
 
     override fun startEmojiSearch() {
+        endPhonetic()
         emojiSearch = ""
         showPanel(Panel.NONE)
         page = KeyboardPage.ALPHA

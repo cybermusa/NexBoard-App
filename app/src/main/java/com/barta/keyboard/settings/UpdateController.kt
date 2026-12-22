@@ -7,15 +7,20 @@ import android.util.Log
 import android.widget.Toast
 import androidx.annotation.StringRes
 import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.Lifecycle
 import com.barta.keyboard.R
 import com.barta.keyboard.update.AppUpdate
 import com.barta.keyboard.update.Release
 
-/** The steps behind the "Update available" card: looking for a version, downloading, installing. */
+/** The steps behind the "Update available" card and popup: looking for a version, downloading, installing. */
 class UpdateController(private val activity: AppCompatActivity) {
 
     /** Redraws the card. */
     var onChange: () -> Unit = {}
+    /** Shows the popup with the new version. */
+    var onOffer: (Release) -> Unit = {}
+    /** Not told yet on this visit to the settings. */
+    private var untold = false
     /** How much is downloaded, while downloading. */
     private var percent: Int? = null
     private var checking = false
@@ -31,13 +36,27 @@ class UpdateController(private val activity: AppCompatActivity) {
         else -> activity.getString(R.string.update_summary, AppUpdate.installed(activity), Formatter.formatShortFileSize(activity, release.size))
     }
 
-    /** Looks for a new version when the last look is a few hours old. Quiet when it fails. */
-    fun checkIfDue() {
-        if (System.currentTimeMillis() - AppUpdate.lastCheck(activity) > FRESH_MS) check { }
+    /**
+     * The user came to the settings: looks for a new version and tells it in a popup, once per
+     * visit. Quiet when there is none or the look fails. With a slow connection, a version found
+     * earlier is told without waiting.
+     */
+    fun arrived() {
+        untold = true
+        check { tell() }
+        if (offer != null) activity.window.decorView.postDelayed(::tell, TELL_ANYWAY_MS)
+    }
+
+    private fun tell() {
+        val release = offer ?: return
+        if (!untold || downloading || !activity.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) return
+        untold = false
+        onOffer(release)
     }
 
     /** "Check for updates": tells the result. */
     fun checkNow() = check { result ->
+        untold = false
         when {
             result.isFailure -> toast(R.string.update_check_failed)
             result.getOrNull() == null -> toast(R.string.update_none)
@@ -97,6 +116,6 @@ class UpdateController(private val activity: AppCompatActivity) {
     private fun toast(@StringRes res: Int) = Toast.makeText(activity, res, Toast.LENGTH_LONG).show()
 
     private companion object {
-        const val FRESH_MS = 6 * 60 * 60 * 1000L
+        const val TELL_ANYWAY_MS = 2500L
     }
 }

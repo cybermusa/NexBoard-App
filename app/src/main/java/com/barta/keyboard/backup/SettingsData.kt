@@ -5,6 +5,7 @@ import android.content.SharedPreferences
 import com.barta.keyboard.ai.AiProviderId
 import com.barta.keyboard.ai.AiSettings
 import com.barta.keyboard.ai.VoiceEngine
+import com.barta.keyboard.settings.BanglaTyping
 import com.barta.keyboard.settings.ClipKeep
 import com.barta.keyboard.settings.FeedbackMode
 import com.barta.keyboard.settings.KeyboardStyle
@@ -42,6 +43,8 @@ object SettingsData {
         K.SPACE_CURSOR_SPEED to Number(50..300),
         K.VIBRATION to choice<FeedbackMode>(),
         K.SOUND to choice<FeedbackMode>(),
+        K.BANGLA_TYPING to choice<BanglaTyping>(),
+        K.PHONETIC_FIX to Bool,
         K.CLIPBOARD_KEEP to choice<ClipKeep>(),
         K.SHOW_SUGGESTIONS to Bool,
         K.PERSONALIZED_SUGGESTIONS to Bool,

@@ -246,7 +246,7 @@ class SettingsRows(private val activity: AppCompatActivity, private val prefs: S
             ripple(this, borderless = true)
         }
 
-    private fun ripple(view: View, borderless: Boolean = false) {
+    fun ripple(view: View, borderless: Boolean = false) {
         val tv = TypedValue()
         val attr = if (borderless) android.R.attr.selectableItemBackgroundBorderless else android.R.attr.selectableItemBackground
         activity.theme.resolveAttribute(attr, tv, true)
@@ -714,7 +714,7 @@ class SettingsRows(private val activity: AppCompatActivity, private val prefs: S
 
     companion object {
         /** How much of its own colour an open group's card takes. */
-        const val OPEN_TINT = 0.13f
+        const val OPEN_TINT = 0.06f
         const val EXPAND_MS = 260L
         private val EASE = PathInterpolator(0.3f, 0f, 0.1f, 1f)
     }

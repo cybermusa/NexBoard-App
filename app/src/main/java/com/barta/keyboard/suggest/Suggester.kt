@@ -33,17 +33,42 @@ class Suggester(context: Context) {
         }.start()
     }
 
+    /** The Bangla words by their sound, for phonetic typing. Read when it is first used. */
+    @Volatile
+    private var sounds: SoundIndex? = null
+
+    /** Gets the phonetic index ready. Takes a moment: not on the main thread. */
+    fun prepareSounds() {
+        if (sounds == null) lists["bn"]?.let { sounds = SoundIndex(it) }
+    }
+
+    /**
+     * Phonetic typing: the word meant by [word], typed as [letters], when that is no Bangla word (or
+     * a far less common one) and another one sounds the same: জাব → যাব. Null: leave it as it is.
+     * Quick enough for a key press.
+     */
+    fun soundFix(word: String, letters: String): String? {
+        val key = BanglaText.key(word)
+        if ((user.entry("bn", key)?.count ?: 0) >= 2) return null // the user's own word
+        return SoundFix.find(letters, key, lists["bn"] ?: return null, sounds ?: return null) { user.isBlocked("bn", it) }
+    }
+
     /**
      * Up to [MAX] suggestions, best first. [keyboardLang] decides the language when nothing is
-     * typed yet ("bn" or "en").
+     * typed yet ("bn" or "en"). [phonetic]: the word was typed with English letters, so words that
+     * sound the same count, not neighbour keys. [fix]: its letters, when a space will put it right;
+     * then the first suggestion is what the space puts in ([soundFix]) and the second the word as typed.
      */
-    fun suggest(ctx: WordContext, keyboardLang: String, personalized: Boolean, nextWord: Boolean): List<String> {
+    fun suggest(ctx: WordContext, keyboardLang: String, personalized: Boolean, nextWord: Boolean, phonetic: Boolean = false, fix: String? = null): List<String> {
         val started = SystemClock.elapsedRealtimeNanos()
         val prev = ctx.previous?.let(BanglaText::normalize)
         val result = if (ctx.prefix.isEmpty()) {
             if (!nextWord || prev == null) emptyList() else nextWords(WordText.lang(prev), BanglaText.key(prev), personalized)
         } else {
-            completions(ctx.prefix, prev, personalized)
+            if (phonetic) prepareSounds()
+            val fixed = fix?.let { soundFix(ctx.prefix, it) }
+            val found = completions(ctx.prefix, prev, personalized, phonetic)
+            if (fixed == null) found else (listOf(fixed, ctx.prefix) + (found - fixed)).take(MAX)
         }
         if (Log.isLoggable(TAG, Log.DEBUG)) {
             Log.d(TAG, "suggest '${ctx.prefix}' in ${(SystemClock.elapsedRealtimeNanos() - started) / 1000} µs")
@@ -81,7 +106,7 @@ class Suggester(context: Context) {
     }
 
     /** Words starting with the typed [prefix], plus words one letter off (score ÷ 4, or ÷ 1.5 for the closest). */
-    private fun completions(prefix: String, prev: String?, personalized: Boolean): List<String> {
+    private fun completions(prefix: String, prev: String?, personalized: Boolean, phonetic: Boolean): List<String> {
         val lang = WordText.lang(prefix)
         val prefixKey = BanglaText.key(prefix)
         val list = lists[lang]
@@ -141,12 +166,20 @@ class Suggester(context: Context) {
         for ((k, _) in builtInNext) if (k.startsWith(prefixKey)) consider(k, list?.word(k) ?: k, list?.rank(k) ?: -1, 1.0)
         for ((k, e) in userNext) if (k.startsWith(prefixKey)) consider(k, e.word, list?.rank(k) ?: -1, 1.0)
 
+        val sounds = if (phonetic && lang == "bn") sounds else null
+        if (sounds != null) {
+            // Typed with English letters: a word that sounds the same is most likely the one meant.
+            val sound = BanglaSound.of(prefixKey)
+            sounds.same(sound).forEach { consider(it.key, it.word, it.rank, SAME_SOUND_DIVIDE) }
+            sounds.starting(sound, 30).forEach { consider(it.key, it.word, it.rank, SOUND_DIVIDE) }
+        }
+
         // Help for a mistyped letter: only words not already found by the exact prefix.
         // The closest word is a whole word one letter off ("আমী" → "আমি"): it counts more than a
         // longer word that only starts that way ("আমিও"), unless what is typed is a word itself.
         val exact = scores.keys.toHashSet()
         val typedIsWord = (list?.rank(prefixKey) ?: -1) >= 0 || (personalized && (user.entry(lang, prefixKey)?.count ?: 0) >= 2)
-        for (variant in TypoVariants.of(prefixKey, lang)) {
+        for (variant in if (phonetic) emptySet() else TypoVariants.of(prefixKey, lang)) {
             // Not for a letter left out: "or" is no close match while "wor(ld)" is being typed.
             val wholeDivide = if (typedIsWord || variant.length < prefixKey.length) TYPO_DIVIDE else TYPO_WHOLE_DIVIDE
             list?.complete(variant, 8)?.forEach {
@@ -159,7 +192,7 @@ class Suggester(context: Context) {
                 }
             }
         }
-        TypoVariants.withoutLast(prefixKey)?.takeIf { it !in exact }?.let { k ->
+        TypoVariants.withoutLast(prefixKey)?.takeIf { it !in exact && !phonetic }?.let { k ->
             val word = list?.word(k) ?: user.entry(lang, k)?.word?.takeIf { personalized }
             if (word != null) consider(k, word, list?.rank(k) ?: -1, TYPO_DIVIDE)
         }
@@ -206,6 +239,9 @@ class Suggester(context: Context) {
         const val MAX = 18
         private const val TYPO_DIVIDE = 4.0
         private const val TYPO_WHOLE_DIVIDE = 1.5
+        /** Phonetic typing: a word with the same sound, and one that starts with it. */
+        private const val SAME_SOUND_DIVIDE = 0.25
+        private const val SOUND_DIVIDE = 1.3
         private const val DAY_MS = 86_400_000.0
         private const val TAG = "BartaSuggest"
     }

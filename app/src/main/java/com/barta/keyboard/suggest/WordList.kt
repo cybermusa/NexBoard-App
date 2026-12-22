@@ -49,12 +49,17 @@ class WordList private constructor(private val keys: Array<String>, private val 
 
     val size: Int get() = keys.size
 
+    /** The word at [i], in the order of the keys. */
+    fun found(i: Int) = Found(words[i], keys[i], ranks[i])
+
     companion object {
-        fun load(context: Context, lang: String): WordList {
+        fun load(context: Context, lang: String): WordList = read(context.assets.open("words_$lang.txt"))
+
+        fun read(file: java.io.InputStream): WordList {
             val seen = HashSet<String>()
             val ranked = ArrayList<String>()
             val rankedKeys = ArrayList<String>()
-            context.assets.open("words_$lang.txt").bufferedReader(Charsets.UTF_8).useLines { lines ->
+            file.bufferedReader(Charsets.UTF_8).useLines { lines ->
                 for (line in lines) {
                     if (line.isEmpty() || line.startsWith("#")) continue
                     val word = BanglaText.normalize(line.trim())

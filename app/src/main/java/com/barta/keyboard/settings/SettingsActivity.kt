@@ -1,6 +1,9 @@
 package com.barta.keyboard.settings
 
 import android.Manifest
+import android.app.Dialog
+import android.content.Intent
+import android.content.IntentSender
 import android.content.SharedPreferences
 import android.graphics.Rect
 import android.graphics.drawable.GradientDrawable
@@ -28,6 +31,7 @@ import com.barta.keyboard.R
 import com.barta.keyboard.backup.SyncJob
 import com.barta.keyboard.suggest.TextLearner
 import com.barta.keyboard.suggest.UserDictionary
+import com.barta.keyboard.update.Release
 import com.barta.keyboard.update.UpdateJob
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -50,9 +54,14 @@ class SettingsActivity : AppCompatActivity(), SettingsHost {
     private val groups = LinkedHashMap<SettingsGroup, SettingsRows.Group>()
     private var open: SettingsGroup? = null
     private var keyboardUp = false
+    /** This screen was only built again (phone turned, dark mode). */
+    private var turned = false
     /** The keyboard was up when a dialog took the focus: bring it back afterwards. */
     private var keyboardWasUp = false
     private var reportText: String? = null
+    /** Barta itself opened what covers this screen (file picker, installer, browser): coming back is no new visit. */
+    private var ownTrip = false
+    private var updatePopup: Dialog? = null
 
     /** Back closes the open group first. */
     private val back = object : OnBackPressedCallback(false) {
@@ -78,6 +87,8 @@ class SettingsActivity : AppCompatActivity(), SettingsHost {
         rows = SettingsRows(this, prefs)
         backup = BackupController(this, rows)
         update = UpdateController(this)
+        update.onOffer = ::offerUpdate
+        turned = savedInstanceState != null
         SyncJob.update(this)
         UpdateJob.schedule(this)
         reportText = savedInstanceState?.getString(STATE_REPORT)
@@ -204,10 +215,45 @@ class SettingsActivity : AppCompatActivity(), SettingsHost {
         if (!keyboardUp) WindowCompat.getInsetsController(window, testField).show(WindowInsetsCompat.Type.ime())
     }
 
+    /** Every visit to the settings looks for a new Barta; turning the phone is no new visit. */
+    override fun onStart() {
+        super.onStart()
+        if (!ownTrip && !turned) update.arrived()
+        turned = false
+    }
+
     override fun onResume() {
         super.onResume()
+        ownTrip = false
         refresh()
-        update.checkIfDue()
+    }
+
+    override fun onDestroy() {
+        updatePopup?.dismiss()
+        super.onDestroy()
+    }
+
+    @Suppress("DEPRECATION")
+    @Deprecated("Deprecated in Java")
+    override fun startActivityForResult(intent: Intent, requestCode: Int, options: Bundle?) {
+        super.startActivityForResult(intent, requestCode, options)
+        ownTrip = true
+    }
+
+    /** Google's own window for Drive. */
+    @Suppress("DEPRECATION")
+    @Deprecated("Deprecated in Java")
+    override fun startIntentSenderForResult(
+        intent: IntentSender, requestCode: Int, fillInIntent: Intent?, flagsMask: Int, flagsValues: Int, extraFlags: Int, options: Bundle?,
+    ) {
+        super.startIntentSenderForResult(intent, requestCode, fillInIntent, flagsMask, flagsValues, extraFlags, options)
+        ownTrip = true
+    }
+
+    /** A new version was found: a popup, closed with its X. The card at the top stays. */
+    private fun offerUpdate(release: Release) {
+        if (updatePopup?.isShowing == true) return
+        updatePopup = SettingsPages.updatePopup(this, this, release) { scroll.post { scroll.scrollTo(0, 0) } }
     }
 
     @Deprecated("Deprecated in Java")

@@ -134,4 +134,5 @@ class KeyRow(val keys: List<Key>, val heightFactor: Float = 1f)
 /** Which page of the current language is shown. */
 enum class KeyboardPage { ALPHA, SYMBOLS, SYMBOLS_2, NUMPAD }
 
-class KeyboardLayout(val page: KeyboardPage, val rows: List<KeyRow>)
+/** @param vGap space between the rows in dp, when this layout needs another one than the theme's [KeyShape.vGap]. */
+class KeyboardLayout(val page: KeyboardPage, val rows: List<KeyRow>, val vGap: Float? = null)
