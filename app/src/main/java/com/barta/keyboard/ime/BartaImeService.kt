@@ -52,6 +52,8 @@ import com.barta.keyboard.suggest.WordContext
 import com.barta.keyboard.suggest.WordText
 import com.barta.keyboard.toolbar.ToolbarButton
 import com.barta.keyboard.toolbar.ToolbarView
+import com.barta.keyboard.update.AppUpdate
+import com.barta.keyboard.update.UpdateJob
 
 /**
  * The Barta keyboard.
@@ -141,6 +143,7 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
         clipboardManager = (getSystemService(CLIPBOARD_SERVICE) as? ClipboardManager)?.also {
             it.addPrimaryClipChangedListener(clipListener)
         }
+        UpdateJob.schedule(this)
         // Read the emoji list early, so the emoji panel opens at once.
         Thread { EmojiData.load(applicationContext) }.start()
     }
@@ -226,6 +229,7 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
         editor = EditorState.from(info)
         language = LanguageRegistry.byId(settings.languageId)
         if (!restarting) {
+            toolbar?.showUpdateDot(AppUpdate.known(this) != null)
             page = if (editor.isNumeric) KeyboardPage.NUMPAD else KeyboardPage.ALPHA
             // Number and phone fields usually accept only English digits.
             numpadBangla = !editor.isNumeric

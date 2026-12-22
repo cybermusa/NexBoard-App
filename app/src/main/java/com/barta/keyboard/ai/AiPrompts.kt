@@ -14,7 +14,8 @@ enum class RefineAction { FIX, PRO, CASUAL, SHORT, TO_EN, TO_BN, TO_VI }
 object AiPrompts {
 
     fun system(settings: AiSettings): String = buildString {
-        appendLine("You are the writing assistant inside Barta, the phone keyboard of a freelancer from Bangladesh. They work with international clients in social media account recovery.")
+        // Nothing personal here: this code is public. Who the user is belongs in the style setting.
+        appendLine("You are the writing assistant inside Barta, a phone keyboard.")
         appendLine("The user speaks or types Bangla, English, Banglish (Bangla in English letters) or a mix, often informally, with pauses, repetitions and filler words.")
         appendLine()
         appendLine("## The user's style for messages to clients (English or Vietnamese output only)")

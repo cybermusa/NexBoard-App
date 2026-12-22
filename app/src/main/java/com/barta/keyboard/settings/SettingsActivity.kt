@@ -28,6 +28,7 @@ import com.barta.keyboard.R
 import com.barta.keyboard.backup.SyncJob
 import com.barta.keyboard.suggest.TextLearner
 import com.barta.keyboard.suggest.UserDictionary
+import com.barta.keyboard.update.UpdateJob
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -43,6 +44,7 @@ class SettingsActivity : AppCompatActivity(), SettingsHost {
     override lateinit var prefs: SharedPreferences
     override lateinit var rows: SettingsRows
     override lateinit var backup: BackupController
+    override lateinit var update: UpdateController
     private lateinit var scroll: ScrollView
     private lateinit var testField: EditText
     private val groups = LinkedHashMap<SettingsGroup, SettingsRows.Group>()
@@ -75,7 +77,9 @@ class SettingsActivity : AppCompatActivity(), SettingsHost {
         prefs = KeyboardSettings.prefs(this)
         rows = SettingsRows(this, prefs)
         backup = BackupController(this, rows)
+        update = UpdateController(this)
         SyncJob.update(this)
+        UpdateJob.schedule(this)
         reportText = savedInstanceState?.getString(STATE_REPORT)
 
         val root = LinearLayout(this).apply {
@@ -202,6 +206,7 @@ class SettingsActivity : AppCompatActivity(), SettingsHost {
     override fun onResume() {
         super.onResume()
         refresh()
+        update.checkIfDue()
     }
 
     @Deprecated("Deprecated in Java")

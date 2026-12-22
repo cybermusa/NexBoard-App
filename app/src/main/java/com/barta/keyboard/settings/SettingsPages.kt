@@ -28,6 +28,7 @@ import com.barta.keyboard.ai.SecureStore
 import com.barta.keyboard.ai.VoiceEngine
 import com.barta.keyboard.keyboard.TapLog
 import com.barta.keyboard.suggest.UserDictionary
+import com.barta.keyboard.update.AppUpdate
 import com.google.android.material.button.MaterialButton
 
 /**
@@ -49,6 +50,7 @@ interface SettingsHost {
     val rows: SettingsRows
     val prefs: SharedPreferences
     val backup: BackupController
+    val update: UpdateController
     fun requestMicPermission()
     /** Learn from a text file (spec D8): opens the system file picker. */
     fun pickTextFileToLearn()
@@ -143,14 +145,57 @@ object SettingsPages {
         refreshStatus()
         r.refreshers += refreshStatus
         into.addView(status)
+        into.addView(updateCard(host, ctx))
+    }
+
+    /** "Update available", shown only when there is a newer version. */
+    private fun updateCard(host: SettingsHost, ctx: Context): View {
+        val r = host.rows
+        val update = host.update
+        val title = r.text("", 16f, r.textColor, bold = true)
+        val status = r.text("", 13f, r.subColor).apply { setPadding(0, r.dp(4), 0, r.dp(4)) }
+        val button = MaterialButton(ctx).apply {
+            setText(R.string.update_button)
+            isAllCaps = false
+            setOnClickListener { update.start() }
+        }
+        val buttons = LinearLayout(ctx).apply {
+            gravity = Gravity.END or Gravity.CENTER_VERTICAL
+            addView(r.linkButton(ctx.getString(R.string.update_page)) { update.showPage() }.apply { setPadding(r.dp(12), 0, r.dp(12), 0) })
+            addView(button)
+        }
+        val card = r.card().apply {
+            setPadding(r.dp(16), r.dp(14), r.dp(12), r.dp(6))
+            (background as GradientDrawable).setColor(ctx.getColor(R.color.settings_update))
+            addView(title)
+            addView(status)
+            addView(buttons)
+        }
+        val refresh: () -> Unit = {
+            val release = update.offer
+            card.visibility = if (release == null) View.GONE else View.VISIBLE
+            if (release != null) {
+                title.text = ctx.getString(R.string.update_title, release.version)
+                status.text = update.status(release)
+                button.isEnabled = !update.downloading
+            }
+        }
+        refresh()
+        update.onChange = refresh
+        r.refreshers += refresh
+        return card
     }
 
     fun version(host: SettingsHost, into: LinearLayout) {
         val r = host.rows
         val ctx = into.context
-        into.addView(r.text(ctx.getString(R.string.version_footer, versionName(ctx)), 12f, r.subColor).apply {
+        into.addView(r.text(ctx.getString(R.string.version_footer, AppUpdate.installed(ctx)), 12f, r.subColor).apply {
             gravity = Gravity.CENTER
             setPadding(0, r.dp(8), 0, 0)
+        })
+        into.addView(r.linkButton(ctx.getString(R.string.update_check)) { host.update.checkNow() }.apply {
+            setPadding(r.dp(12), 0, r.dp(12), 0)
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { gravity = Gravity.CENTER_HORIZONTAL }
         })
     }
 
@@ -433,7 +478,7 @@ object SettingsPages {
         into.addView(status)
         val s = KeyboardSettings.load(ctx)
         val head = listOf(
-            "Barta ${versionName(ctx)}, height ${s.heightPortrait} %, number row ${if (s.numberRow) "on" else "off"}, long press ${s.longPressMs} ms",
+            "Barta ${AppUpdate.installed(ctx)}, height ${s.heightPortrait} %, number row ${if (s.numberRow) "on" else "off"}, long press ${s.longPressMs} ms",
         )
         val app = ctx.applicationContext
         Thread {
@@ -450,9 +495,6 @@ object SettingsPages {
             }
         }.start()
     }
-
-    @Suppress("DEPRECATION")
-    private fun versionName(ctx: Context): String = ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName ?: ""
 
     /** Is Barta the keyboard in use? */
     fun isCurrentKeyboard(ctx: Context): Boolean =

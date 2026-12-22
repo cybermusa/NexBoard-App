@@ -81,11 +81,10 @@ class AiSettings private constructor(context: Context) {
         private const val OLD_DEFAULT_MODEL = "gemini-flash-lite-latest"
         private const val OLD_DEFAULT_FALLBACK = "gemini-flash-latest"
 
-        /** The user's style for messages to clients (English and Vietnamese). */
+        /** The first text of the style setting; the user puts their own work and wishes there. */
         val DEFAULT_STYLE = """
-            - I help clients recover hacked, disabled or locked social media accounts.
-            - Tone: calm, polite, professional and reassuring. The client is often stressed.
-            - Simple, clear wording, because many clients are not native speakers.
+            - Tone: calm, polite and professional.
+            - Simple, clear wording.
             - Short paragraphs. No emojis. No sign-off at the end (these are chat messages).
             - Start with "Hi <name>," only when I mention the client's name.
             - Never promise a guaranteed result or an exact time unless I said it.

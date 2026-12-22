@@ -122,7 +122,6 @@ object BackupFile {
 
     /** No backup is near this size; a bigger file is something else. */
     const val MAX_BYTES = 40 * 1024 * 1024
-    const val MIN_PASSWORD = 8
 
     private const val APP = "barta-backup"
     private const val FORMAT = 1

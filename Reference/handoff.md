@@ -2,7 +2,7 @@
 
 Status: plan finalized with the user on 2026-12-16. Read this whole file before writing any code.
 
-Current work plan (2026-12-19): `Reference/REFERENCE_PARITY_SPEC.md` (v0.7: smoother key preview, tap accuracy, suggestions, grouped dark settings). Where it changes something below, it says so, and it wins. Built 2026-12-20 up to v0.7.2 (all but A5 and F3); see the spec's status line. v0.7.3 (2026-12-22, the user's requests): all settings on one screen with groups that open in place and the keyboard as a live preview, ?123 switches on press (fast "?" was lost), Learned / Removed words lists, a typing report without the text, closest word first for a one-letter typo. v0.7.4 (2026-12-22, the user's requests): ্য on the য় key, Switch keyboard on the status card, colours and animation for the settings groups, the keypad only from the test field, Backup & sync (file on the phone, Google Drive, password lock). Typing reference: Likhun, the user's old keyboard whose typing feels perfect to them.
+Current work plan (2026-12-19): `Reference/REFERENCE_PARITY_SPEC.md` (v0.7: smoother key preview, tap accuracy, suggestions, grouped dark settings). Where it changes something below, it says so, and it wins. Built 2026-12-20 up to v0.7.2 (all but A5 and F3); see the spec's status line. v0.7.3 (2026-12-22, the user's requests): all settings on one screen with groups that open in place and the keyboard as a live preview, ?123 switches on press (fast "?" was lost), Learned / Removed words lists, a typing report without the text, closest word first for a one-letter typo. v0.7.4 (2026-12-22, the user's requests): ্য on the য় key, Switch keyboard on the status card, colours and animation for the settings groups, the keypad only from the test field, Backup & sync (file on the phone, Google Drive, password lock). v0.7.5 (2026-12-22, the user's requests): open groups marked by a soft colour without a border, a backup password of any length, an update offer from GitHub releases, nothing personal in the AI prompt. Typing reference: Likhun, the user's old keyboard whose typing feels perfect to them.
 
 ## About the user
 - Talk to them in Bangla, short and clear. All app/UI text in English (strings.xml).
@@ -131,7 +131,7 @@ Rules:
 
 ## Backup and sync (decided 2026-12-22, built in v0.7.4; replaces the cPanel/PHP server plan)
 - No own server and no sync token. Sync goes through one file in the user's Google Drive, same Gmail on every phone; the same file format can also be saved on the phone.
-- Password lock on by default, with an on/off switch and a short text that says when it is needed.
+- Password lock on by default, with an on/off switch and a short text that says when it is needed. Any password is allowed, even one digit.
 - What syncs: learned words, removed words, settings, and the Gemini key only when the file is locked.
 - What never syncs: clipboard history, tap log, recordings, the password.
 - Once a day by itself, plus "Sync now". Details: `docs/ARCHITECTURE.md`, point 5.

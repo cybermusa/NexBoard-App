@@ -245,9 +245,8 @@ class BackupController(private val activity: AppCompatActivity, private val rows
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
             val value = first.text?.toString().orEmpty()
             when {
-                repeat && value.length < BackupFile.MIN_PASSWORD -> toast(R.string.password_short)
+                value.isEmpty() -> toast(R.string.password_empty)
                 repeat && value != second.text?.toString() -> toast(R.string.password_different)
-                value.isEmpty() -> toast(R.string.password_ask_message)
                 else -> {
                     dialog.dismiss()
                     onPassword(value)

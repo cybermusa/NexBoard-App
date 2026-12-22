@@ -581,8 +581,7 @@ class SettingsRows(private val activity: AppCompatActivity, private val prefs: S
         private fun look(f: Float) {
             part = f
             val dim = ColorUtils.blendARGB(cardColor, color, 0.18f)
-            cardShape.setColor(ColorUtils.blendARGB(cardColor, color, 0.05f * f))
-            cardShape.setStroke(dp(2), ColorUtils.setAlphaComponent(color, (200 * f).toInt()))
+            cardShape.setColor(ColorUtils.blendARGB(cardColor, color, OPEN_TINT * f))
             tileShape.setColor(ColorUtils.blendARGB(dim, color, f))
             iconView.imageTintList = ColorStateList.valueOf(ColorUtils.blendARGB(color, cardColor, f))
             arrow.imageTintList = ColorStateList.valueOf(ColorUtils.blendARGB(subColor, color, f))
@@ -700,6 +699,8 @@ class SettingsRows(private val activity: AppCompatActivity, private val prefs: S
     }
 
     companion object {
+        /** How much of its own colour an open group's card takes. */
+        const val OPEN_TINT = 0.13f
         const val EXPAND_MS = 260L
         private val EASE = PathInterpolator(0.3f, 0f, 0.1f, 1f)
     }

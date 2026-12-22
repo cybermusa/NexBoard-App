@@ -22,6 +22,7 @@
     <color name="settings_danger">#FFEF9A9A</color>
     <color name="settings_switch_off">#FF3A3D4D</color>
     <color name="settings_ok">#FF81C784</color>
+    <color name="settings_update">#FF1E3A34</color>
     <!-- One colour per settings group: its icon, and the outline and title while it is open. -->
     <color name="group_layout">#FF80CBC4</color>
     <color name="group_keys">#FF90CAF9</color>

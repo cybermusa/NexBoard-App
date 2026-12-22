@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.LayerDrawable
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
@@ -188,6 +189,24 @@ class ToolbarView(
                 v is ImageButton -> v.drawable?.setTint(color)
             }
         }
+    }
+
+    /** A dot on the settings button: a new version of Barta is waiting there. */
+    fun showUpdateDot(show: Boolean) {
+        val button = buttons[ToolbarButton.SETTINGS] ?: return
+        if (show == (button.foreground != null)) return
+        button.foreground = if (!show) null else {
+            val dot = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(ContextCompat.getColor(context, R.color.settings_ok))
+            }
+            LayerDrawable(arrayOf(dot)).apply {
+                setLayerSize(0, dp(7), dp(7))
+                setLayerGravity(0, Gravity.CENTER)
+                setLayerInset(0, dp(20), 0, 0, dp(16))
+            }
+        }
+        button.contentDescription = context.getString(if (show) R.string.toolbar_settings_update else R.string.toolbar_settings)
     }
 
     /** The toggle: hide or show the middle buttons. */

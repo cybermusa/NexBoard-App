@@ -6,6 +6,7 @@
 
     <!-- Keyboard -->
     <string name="toolbar_settings">Settings</string>
+    <string name="toolbar_settings_update">Settings, update available</string>
     <string name="toolbar_numpad">Number pad</string>
     <string name="toolbar_toggle">Show or hide the toolbar</string>
     <string name="toolbar_emoji">Emoji</string>
@@ -130,6 +131,18 @@
     <string name="value_ms">%1$d ms</string>
     <string name="value_plain">%1$d</string>
     <string name="version_footer">Version %1$s</string>
+
+    <!-- New versions, from Barta's GitHub page -->
+    <string name="update_title">Update available: Barta %1$s</string>
+    <string name="update_summary">You have %1$s. Download: %2$s. Your words and settings stay.</string>
+    <string name="update_downloading">Downloading… %1$d%%</string>
+    <string name="update_failed">The update could not be downloaded. Check the internet and try again.</string>
+    <string name="update_button">Update</string>
+    <string name="update_page">What\'s new</string>
+    <string name="update_check">Check for updates</string>
+    <string name="update_none">You have the newest Barta</string>
+    <string name="update_found">There is a new version. See the top of this screen.</string>
+    <string name="update_check_failed">Could not check. Is the phone online?</string>
 
     <string name="section_clipboard">Clipboard</string>
     <string name="pref_clipboard_keep">Keep copied text for</string>
@@ -307,14 +320,14 @@
     <string name="restore_yes">Restore</string>
     <string name="restore_done">Backup restored</string>
     <string name="password_new_title">Backup password</string>
-    <string name="password_new_message">At least 8 characters. Remember it: a forgotten password cannot be recovered.</string>
+    <string name="password_new_message">Any length, even one digit; a longer one is harder to guess. Remember it: a forgotten password cannot be recovered.</string>
     <string name="password_none">No password</string>
     <string name="password_ask_title">Password needed</string>
     <string name="password_ask_message">Type the password this backup was locked with</string>
     <string name="password_wrong">That password does not open it. Try again.</string>
     <string name="password_field">Password</string>
     <string name="password_repeat">Password again</string>
-    <string name="password_short">Use at least 8 characters</string>
+    <string name="password_empty">Type a password</string>
     <string name="password_different">The two passwords are different</string>
     <string name="problem_password">Password needed: the file is locked with another password</string>
     <string name="problem_access">The file cannot be opened. Check the internet. If this stays, stop sync and choose the file again.</string>
