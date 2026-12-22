@@ -58,13 +58,15 @@ class UpdateController(private val activity: AppCompatActivity) {
 
     /** Downloads the new version and hands it to Android's installer. */
     fun start() {
-        val release = offer ?: return
+        val noted = offer ?: return
         if (downloading) return
         percent = 0
         failed = false
         onChange()
         val app = activity.applicationContext
         background({
+            // The noted release may be gone by now: older ones get deleted when a newer one is out.
+            val release = runCatching { AppUpdate.check(app) }.getOrDefault(noted) ?: noted
             AppUpdate.download(app, release) { p ->
                 activity.runOnUiThread {
                     percent = p

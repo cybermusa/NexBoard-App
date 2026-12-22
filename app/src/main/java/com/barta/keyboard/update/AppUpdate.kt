@@ -49,7 +49,7 @@ object AppUpdate {
 
     /** Asks GitHub for the latest release. Blocks; throws [IOException] when that does not work. */
     fun check(context: Context): Release? {
-        val request = Request.Builder().url(LATEST).header("Accept", "application/vnd.github+json").build()
+        val request = Request.Builder().url(LATEST).header("Accept", "application/vnd.github+json").header("Cache-Control", "no-cache").build()
         val answer = http.newCall(request).execute().use {
             if (!it.isSuccessful) throw IOException("HTTP ${it.code}")
             it.body!!.string()
