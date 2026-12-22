@@ -328,9 +328,10 @@ class KeyboardView(context: Context) : View(context) {
             if (text.isNotEmpty()) {
                 val small = key.labelSize == LabelSize.SMALL
                 val fontScale = BanglaFont.apply(context, labelPaint, text, if (material && small) MEDIUM_FONT else Typeface.DEFAULT)
+                val letters = settings.letterSize / 100f
                 var size = fontScale * when (key.labelSize) {
-                    LabelSize.LARGE -> rowHeightPx * (if (!material) 0.40f else if (hintShown && BanglaFont.isBangla(text)) 0.42f else 0.45f)
-                    LabelSize.MEDIUM -> min(rowHeightPx * 0.40f, r.height() * 0.80f)
+                    LabelSize.LARGE -> rowHeightPx * (if (!material) 0.40f else if (hintShown && BanglaFont.isBangla(text)) 0.42f else 0.45f) * letters
+                    LabelSize.MEDIUM -> min(rowHeightPx * 0.40f, r.height() * 0.80f) * letters
                     LabelSize.SMALL -> rowHeightPx * 0.28f
                 }
                 labelPaint.textSize = size
@@ -349,7 +350,8 @@ class KeyboardView(context: Context) : View(context) {
                 // Material: a Bangla letter goes a little further down, away from its shift character.
                 val drop = when {
                     key.code != KeyCode.CHAR || small -> 0f
-                    !material -> r.height() * 0.04f
+                    // Larger letters go a little further down, so they stay clear of the hint.
+                    !material -> r.height() * (0.04f + if (hintShown) max(0f, letters - 1f) * 0.15f else 0f)
                     hintShown && BanglaFont.isBangla(text) -> r.height() * 0.11f
                     else -> 0f
                 }
@@ -595,7 +597,7 @@ class KeyboardView(context: Context) : View(context) {
                 KeyCode.SPACE -> listener?.onKeyTap(other.pk.key, " ")
                 else -> listener?.onKeyTap(other.pk.key, "")
             }
-            if (code != KeyCode.CHAR) invalidate()
+            if (code != KeyCode.CHAR || !settings.keyPopup) invalidate()
         }
         if (generation != layoutGeneration) return
         val pk = findKey(x, y) ?: return
@@ -624,7 +626,7 @@ class KeyboardView(context: Context) : View(context) {
             }
             else -> Unit
         }
-        // A letter key looks the same pressed or not, so only other keys need a redraw (spec B4).
+        // A letter key under its preview looks the same pressed or not, so only other keys need a redraw (spec B4).
         if (drawnPressed(p)) invalidate()
     }
 
@@ -648,10 +650,10 @@ class KeyboardView(context: Context) : View(context) {
         invalidate()
     }
 
-    /** True when the key under [p] is drawn in its pressed colour. */
+    /** True when the key under [p] is drawn in its pressed colour: a letter key only when it shows no preview. */
     private fun drawnPressed(p: Pointer): Boolean =
         p.mode != Mode.DONE &&
-            !(p.mode == Mode.NORMAL && p.pk.key.code == KeyCode.CHAR && p.pk.key.displayLabel(shifted).isNotEmpty())
+            !(settings.keyPopup && p.mode == Mode.NORMAL && p.pk.key.code == KeyCode.CHAR && p.pk.key.displayLabel(shifted).isNotEmpty())
 
     private fun handleMove(id: Int, x: Float, y: Float) {
         val p = pointers[id] ?: return
@@ -956,6 +958,7 @@ class KeyboardView(context: Context) : View(context) {
     }
 
     private fun showPreview(p: Pointer, pk: PlacedKey) {
+        if (!settings.keyPopup) return
         val ov = overlay ?: return
         val label = pk.key.displayLabel(shifted)
         if (label.isEmpty()) return

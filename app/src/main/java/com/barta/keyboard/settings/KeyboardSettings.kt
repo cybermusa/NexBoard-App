@@ -36,8 +36,12 @@ data class KeyboardSettings(
     val materialSymbols: Boolean = false,
     val heightPortrait: Int = 80,
     val heightLandscape: Int = 80,
+    /** Letters and digits on the keys, in percent of the size that goes with the keyboard height. */
+    val letterSize: Int = 100,
     val alwaysShowEnter: Boolean = true,
     val longPressMs: Int = 230,
+    /** The letter shown above the finger on each tap. The long-press popup comes either way. */
+    val keyPopup: Boolean = true,
     val popupDismissMs: Int = 0,
     val popupAnimMs: Int = 70,
     val spaceCursorDelayMs: Int = 1000,
@@ -71,8 +75,10 @@ data class KeyboardSettings(
         const val HIDE_HINTS = "hide_hints"
         const val HEIGHT_PORTRAIT = "height_portrait"
         const val HEIGHT_LANDSCAPE = "height_landscape"
+        const val LETTER_SIZE = "letter_size"
         const val ALWAYS_SHOW_ENTER = "always_show_enter"
         const val LONG_PRESS_MS = "long_press_ms"
+        const val KEY_POPUP = "key_popup"
         const val POPUP_DISMISS_MS = "popup_dismiss_ms"
         const val POPUP_ANIM_MS = "popup_anim_ms"
         const val SPACE_CURSOR_DELAY_MS = "space_cursor_delay_ms"
@@ -108,8 +114,10 @@ data class KeyboardSettings(
                 hideHints = p.getBoolean(HIDE_HINTS, d.hideHints),
                 heightPortrait = p.getInt(HEIGHT_PORTRAIT, d.heightPortrait),
                 heightLandscape = p.getInt(HEIGHT_LANDSCAPE, d.heightLandscape),
+                letterSize = p.getInt(LETTER_SIZE, d.letterSize),
                 alwaysShowEnter = p.getBoolean(ALWAYS_SHOW_ENTER, d.alwaysShowEnter),
                 longPressMs = p.getInt(LONG_PRESS_MS, d.longPressMs),
+                keyPopup = p.getBoolean(KEY_POPUP, d.keyPopup),
                 popupDismissMs = p.getInt(POPUP_DISMISS_MS, d.popupDismissMs),
                 popupAnimMs = p.getInt(POPUP_ANIM_MS, d.popupAnimMs),
                 spaceCursorDelayMs = p.getInt(SPACE_CURSOR_DELAY_MS, d.spaceCursorDelayMs),

@@ -123,12 +123,16 @@
     <string name="pref_hide_hints_summary">Hides the small characters in the key corners</string>
     <string name="pref_height_portrait">Keyboard height (portrait)</string>
     <string name="pref_height_landscape">Keyboard height (landscape)</string>
+    <string name="pref_letter_size">Letter size</string>
+    <string name="pref_letter_size_summary">Letters and numbers on the keys</string>
     <string name="pref_always_enter">Always show the Enter button</string>
     <string name="pref_always_enter_summary">Never show an emoji key in place of Enter</string>
 
     <!-- Settings: keys -->
     <string name="section_keys">Keys</string>
     <string name="pref_long_press">Long-press duration</string>
+    <string name="pref_key_popup">Show key popup</string>
+    <string name="pref_key_popup_summary">The large letter above your finger on each tap. Holding a key still shows its extra characters</string>
     <string name="pref_popup_anim">Key popup animation</string>
     <string name="pref_popup_anim_summary">Total time of the key popup animation (appear + disappear). 0 = no animation</string>
     <string name="pref_popup_dismiss">Key popup stay time</string>
@@ -238,7 +242,7 @@
     <string name="pref_voice_engine_summary">Fast: the phone\'s speech recognition writes the words, then the AI fixes them. Audio to AI: your voice streams to Gemini while you speak, so the text is ready soon after Stop. Listen always sends the recording.</string>
     <string name="pref_voice_engine_unavailable">This phone has no speech recognition service, so voice typing sends the recording to the AI.</string>
     <!-- Settings in groups (v0.7.2, spec Part E) -->
-    <string name="group_layout_summary">Theme, Bangla typing, number row, height</string>
+    <string name="group_layout_summary">Theme, Bangla typing, height, letter size</string>
     <string name="group_keys_summary">Long press, key popup, vibration, sound, space bar</string>
     <string name="group_text_summary">Suggestions and learning</string>
     <string name="group_ai_summary">Microphone, voice typing, Gemini key, models</string>

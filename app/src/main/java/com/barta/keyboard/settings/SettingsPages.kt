@@ -325,8 +325,9 @@ object SettingsPages {
             ),
             themeRows,
             bangla,
-            r.valueRow(R.string.pref_height_portrait, null, KeyboardSettings.HEIGHT_PORTRAIT, d.heightPortrait, 50, 130, 5, R.string.value_percent),
-            r.valueRow(R.string.pref_height_landscape, null, KeyboardSettings.HEIGHT_LANDSCAPE, d.heightLandscape, 50, 130, 5, R.string.value_percent),
+            r.valueRow(R.string.pref_height_portrait, null, KeyboardSettings.HEIGHT_PORTRAIT, d.heightPortrait, 50, 130, 1, R.string.value_percent),
+            r.valueRow(R.string.pref_height_landscape, null, KeyboardSettings.HEIGHT_LANDSCAPE, d.heightLandscape, 50, 130, 1, R.string.value_percent),
+            r.valueRow(R.string.pref_letter_size, R.string.pref_letter_size_summary, KeyboardSettings.LETTER_SIZE, d.letterSize, 80, 130, 1, R.string.value_percent),
             r.switchRow(R.string.pref_always_enter, R.string.pref_always_enter_summary, KeyboardSettings.ALWAYS_SHOW_ENTER, d.alwaysShowEnter),
         )
     }
@@ -341,9 +342,23 @@ object SettingsPages {
         val r = host.rows
         section(host, into, R.string.sub_press,
             r.valueRow(R.string.pref_long_press, null, KeyboardSettings.LONG_PRESS_MS, d.longPressMs, 100, 700, 10, R.string.value_ms))
+        val stayRow = r.valueRow(R.string.pref_popup_dismiss, R.string.pref_popup_dismiss_summary, KeyboardSettings.POPUP_DISMISS_MS, d.popupDismissMs, 0, 500, 10, R.string.value_ms)
+        val showStay: () -> Unit = {
+            stayRow.visibility = if (KeyboardSettings.load(into.context).keyPopup) View.VISIBLE else View.GONE
+        }
+        showStay()
+        r.refreshers += showStay
         section(host, into, R.string.sub_key_popup,
+            r.switchRow(
+                R.string.pref_key_popup, R.string.pref_key_popup_summary,
+                get = { KeyboardSettings.load(into.context).keyPopup },
+                set = {
+                    host.prefs.edit().putBoolean(KeyboardSettings.KEY_POPUP, it).apply()
+                    showStay()
+                },
+            ),
             r.valueRow(R.string.pref_popup_anim, R.string.pref_popup_anim_summary, KeyboardSettings.POPUP_ANIM_MS, d.popupAnimMs, 0, 300, 10, R.string.value_ms),
-            r.valueRow(R.string.pref_popup_dismiss, R.string.pref_popup_dismiss_summary, KeyboardSettings.POPUP_DISMISS_MS, d.popupDismissMs, 0, 500, 10, R.string.value_ms))
+            stayRow)
         section(host, into, R.string.sub_feedback,
             r.prefChoiceRow(R.string.pref_vibration, KeyboardSettings.VIBRATION, d.vibration, feedbackModes),
             r.prefChoiceRow(R.string.pref_sound, KeyboardSettings.SOUND, d.sound, feedbackModes))
