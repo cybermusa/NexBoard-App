@@ -24,6 +24,7 @@ import com.barta.keyboard.ai.AiRunner
 import com.barta.keyboard.ai.AiSettings
 import com.barta.keyboard.ai.PhoneSpeech
 import com.barta.keyboard.ai.RefineAction
+import com.barta.keyboard.ai.Reply
 import com.barta.keyboard.ai.SecureStore
 import com.barta.keyboard.ai.VoiceEngine
 import com.barta.keyboard.keyboard.TapLog
@@ -342,7 +343,7 @@ object SettingsPages {
             AiRunner.run({
                 AiProvider.create(ctx.applicationContext).fromText(
                     AiPrompts.system(ai),
-                    AiPrompts.refine("ami kal theke kaj ta shuru korbo", RefineAction.FIX),
+                    AiPrompts.refine("ami kal theke kaj ta shuru korbo", RefineAction.FIX), Reply.PARAGRAPHS,
                 )
             }) { result ->
                 row.setSummary(

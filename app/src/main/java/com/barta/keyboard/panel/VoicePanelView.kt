@@ -15,15 +15,18 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ProgressBar
 import com.barta.keyboard.R
+import com.barta.keyboard.ai.AiException
 import com.barta.keyboard.ai.AiPrompts
 import com.barta.keyboard.ai.AiProvider
 import com.barta.keyboard.ai.AiResult
 import com.barta.keyboard.ai.AiRunner
 import com.barta.keyboard.ai.AiSettings
 import com.barta.keyboard.ai.AudioRecorder
+import com.barta.keyboard.ai.BanglishCheck
 import com.barta.keyboard.ai.LiveTranscript
 import com.barta.keyboard.ai.PhoneSpeech
 import com.barta.keyboard.ai.RefineAction
+import com.barta.keyboard.ai.Reply
 import com.barta.keyboard.ai.SecureStore
 import com.barta.keyboard.ai.VietnameseCheck
 import com.barta.keyboard.ai.VoiceStats
@@ -34,7 +37,7 @@ import android.util.Log
 import com.barta.keyboard.keyboard.KeyboardTheme
 
 /**
- * Voice typing. Opening the panel starts listening at once in the chosen mode (বাংলা / EN / VI).
+ * Voice typing. Opening the panel starts listening at once in the chosen mode (বাংলা / BN = Banglish / EN / VI).
  * Two ways to turn speech into text ([VoiceEngine], a setting):
  * - PHONE (default, fast): the phone's own speech recognition writes the words live
  *   ([PhoneSpeech]); Stop sends only that text to the AI, which fixes it and applies the mode
@@ -43,7 +46,8 @@ import com.barta.keyboard.keyboard.KeyboardTheme
  *   ([LiveTranscript]); Stop sends that text to the AI like the phone path. If streaming fails,
  *   the whole recording goes to the AI instead (slower, but nothing is lost).
  * Then:
- * - বাংলা and EN: inserted straight away (Undo can take it back).
+ * - বাংলা, BN and EN: inserted straight away (Undo can take it back). A reply that should be
+ *   Banglish and is not is asked for once more ([BanglishCheck]).
  * - VI: preview first, with the AI's literal Vietnamese → English under it.
  * - Listen: always records audio for the AI (a client's voice message from the speaker, in any
  *   language); shows the transcript and its Bangla meaning.
@@ -274,8 +278,9 @@ class VoicePanelView(
                 finishRecording()
             }
         }
-        col.addView(stop, LinearLayout.LayoutParams(ui.dp(64), ui.dp(64)).apply { topMargin = ui.dp(12) })
-        col.addView(ui.button(context.getString(R.string.ai_cancel)) { cancel() }, wrap().apply { topMargin = ui.dp(10) })
+        // With two lines of words above, Cancel must still fit under it.
+        col.addView(stop, LinearLayout.LayoutParams(ui.dp(56), ui.dp(56)).apply { topMargin = ui.dp(8) })
+        col.addView(ui.button(context.getString(R.string.ai_cancel)) { cancel() }, wrap().apply { topMargin = ui.dp(6) })
         setBody(col)
         timerText = timer
         levelTrack = track
@@ -345,14 +350,16 @@ class VoicePanelView(
             val system = AiPrompts.system(settings)
             if (!transcript.isNullOrBlank()) {
                 heard = keepText(transcript)
-                val result = provider.fromText(system, AiPrompts.composeFromText(transcript, mode, AiPrompts.Transcriber.LIVE))
-                finishVi(provider, system, mode, false, result).also {
-                    VoiceStats.log(appContext, "live path ${mode.name}: ${(stoppedAt - startedAt) / 1000} s spoken, ${transcript.length} chars, stream ${streamMs} ms (${stream.trace}), AI ${result.model} ${result.elapsedMs} ms, total ${SystemClock.uptimeMillis() - stoppedAt} ms after Stop")
+                val what = "live path ${mode.name}: ${(stoppedAt - startedAt) / 1000} s spoken, ${transcript.length} chars, stream $streamMs ms (${stream.trace})"
+                val result = noted(what) { provider.fromText(system, AiPrompts.composeFromText(transcript, mode, AiPrompts.Transcriber.LIVE), Reply.PARAGRAPHS) }
+                finish(provider, system, mode, false, result, transcript, AiPrompts.Transcriber.LIVE).also {
+                    VoiceStats.log(appContext, "$what, ${timing(result, it.result)}, total ${SystemClock.uptimeMillis() - stoppedAt} ms after Stop")
                 }
             } else {
-                val result = provider.fromAudio(file, recorder.mimeType, system, AiPrompts.compose(mode))
-                finishVi(provider, system, mode, false, result).also {
-                    VoiceStats.log(appContext, "live path ${mode.name}: stream gave no text (${stream.trace}), sent the recording ${file.length() / 1024} KB, AI ${result.model} ${result.elapsedMs} ms, total ${SystemClock.uptimeMillis() - stoppedAt} ms after Stop")
+                val what = "live path ${mode.name}: stream gave no text (${stream.trace}), sent the recording ${file.length() / 1024} KB"
+                val result = noted(what) { provider.fromAudio(file, recorder.mimeType, system, AiPrompts.compose(mode), Reply.PARAGRAPHS) }
+                finish(provider, system, mode, false, result).also {
+                    VoiceStats.log(appContext, "$what, ${timing(result, it.result)}, total ${SystemClock.uptimeMillis() - stoppedAt} ms after Stop")
                 }
             }
         }) { r ->
@@ -411,9 +418,10 @@ class VoicePanelView(
         job = AiRunner.run({
             val provider = AiProvider.create(appContext)
             val system = AiPrompts.system(settings)
-            val result = provider.fromText(system, AiPrompts.composeFromText(transcript, mode, by))
-            finishVi(provider, system, mode, false, result).also {
-                VoiceStats.log(appContext, "${by.name.lowercase()} text ${mode.name}: AI ${result.model} ${result.elapsedMs} ms, total ${SystemClock.uptimeMillis() - sentAt} ms")
+            val what = "${by.name.lowercase()} text ${mode.name}: ${transcript.length} chars"
+            val result = noted(what) { provider.fromText(system, AiPrompts.composeFromText(transcript, mode, by), Reply.PARAGRAPHS) }
+            finish(provider, system, mode, false, result, transcript, by).also {
+                VoiceStats.log(appContext, "$what, ${timing(result, it.result)}, total ${SystemClock.uptimeMillis() - sentAt} ms")
             }
         }) { r ->
             job = null
@@ -432,17 +440,49 @@ class VoicePanelView(
         }
     }
 
-    /** VI mode must give Vietnamese, checked by a literal English translation. */
-    private fun finishVi(provider: AiProvider, system: String, mode: VoiceMode, listen: Boolean, first: AiResult): Triple<AiResult, Result<String>?, Boolean> {
+    /** A finished reply; [vi]: show it first, with [check], the literal English translation. */
+    private class Finished(val result: AiResult, val check: Result<String>?, val vi: Boolean) {
+        operator fun component1() = result
+        operator fun component2() = check
+        operator fun component3() = vi
+    }
+
+    /**
+     * Makes sure of the language. Banglish must be Banglish: if not, it is written again from
+     * [heard], what the user said. VI mode must give Vietnamese, checked by a literal English translation.
+     */
+    private fun finish(
+        provider: AiProvider, system: String, mode: VoiceMode, listen: Boolean, first: AiResult,
+        heard: String? = null, by: AiPrompts.Transcriber = AiPrompts.Transcriber.LIVE,
+    ): Finished {
         var result = first
+        if (!listen && BanglishCheck.missed(mode, result, heard)) {
+            result = if (heard != null) {
+                provider.fromText(system, AiPrompts.banglishAgain(heard, mode, by), Reply.PARAGRAPHS)
+            } else {
+                provider.fromText(system, AiPrompts.refine(result.message, RefineAction.TO_BANGLISH), Reply.PARAGRAPHS)
+            }
+        }
         // If the model answered in English anyway, translate it.
         if (!listen && mode == VoiceMode.VI && result.message.isNotBlank() && !isVietnamese(result)) {
-            result = provider.fromText(system, AiPrompts.refine(result.message, RefineAction.TO_VI))
+            result = provider.fromText(system, AiPrompts.refine(result.message, RefineAction.TO_VI), Reply.PARAGRAPHS)
         }
         val vi = !listen && (mode == VoiceMode.VI || isVietnamese(result))
         val viCheck = if (vi && result.message.isNotBlank()) VietnameseCheck.toEnglish(provider, result.message) else null
-        return Triple(result, viCheck, vi)
+        return Finished(result, viCheck, vi)
     }
+
+    /** Runs an AI call; when it fails, the timing log says why ([what] was sent, no text). */
+    private fun noted(what: String, call: () -> AiResult): AiResult = try {
+        call()
+    } catch (e: AiException) {
+        VoiceStats.log(context.applicationContext, "$what, AI FAILED: ${e.message} (${e.tries})")
+        throw e
+    }
+
+    /** For the timing log. [last] is another reply than [first] when the language was wrong. */
+    private fun timing(first: AiResult, last: AiResult) =
+        "AI ${first.model} ${first.elapsedMs} ms (${first.tries})" + if (last !== first) ", asked again for the language ${last.elapsedMs} ms" else ""
 
     /** Sends a kept recording to the AI. On failure the same audio can be sent again. */
     private fun send(file: java.io.File, listen: Boolean) {
@@ -455,10 +495,10 @@ class VoicePanelView(
             val provider = AiProvider.create(appContext)
             val system = AiPrompts.system(settings)
             val sentAt = SystemClock.uptimeMillis()
-            val result = provider.fromAudio(file, mime, system, if (listen) AiPrompts.listen() else AiPrompts.compose(mode), withMeaning = listen)
-            finishVi(provider, system, mode, listen, result).also {
-                val what = if (listen) "LISTEN" else mode.name
-                VoiceStats.log(appContext, "audio path $what: ${file.length() / 1024} KB, AI ${result.model} ${result.elapsedMs} ms, total ${SystemClock.uptimeMillis() - sentAt} ms")
+            val what = "audio path ${if (listen) "LISTEN" else mode.name}: ${file.length() / 1024} KB"
+            val result = noted(what) { provider.fromAudio(file, mime, system, if (listen) AiPrompts.listen() else AiPrompts.compose(mode), if (listen) Reply.WITH_MEANING else Reply.PARAGRAPHS) }
+            finish(provider, system, mode, listen, result).also {
+                VoiceStats.log(appContext, "$what, ${timing(result, it.result)}, total ${SystemClock.uptimeMillis() - sentAt} ms")
             }
         }) { r ->
             job = null

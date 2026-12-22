@@ -6,6 +6,7 @@ import android.content.SharedPreferences
 /** The voice button's output language. */
 enum class VoiceMode(val label: String, val language: String) {
     BN("বাংলা", "Bangla"),
+    BANGLISH("BN", "Banglish"),
     EN("EN", "English"),
     VI("VI", "Vietnamese"),
 }
@@ -37,9 +38,9 @@ class AiSettings private constructor(context: Context) {
         get() = (sp.getString(K_MODEL, null) ?: "").takeUnless { it == OLD_DEFAULT_MODEL }.orEmpty().ifBlank { DEFAULT_MODEL }
         set(v) = sp.edit().putString(K_MODEL, v.trim().removePrefix("models/")).apply()
 
-    /** Used when the main model is busy. */
+    /** Asked too when the main model is slow or busy; more than one with commas, the first one first. */
     var fallbackModel: String
-        get() = sp.getString(K_FALLBACK, null).takeUnless { it == OLD_DEFAULT_FALLBACK } ?: DEFAULT_FALLBACK
+        get() = sp.getString(K_FALLBACK, null).takeUnless { it in OLD_DEFAULT_FALLBACKS } ?: DEFAULT_FALLBACK
         set(v) = sp.edit().putString(K_FALLBACK, v.trim().removePrefix("models/")).apply()
 
     var styleGuide: String
@@ -74,18 +75,23 @@ class AiSettings private constructor(context: Context) {
          * answered in 2–3 s, about 10× faster than the old "gemini-flash-lite-latest" alias.
          */
         const val DEFAULT_MODEL = "gemini-3.5-flash-lite"
-        /** Gemini 3.8 Flash, Google's newest stable Flash (2026-12-19): used when Flash-Lite is busy. */
-        const val DEFAULT_FALLBACK = "gemini-3.8-flash"
+        /**
+         * Changed 2026-12-22, measured on the TECNO. Gemini 3.1 Flash-Lite: 1–3 s, and never "busy"
+         * while 3.5 was (Google keeps it until May 2027; after that it is skipped). Gemini Helium
+         * writes well in 2–6 s, but a free key gets only a few calls a day. Gemini 3.8 Flash before
+         * them costs double from January 2027.
+         */
+        const val DEFAULT_FALLBACK = "gemini-3.1-flash-lite, gemini-helium"
 
-        /** The defaults before 2026-12-19, moved to the new ones when found saved. */
+        /** Earlier defaults, moved to the new ones when found saved. */
         private const val OLD_DEFAULT_MODEL = "gemini-flash-lite-latest"
-        private const val OLD_DEFAULT_FALLBACK = "gemini-flash-latest"
+        private val OLD_DEFAULT_FALLBACKS = setOf("gemini-flash-latest", "gemini-3.8-flash")
 
-        /** The first text of the style setting; the user puts their own work and wishes there. */
+        /** The first text of the instructions setting; the user puts their own work and wishes there. */
         val DEFAULT_STYLE = """
-            - Tone: calm, polite and professional.
+            - Keep my own tone. For messages to clients or about work: calm, polite and professional.
             - Simple, clear wording.
-            - Short paragraphs. No emojis. No sign-off at the end (these are chat messages).
+            - Emojis only if I used them. No sign-off at the end (these are chat messages).
             - Start with "Hi <name>," only when I mention the client's name.
             - Never promise a guaranteed result or an exact time unless I said it.
         """.trimIndent()

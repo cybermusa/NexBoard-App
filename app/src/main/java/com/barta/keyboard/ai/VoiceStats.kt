@@ -8,7 +8,7 @@ import java.util.Date
 import java.util.Locale
 
 /**
- * Timings of the last voice messages (phone path vs. audio path), one line each, in
+ * Timings of the last voice messages and ✨ rewrites, failed ones too, one line each, in
  * files/voice_timings.txt. Only for comparing speed; no text is stored, only lengths.
  */
 object VoiceStats {

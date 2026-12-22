@@ -37,9 +37,10 @@
     <string name="ai_pro">Professional</string>
     <string name="ai_casual">Casual</string>
     <string name="ai_short">Short</string>
-    <string name="ai_to_en">→ English</string>
-    <string name="ai_to_bn">→ বাংলা</string>
-    <string name="ai_to_vi">→ Vietnamese</string>
+    <string name="ai_to_en">English</string>
+    <string name="ai_to_bn">বাংলা</string>
+    <string name="ai_to_banglish">Banglish</string>
+    <string name="ai_to_vi">Vietnamese</string>
     <string name="ai_working">Working…</string>
     <string name="ai_done">Done. Undo brings the old text back.</string>
     <string name="ai_back_to_keys">Keyboard</string>
@@ -164,8 +165,8 @@
     <string name="pref_key_testing">Testing…</string>
     <string name="pref_key_ok">Gemini works (%1$s, %2$d ms)</string>
     <string name="pref_model">Main model</string>
-    <string name="pref_fallback_model">Backup model (when the main one is busy)</string>
-    <string name="pref_style">Your style for client messages (English and Vietnamese)</string>
+    <string name="pref_fallback_model">Backup models (when the main one is slow or busy)</string>
+    <string name="pref_style">Your instructions to the AI (for every language)</string>
     <string name="pref_examples">Messages you wrote before (optional)</string>
     <string name="pref_text_save">Save</string>
     <string name="pref_text_saved">Saved</string>

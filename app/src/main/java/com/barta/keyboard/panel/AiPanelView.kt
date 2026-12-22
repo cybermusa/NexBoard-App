@@ -7,18 +7,23 @@ import android.view.View
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ProgressBar
+import android.widget.ScrollView
 import com.barta.keyboard.R
+import com.barta.keyboard.ai.AiException
 import com.barta.keyboard.ai.AiPrompts
 import com.barta.keyboard.ai.AiProvider
 import com.barta.keyboard.ai.AiRunner
 import com.barta.keyboard.ai.AiSettings
+import com.barta.keyboard.ai.BanglishCheck
 import com.barta.keyboard.ai.RefineAction
+import com.barta.keyboard.ai.Reply
 import com.barta.keyboard.ai.VietnameseCheck
+import com.barta.keyboard.ai.VoiceStats
 import com.barta.keyboard.keyboard.KeyboardTheme
 
 /**
  * The ✨ button: rewrites the selection, or the text before the cursor.
- * Fix / Professional / Casual / Short / Translate to EN, বাংলা, VI. The new text replaces the
+ * Fix / Professional / Casual / Short / English, বাংলা, Banglish, Vietnamese. The new text replaces the
  * old (Undo takes it back); Vietnamese is previewed first with a literal
  * English translation by the AI (what the client reads).
  */
@@ -59,7 +64,10 @@ class AiPanelView(
         val rows = listOf(
             listOf(RefineAction.FIX to R.string.ai_fix, RefineAction.PRO to R.string.ai_pro),
             listOf(RefineAction.CASUAL to R.string.ai_casual, RefineAction.SHORT to R.string.ai_short),
-            listOf(RefineAction.TO_EN to R.string.ai_to_en, RefineAction.TO_BN to R.string.ai_to_bn, RefineAction.TO_VI to R.string.ai_to_vi),
+            listOf(
+                RefineAction.TO_EN to R.string.ai_to_en, RefineAction.TO_BN to R.string.ai_to_bn,
+                RefineAction.TO_BANGLISH to R.string.ai_to_banglish, RefineAction.TO_VI to R.string.ai_to_vi,
+            ),
         )
         rows.forEach { row ->
             val line = ui.row()
@@ -70,12 +78,18 @@ class AiPanelView(
                 b.maxLines = 1
                 b.isEnabled = source != null
                 b.alpha = if (source != null) 1f else 0.4f
-                line.addView(b, LinearLayout.LayoutParams(0, ui.dp(44), 1f))
+                // Four languages in a row: as wide as their names, the rest shared out.
+                line.addView(b, LinearLayout.LayoutParams(if (row.size > 2) LinearLayout.LayoutParams.WRAP_CONTENT else 0, ui.dp(44), 1f))
             }
             col.addView(line, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = ui.dp(8) })
         }
         col.addView(ui.button(context.getString(R.string.ai_back_to_keys)) { actions.closePanel() }, wrap())
-        setBody(col)
+        // Scrolls when the keyboard is set low, so the last rows are never cut off.
+        setBody(ScrollView(context).apply {
+            isVerticalScrollBarEnabled = false
+            isFillViewport = true
+            addView(col)
+        })
     }
 
     private fun run(action: RefineAction) {
@@ -85,11 +99,23 @@ class AiPanelView(
         job = AiRunner.run({
             val settings = AiSettings.get(appContext)
             val provider = AiProvider.create(appContext)
-            var result = provider.fromText(AiPrompts.system(settings), AiPrompts.refine(source.text, action))
+            val what = "ai button $action: ${source.text.length} chars"
+            var result = try {
+                provider.fromText(AiPrompts.system(settings), AiPrompts.refine(source.text, action), Reply.PARAGRAPHS)
+            } catch (e: AiException) {
+                VoiceStats.log(appContext, "$what, AI FAILED: ${e.message} (${e.tries})")
+                throw e
+            }
+            VoiceStats.log(appContext, "$what, AI ${result.model} ${result.elapsedMs} ms (${result.tries})")
             // → Vietnamese must really be Vietnamese; ask once more if the model wrote English.
             if (action == RefineAction.TO_VI && result.message.isNotBlank() && !VietnameseCheck.looksVietnamese(result.message)) {
-                result = provider.fromText(AiPrompts.system(settings), AiPrompts.refine(result.message, action))
+                result = provider.fromText(AiPrompts.system(settings), AiPrompts.refine(result.message, action), Reply.PARAGRAPHS)
             }
+            if (action == RefineAction.TO_BANGLISH && result.message.isNotBlank() && !BanglishCheck.looksBanglish(result.message)) {
+                result = provider.fromText(AiPrompts.system(settings), AiPrompts.refine(result.message, action), Reply.PARAGRAPHS)
+            }
+            // A text with single line breaks only (a list, an address) keeps them single.
+            if ('\n' in source.text && "\n\n" !in source.text) result = result.copy(message = result.message.replace("\n\n", "\n"))
             val check = if (action == RefineAction.TO_VI && result.message.isNotBlank()) {
                 VietnameseCheck.toEnglish(provider, result.message)
             } else {
