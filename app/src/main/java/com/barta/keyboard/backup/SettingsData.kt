@@ -7,6 +7,7 @@ import com.barta.keyboard.ai.AiSettings
 import com.barta.keyboard.ai.VoiceEngine
 import com.barta.keyboard.settings.ClipKeep
 import com.barta.keyboard.settings.FeedbackMode
+import com.barta.keyboard.settings.KeyboardStyle
 import com.barta.keyboard.settings.KeyboardSettings as K
 
 /**
@@ -25,6 +26,9 @@ object SettingsData {
     private inline fun <reified E : Enum<E>> choice() = Choice(enumValues<E>().map { it.name })
 
     private val keyboard: Map<String, Kind> = mapOf(
+        K.STYLE to choice<KeyboardStyle>(),
+        K.MATERIAL_NUMBER_ROW to Bool,
+        K.MATERIAL_SYMBOLS to Bool,
         K.NUMBER_ROW to Bool,
         K.LARGE_NUMBER_ROW to Bool,
         K.HIDE_HINTS to Bool,

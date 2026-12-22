@@ -9,6 +9,8 @@ enum class KeyCode {
     SPACE,
     TAB,
     EMOJI,
+    /** Material symbols pages: opens the numpad in the digits of the language in use. */
+    TO_NUMPAD,
     TO_ALPHA,
     TO_SYMBOLS,
     TO_SYMBOLS_2,
@@ -18,7 +20,7 @@ enum class KeyCode {
     SPACER,
 }
 
-enum class KeyIcon { SHIFT, CAPS, DELETE, ENTER, SEARCH, SEND, EMOJI, TAB }
+enum class KeyIcon { SHIFT, SHIFT_ON, CAPS, DELETE, ENTER, SEARCH, SEND, EMOJI, TAB, NUMPAD }
 
 enum class LabelSize { LARGE, MEDIUM, SMALL }
 
@@ -37,6 +39,10 @@ enum class LabelSize { LARGE, MEDIUM, SMALL }
  * @param width width in key units; a full row is 10 units.
  * @param longAction a text action (android.R.id.cut / copy / paste) done on long-press instead
  *   of opening a popup. English x, c and v use it.
+ * @param function drawn in the theme's function-key colour (Material: comma, full stop).
+ * @param round drawn with fully round ends (Material: the first and last key of the bottom row).
+ * @param keepHint the corner hint shows even when the symbol hints are off (Material: digits,
+ *   Bangla shift characters).
  */
 class Key(
     val code: KeyCode,
@@ -51,6 +57,9 @@ class Key(
     val icon: KeyIcon? = null,
     val labelSize: LabelSize = LabelSize.LARGE,
     val longAction: Int = 0,
+    val function: Boolean = false,
+    val round: Boolean = false,
+    val keepHint: Boolean = false,
 ) {
     val isSpacer: Boolean get() = code == KeyCode.SPACER
 
@@ -85,6 +94,18 @@ class Key(
     /** A long-press choice adjusted for shift (é becomes É on a shifted letter key). */
     fun choiceText(choice: String, shifted: Boolean): String =
         if (shifted && shiftable && shiftLabel == null) choice.uppercase() else choice
+
+    /** The same key with another look or other long-press choices. */
+    fun with(
+        hint: String? = this.hint,
+        shiftHint: String? = this.shiftHint,
+        popup: List<String> = this.popup,
+        width: Float = this.width,
+        labelSize: LabelSize = this.labelSize,
+        function: Boolean = this.function,
+        round: Boolean = this.round,
+        keepHint: Boolean = this.keepHint,
+    ) = Key(code, label, output, shiftLabel, shiftable, hint, shiftHint, popup, width, icon, labelSize, longAction, function, round, keepHint)
 
     companion object {
         fun spacer(width: Float) = Key(KeyCode.SPACER, width = width)

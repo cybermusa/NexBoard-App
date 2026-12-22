@@ -22,6 +22,7 @@ import android.widget.Toast
 import com.barta.keyboard.clipboard.ClipboardHistory
 import com.barta.keyboard.emoji.EmojiData
 import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import com.barta.keyboard.R
 import com.barta.keyboard.keyboard.Key
@@ -42,6 +43,7 @@ import com.barta.keyboard.panel.EditPadView
 import com.barta.keyboard.panel.EmojiPanelView
 import com.barta.keyboard.panel.EmojiSearchBar
 import com.barta.keyboard.panel.KeyAreaLayout
+import com.barta.keyboard.panel.MenuPanelView
 import com.barta.keyboard.panel.MoreSuggestionsView
 import com.barta.keyboard.panel.PanelActions
 import com.barta.keyboard.panel.VoicePanelView
@@ -75,7 +77,7 @@ import com.barta.keyboard.update.UpdateJob
 class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelActions,
     SharedPreferences.OnSharedPreferenceChangeListener {
 
-    private enum class Panel { NONE, EDIT, CLIPBOARD, EMOJI, VOICE, AI, MORE }
+    private enum class Panel { NONE, EDIT, CLIPBOARD, EMOJI, VOICE, AI, MORE, MENU }
 
     private lateinit var settings: KeyboardSettings
     private lateinit var theme: KeyboardTheme
@@ -91,6 +93,7 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
     private var voicePanel: VoicePanelView? = null
     private var aiPanel: AiPanelView? = null
     private var morePanel: MoreSuggestionsView? = null
+    private var menuPanel: MenuPanelView? = null
 
     // Suggestions (phase 5).
     private lateinit var suggester: Suggester
@@ -134,7 +137,7 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
     override fun onCreate() {
         super.onCreate()
         settings = KeyboardSettings.load(this)
-        theme = KeyboardTheme.navy(this)
+        theme = KeyboardTheme.of(this, settings.style)
         feedback = KeyFeedback(this)
         language = LanguageRegistry.byId(settings.languageId)
         KeyboardSettings.prefs(this).registerOnSharedPreferenceChangeListener(this)
@@ -159,7 +162,18 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
 
     // ---------------------------------------------------------------- views
 
+    /**
+     * Builds the keyboard again when its theme changed: another choice in the settings, the phone's
+     * light / dark switch, or new wallpaper colours. True when it did.
+     */
+    private fun updateTheme(): Boolean {
+        if (keyboardView == null || KeyboardTheme.of(this, settings.style) == theme) return false
+        setInputView(onCreateInputView())
+        return true
+    }
+
     override fun onCreateInputView(): View {
+        theme = KeyboardTheme.of(this, settings.style)
         val root = InputRootView(this).apply { setBackgroundColor(theme.background) }
         val column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
 
@@ -169,7 +183,7 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
         val search = EmojiSearchBar(this, theme, onBack = ::endEmojiSearch, onPick = ::pickSearchedEmoji, feedback = ::keyFeedback)
         search.visibility = View.GONE
         top.addView(search, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-        column.addView(top, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(ToolbarView.HEIGHT_DP)))
+        column.addView(top, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(theme.shape.toolbarHeight)))
 
         val area = KeyAreaLayout(this)
         val kv = KeyboardView(this).apply {
@@ -177,6 +191,7 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
             theme = this@BartaImeService.theme
             setPadding(dp(2), 0, dp(2), dp(4))
             languageNameFor = { dir -> LanguageRegistry.neighbour(language, dir).spaceBarName }
+            languageNames = LanguageRegistry.all.map { it.nativeName }
         }
         area.addView(kv, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         column.addView(area, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
@@ -189,10 +204,11 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
         kv.overlay = overlay
 
         // Keep the keys above the navigation bar when the window is drawn behind it (Android 15+);
-        // the navy background then fills the area under the system's hide-keyboard button.
-        ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
-            val nav = insets.getInsets(WindowInsetsCompat.Type.navigationBars())
-            v.setPadding(0, 0, 0, nav.bottom)
+        // the theme's background then fills the area under the system's hide-keyboard button.
+        // All system bars, not only navigationBars(): the bar Android draws inside the keyboard
+        // window (hide and switch-keyboard buttons) can be reported as a caption bar. See InputRootView.
+        ViewCompat.setOnApplyWindowInsetsListener(root) { _, insets ->
+            root.barInset = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()).bottom
             insets
         }
 
@@ -208,6 +224,7 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
         voicePanel = null
         aiPanel = null
         morePanel = null
+        menuPanel = null
         panel = Panel.NONE
         emojiSearch = null
         applySettingsToView()
@@ -225,6 +242,7 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
     override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {
         super.onStartInputView(info, restarting)
         settings = KeyboardSettings.load(this)
+        updateTheme()
         feedback.refresh()
         editor = EditorState.from(info)
         language = LanguageRegistry.byId(settings.languageId)
@@ -244,11 +262,17 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
         textCache.reset(info?.initialSelStart ?: -1, info?.initialSelEnd ?: -1)
         hiddenForPrefix = null
         scheduleRefresh()
-        @Suppress("DEPRECATION")
-        window.window?.navigationBarColor = theme.background
+        colourNavigationBar()
         applySettingsToView()
         rebuildLayout()
         updateAutoCaps()
+    }
+
+    private fun colourNavigationBar() {
+        val w = window.window ?: return
+        @Suppress("DEPRECATION")
+        w.navigationBarColor = theme.background
+        WindowCompat.getInsetsController(w, w.decorView).isAppearanceLightNavigationBars = theme.light
     }
 
     override fun onFinishInputView(finishingInput: Boolean) {
@@ -270,6 +294,7 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
 
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
+        updateTheme()
         applySettingsToView()
     }
 
@@ -280,6 +305,7 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
         // A language change from our own space-bar swipe has already rebuilt the keys.
         if (old.copy(languageId = settings.languageId) == settings) return
         if (keyboardView != null) {
+            if (updateTheme()) colourNavigationBar()
             applySettingsToView()
             rebuildLayout()
         }
@@ -293,7 +319,7 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
         val landscape = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
         val baseDp = if (landscape) LANDSCAPE_ROW_DP else PORTRAIT_ROW_DP
         val percent = if (landscape) settings.heightLandscape else settings.heightPortrait
-        kv.rowHeightPx = baseDp * percent / 100f * resources.displayMetrics.density
+        kv.rowHeightPx = baseDp * theme.shape.rowScale * percent / 100f * resources.displayMetrics.density
         kv.invalidate()
     }
 
@@ -302,7 +328,8 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
         val enterAsEmoji = !settings.alwaysShowEnter && editor.isChatField
         val lang = activeLanguage
         kv.setKeyboardLayout(LayoutFactory.build(lang, page, settings, enterAsEmoji, numpadBangla))
-        kv.spaceBarName = lang.spaceBarName
+        kv.spaceBarName = if (theme.material) lang.nativeName else lang.spaceBarName
+        kv.languageIndex = LanguageRegistry.all.indexOf(lang)
         kv.enterIcon = editor.enterIcon
         kv.shiftState = shift
     }
@@ -362,6 +389,7 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
                 rebuildLayout()
             }
             KeyCode.EMOJI -> showEmojiPanel()
+            KeyCode.TO_NUMPAD -> openNumpad(bangla = !language.hasLetterCase)
             KeyCode.SPACER -> Unit
         }
         scheduleRefresh()
@@ -387,9 +415,15 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
     }
 
     override fun onSpaceSwipe(direction: Int) {
-        if (emojiSearch != null) return
-        val next = LanguageRegistry.neighbour(language, direction)
-        if (next == language) return
+        switchLanguage(LanguageRegistry.neighbour(language, direction))
+    }
+
+    override fun onLanguagePicked(index: Int) {
+        LanguageRegistry.all.getOrNull(index)?.let(::switchLanguage)
+    }
+
+    private fun switchLanguage(next: InputLanguage) {
+        if (emojiSearch != null || next == language) return
         language = next
         setShift(ShiftState.OFF)
         KeyboardSettings.prefs(this).edit().putString(KeyboardSettings.LANGUAGE_ID, next.id).apply()
@@ -397,13 +431,13 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
         updateAutoCaps()
     }
 
-    /** The toolbar's 123 button: the numpad with Bangla digits; tapped again, back to letters. */
-    private fun openNumpad() {
+    /** The numpad; when it already shows these digits, back to letters. The toolbar's 123 opens Bangla digits. */
+    private fun openNumpad(bangla: Boolean = true) {
         showPanel(Panel.NONE)
-        if (page == KeyboardPage.NUMPAD && numpadBangla) {
+        if (page == KeyboardPage.NUMPAD && numpadBangla == bangla) {
             setPage(KeyboardPage.ALPHA)
         } else {
-            numpadBangla = true
+            numpadBangla = bangla
             if (page == KeyboardPage.NUMPAD) rebuildLayout() else setPage(KeyboardPage.NUMPAD)
         }
         updateToolbarActive()
@@ -580,6 +614,8 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
                 suggestGeneration++
                 suggestions = emptyList()
                 toolbar?.showButtons()
+            } else if (theme.material) {
+                showPanel(Panel.MENU)
             } else {
                 toolbar?.toggleCollapsed()
             }
@@ -615,13 +651,20 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
             Panel.EMOJI -> emojiPanel ?: EmojiPanelView(this, theme, this).also { emojiPanel = it }
             Panel.VOICE -> voicePanel ?: VoicePanelView(this, theme, this).also { voicePanel = it }
             Panel.AI -> aiPanel ?: AiPanelView(this, theme, this).also { aiPanel = it }
+            Panel.MENU -> menuPanel ?: MenuPanelView(this, theme, ::onToolbarButton) {
+                keyFeedback(it)
+                closePanel()
+                switchLanguage(LanguageRegistry.neighbour(language, 1))
+            }.also { menuPanel = it }
             Panel.MORE -> morePanel ?: MoreSuggestionsView(this, theme, this).also { morePanel = it }
         }
         if (p != Panel.VOICE) voicePanel?.stopAll()
         if (p != Panel.AI) aiPanel?.stopAll()
-        listOfNotNull(editPad, clipboardPanel, emojiPanel, voicePanel, aiPanel, morePanel).forEach { v ->
+        listOfNotNull(editPad, clipboardPanel, emojiPanel, voicePanel, aiPanel, morePanel, menuPanel).forEach { v ->
             if (v !== view && v.parent != null) area.removeView(v)
         }
+        val portrait = resources.configuration.orientation != Configuration.ORIENTATION_LANDSCAPE
+        area.minPanelHeight = if (portrait && (p == Panel.VOICE || p == Panel.AI)) dp(AI_PANEL_MIN_DP) else 0
         val wasHidden = kv.visibility != View.VISIBLE
         if (view != null && view.parent == null) {
             area.addView(view)
@@ -1027,6 +1070,8 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
         private const val UNDO_PREPARE_MS = 150L
         /** Letter-row height at 100 %; the default 80 % matches Ridmik's default size. */
         private const val PORTRAIT_ROW_DP = 68f
+        /** What the voice and AI panels need to show their last button. */
+        private const val AI_PANEL_MIN_DP = 250
         private const val LANDSCAPE_ROW_DP = 46f
         private const val DOUBLE_TAP_MS = 350L
         private val PANEL_KEY = Key(KeyCode.CHAR, "")

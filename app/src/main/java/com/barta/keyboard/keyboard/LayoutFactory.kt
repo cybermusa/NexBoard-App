@@ -25,6 +25,7 @@ object LayoutFactory {
         enterAsEmoji: Boolean,
         numpadBangla: Boolean = true,
     ): KeyboardLayout {
+        if (settings.material) return MaterialLayout.build(language, page, settings, enterAsEmoji, numpadBangla)
         val rows = mutableListOf<KeyRow>()
         val numberFactor = if (settings.largeNumberRow) LARGE_NUMBER_ROW_FACTOR else NUMBER_ROW_FACTOR
         if (page == KeyboardPage.NUMPAD) {

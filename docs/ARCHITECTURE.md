@@ -39,8 +39,8 @@ Plan and decisions: `Reference/handoff.md`. This file only says where the code l
    - Google knows the app by package name + SHA-1 of the signing key, registered as an Android client in one Google Cloud project (Drive API on, audience External, "In production"); nothing of it is in the code. Users of the published APK need no project; a copy signed with another key does, and gets "Google does not know this copy".
    - Each sync reads the file, joins, and writes only when something changed. Words: higher count, later use time; never added up, so repeating it is harmless. A deleted word stays deleted on all phones until it is typed again; Clear dictionary clears the other phones too at their next sync. Settings: compared with what both had after the last sync; the first sync asks which side to take.
    - After a password change the old one is kept until the next sync has locked the file with the new one. Other phones then ask for the new password.
-   - Tested on the TECNO with a stand-in Drive on the PC (first phone, second phone, wrong password, offline, file deleted, daily job), and Google's window up to the account list; **not yet with the real Google Drive** (that phone does not have the user's Gmail). `DriveFolderTest` runs the same HTTP calls on the PC.
-6. **Themes (phase 7)**: more `KeyboardTheme` values; `navy` stays the default.
+   - Tested on the TECNO with a stand-in Drive on the PC (first phone, second phone, wrong password, offline, file deleted, daily job), and with the real Google Drive on the user's phone (2026-12-22: connecting works; a second real phone is not tested yet). `DriveFolderTest` runs the same HTTP calls on the PC.
+6. **Themes**: `KeyboardTheme.of(context, style)`. `navy` (Default) must keep its look: give every new theme field the Default look as its default value.
 
 ## Behaviour notes
 - Height: a letter row is 68 dp × portrait % (46 dp × landscape %). Default 80 %. The number row is 0.6 of a row (0.85 when "Large number row" is on).
@@ -65,3 +65,19 @@ Plan and decisions: `Reference/handoff.md`. This file only says where the code l
 - Settings opened within a second or two of an update (seen on the TECNO, Android 14, 2026-12-22): Android has not yet connected the keyboard service (`dumpsys input_method`: `mBoundToMethod=false`), and that window stays without it. The test field then brings up no keypad, and "Switch keyboard" opens an invisible system window; a key press after that ends in "Process system isn't responding". Leaving with HOME and coming back fixes it; opening the settings 5 s after the install works at once. So after `adb install` + `ime set`, wait 5 s before opening the settings.
 - য় key (v0.7.4): the small character above it and its first long-press choice is ্য (as on য in the shift page), then য; `Key.longPressChoices` leaves out a choice equal to the shift output.
 - Updates (v0.7.5): `UpdateJob` once a day, the settings screen (when the last look is over 6 hours old) and "Check for updates" under the version ask `api.github.com` for the latest release of Barta's repo; nothing about the user is sent. "Update" asks again first, because an older release may have been deleted. A higher version shows a card at the top of the settings and a dot on the toolbar's settings button. "Update" downloads the APK to `cache/update`, checks its SHA-256 (from GitHub), package and version, and opens Android's installer; the first time Android asks to allow Barta to install apps. The keyboard service only reads the saved answer and never uses the network for this.
+
+## Material theme (setting "Theme", `KeyboardStyle.MATERIAL`)
+
+For people used to Google's keyboard. Arranged like it, with Barta's own code and icons (`ic_m_*`; settings and language are Google's Material Icons, Apache-2.0). Nothing is copied from its app.
+
+- Colours: light or dark with the phone; Android 12+ takes the phone's Material You colours, older phones a fixed grey-blue set. The service builds its views again when the theme changes (`updateTheme`).
+- Shape (`KeyShape`): gaps 5 x 10 dp, corners 6 dp, rows 93 % of the Default height, page key and Enter with round ends, function keys in their own colour.
+- Keys (`MaterialLayout`): comma before emoji, digits on the top letter row (long press) instead of a number row, symbols pages and numpad in Google's order. Letters stay where the Default theme has them, Bangla stays Probhat. Every page has the same height. `MaterialLayoutTest` checks that nothing the Default theme types is missing.
+- Own switches: `material_number_row`, `material_symbols` (both off). Bangla shift characters always show.
+- Space bar: a slide moves the cursor at once; holding it (400 ms or the long-press time) shows the languages with the other one chosen, and letting go switches. The Default theme keeps slide = language, hold = cursor.
+- Toolbar: menu, settings, AI, clipboard, mic. The menu (`MenuPanelView`) has all tools as tiles.
+- The voice and AI panels need 250 dp; over a lower keyboard they make it grow (both themes).
+
+## Space for Android's own buttons
+
+Android 15+ draws the keyboard window behind the navigation bar, and Android itself draws the hide and switch-keyboard buttons inside that window. `InputRootView` keeps the keys above them: the larger of the reported system bars (`systemBars()`, not only `navigationBars()`) and the measured overlap with Android's `NavigationBarFrame`. Reported from a vivo phone, where the buttons lay on the bottom row; imitated on the test phone (window behind the bar, reported height 0): covered before, clear after. Not yet checked on a vivo.
