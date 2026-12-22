@@ -1,10 +1,9 @@
 package com.barta.keyboard.settings
 
-import android.content.Intent
 import android.net.Uri
-import android.provider.DocumentsContract
 import android.widget.LinearLayout
 import android.widget.Toast
+import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.appcompat.app.AlertDialog
@@ -19,14 +18,17 @@ import com.barta.keyboard.backup.BackupException
 import com.barta.keyboard.backup.BackupFile
 import com.barta.keyboard.backup.BackupProblem
 import com.barta.keyboard.backup.BackupState
+import com.barta.keyboard.backup.DriveFolder
+import com.barta.keyboard.backup.GoogleAccess
 import com.barta.keyboard.backup.SyncJob
+import com.google.android.gms.auth.api.identity.AuthorizationResult
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
 /**
- * The steps behind the Backup & sync settings: file windows, password and choice dialogs, and
+ * The steps behind the Backup & sync settings: file and Google windows, password and choice dialogs, and
  * running [Backup] in the background. Make it in onCreate (it registers for results).
  */
 class BackupController(private val activity: AppCompatActivity, private val rows: SettingsRows) {
@@ -44,8 +46,9 @@ class BackupController(private val activity: AppCompatActivity, private val rows
 
     private val saveTo = activity.registerForActivityResult(ActivityResultContracts.CreateDocument(TYPE)) { it?.let(::saveFile) }
     private val restoreFrom = activity.registerForActivityResult(ActivityResultContracts.OpenDocument()) { it?.let { file -> openForRestore(file, null) } }
-    private val startIn = activity.registerForActivityResult(ActivityResultContracts.CreateDocument(TYPE)) { it?.let(::start) }
-    private val joinWith = activity.registerForActivityResult(ActivityResultContracts.OpenDocument()) { it?.let { file -> if (usable(file)) join(file, null) } }
+    private val googleWindow = activity.registerForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { window ->
+        runCatching { GoogleAccess.client(activity).getAuthorizationResultFromIntent(window.data) }.onSuccess(::allowed).onFailure(::refused)
+    }
 
     // ---------------------------------------------------------------- what the rows call
 
@@ -56,18 +59,25 @@ class BackupController(private val activity: AppCompatActivity, private val rows
 
     fun restore() = pick { restoreFrom.launch(arrayOf("*/*")) }
 
-    fun startSync() = withPassword { pick { startIn.launch("barta_sync.barta") } }
-
-    fun joinSync() = pick { joinWith.launch(arrayOf("*/*")) }
-
-    fun syncNow() {
-        if (state.problem == BackupProblem.NEED_PASSWORD) {
-            // Another phone changed the password, or none is set here.
-            val file = state.file ?: return
-            if (hasPassword) askPassword { checkPassword(file, it) { runSync() } } else withPassword { runSync() }
-        } else {
-            withPassword { runSync() }
+    /** "Connect Google Drive": Google's window with the accounts, then the first sync. */
+    fun connect() {
+        if (busy != null) return toast(R.string.sync_busy)
+        busy = Step.SYNC
+        rows.refreshAll()
+        GoogleAccess.client(activity).authorize(GoogleAccess.choose()).addOnCompleteListener(activity) { asked ->
+            busy = null
+            rows.refreshAll()
+            val result = asked.exception?.let { return@addOnCompleteListener refused(it) } ?: asked.result
+            val window = result.pendingIntent.takeIf { result.hasResolution() } ?: return@addOnCompleteListener allowed(result)
+            runCatching { googleWindow.launch(IntentSenderRequest.Builder(window.intentSender).build()) }.onFailure(::refused)
         }
+    }
+
+    fun syncNow() = when (state.problem) {
+        BackupProblem.NEED_GOOGLE -> connect()
+        // Another phone changed the password, or none is set here.
+        BackupProblem.NEED_PASSWORD -> if (hasPassword) askPassword(onPassword = ::checkPassword) else withPassword { runSync() }
+        else -> withPassword { runSync() }
     }
 
     fun setLock(on: Boolean) {
@@ -89,7 +99,6 @@ class BackupController(private val activity: AppCompatActivity, private val rows
     }
 
     fun stopSync() {
-        state.file?.let { runCatching { activity.contentResolver.releasePersistableUriPermission(it, READ_WRITE) } }
         state.disconnect()
         SyncJob.update(activity)
         rows.refreshAll()
@@ -125,50 +134,46 @@ class BackupController(private val activity: AppCompatActivity, private val rows
 
     // ---------------------------------------------------------------- Google Drive
 
-    /** A new file in Drive: this phone is the first one. */
-    private fun start(file: Uri) {
-        if (usable(file)) {
-            connect(file, preferFile = false)
-        } else {
-            // Made a moment ago by this very step, and still empty.
-            runCatching { DocumentsContract.deleteDocument(activity.contentResolver, file) }
-        }
+    /** Google's window did not end with a yes. Closing it is no mistake and needs no message. */
+    private fun refused(error: Throwable) {
+        GoogleAccess.problem(error)?.let { tell(message(it)) }
     }
 
-    /** A file another phone started. */
-    private fun join(file: Uri, password: String?): Unit =
+    private fun allowed(result: AuthorizationResult) {
+        val token = result.accessToken
+        if (token == null || DriveFolder.SCOPE !in result.grantedScopes) return tell(message(BackupProblem.NEED_GOOGLE))
+        join(DriveFolder { refused -> if (refused == null) token else throw BackupException(BackupProblem.NEED_GOOGLE) }, null)
+    }
+
+    /** Looks whether another phone synced to this account before. */
+    private fun join(drive: DriveFolder, password: String?): Unit =
         work(
             Step.SYNC,
-            { Backup.open(activity.applicationContext, file, password) },
-            needPassword = { askPassword(wrong = password != null) { join(file, it) } },
-        ) { info ->
-            info.opened.password?.let {
+            { drive.email() to Backup.open(activity.applicationContext, drive, password) },
+            needPassword = { askPassword(wrong = password != null) { join(drive, it) } },
+        ) { (account, info) ->
+            info?.opened?.password?.let {
                 secrets.set(Secret.BACKUP_PASSWORD, it)
                 state.lock = true
             }
             withPassword {
-                MaterialAlertDialogBuilder(activity)
-                    .setTitle(R.string.join_settings_title)
-                    .setMessage(activity.getString(R.string.join_settings_message, info.device, time(info.saved)))
-                    .setNegativeButton(R.string.join_settings_phone) { _, _ -> connect(file, preferFile = false) }
-                    .setPositiveButton(R.string.join_settings_file) { _, _ -> connect(file, preferFile = true) }
-                    .show()
+                when {
+                    account == state.account -> runSync() // only allowed again
+                    info == null -> start(account, preferFile = false)
+                    else -> MaterialAlertDialogBuilder(activity)
+                        .setTitle(R.string.join_settings_title)
+                        .setMessage(activity.getString(R.string.join_settings_message, info.device, time(info.saved)))
+                        .setNegativeButton(R.string.join_settings_phone) { _, _ -> start(account, preferFile = false) }
+                        .setPositiveButton(R.string.join_settings_file) { _, _ -> start(account, preferFile = true) }
+                        .show()
+                }
             }
         }
 
-    private fun connect(file: Uri, preferFile: Boolean) {
-        val kept = runCatching { activity.contentResolver.takePersistableUriPermission(file, READ_WRITE) }.isSuccess
-        if (!kept) return tell(R.string.sync_not_allowed)
-        state.connect(file, preferFile)
+    private fun start(account: String, preferFile: Boolean) {
+        state.connect(account, preferFile)
         SyncJob.update(activity)
         runSync()
-    }
-
-    /** A file on the phone itself never reaches another phone. */
-    private fun usable(file: Uri): Boolean {
-        if (file.authority !in ON_THIS_PHONE) return true
-        tell(R.string.sync_not_drive)
-        return false
     }
 
     private fun runSync() = work(Step.SYNC, { Backup.sync(activity.applicationContext) }, needPassword = { rows.refreshAll() }) { toast(R.string.sync_done) }
@@ -202,15 +207,17 @@ class BackupController(private val activity: AppCompatActivity, private val rows
     private fun askPassword(wrong: Boolean = false, onPassword: (String) -> Unit) =
         passwordDialog(R.string.password_ask_title, if (wrong) R.string.password_wrong else R.string.password_ask_message, repeat = false, onPassword = onPassword)
 
-    /** Keeps [password] only when it opens [file]. */
-    private fun checkPassword(file: Uri, password: String, then: () -> Unit) {
+    /** Keeps [password] only when it opens the file in Drive, then syncs. */
+    private fun checkPassword(password: String) {
+        val app = activity.applicationContext
+        val account = state.account ?: return
         work(
             Step.SYNC,
-            { Backup.open(activity.applicationContext, file, password) },
-            needPassword = { askPassword(wrong = true) { checkPassword(file, it, then) } },
+            { Backup.open(app, DriveFolder { refused -> GoogleAccess.token(app, account, refused) }, password) },
+            needPassword = { askPassword(wrong = true, onPassword = ::checkPassword) },
         ) { info ->
-            info.opened.password?.let { secrets.set(Secret.BACKUP_PASSWORD, it) }
-            then()
+            info?.opened?.password?.let { secrets.set(Secret.BACKUP_PASSWORD, it) }
+            runSync()
         }
     }
 
@@ -239,8 +246,11 @@ class BackupController(private val activity: AppCompatActivity, private val rows
             .setPositiveButton(R.string.dialog_ok, null)
             .apply { if (neutral != null) setNeutralButton(neutral) { _, _ -> onNeutral() } }
             .show()
-        first.requestFocus()
-        dialog.window?.let { WindowCompat.getInsetsController(it, first).show(WindowInsetsCompat.Type.ime()) }
+        // With "No password" there is a choice to see first: on a small screen the keyboard covers it.
+        if (neutral == null) {
+            first.requestFocus()
+            dialog.window?.let { WindowCompat.getInsetsController(it, first).show(WindowInsetsCompat.Type.ime()) }
+        }
         // Set here, not in the builder: a mistake must not close the dialog.
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
             val value = first.text?.toString().orEmpty()
@@ -286,6 +296,11 @@ class BackupController(private val activity: AppCompatActivity, private val rows
         BackupProblem.NEED_PASSWORD -> R.string.problem_password
         BackupProblem.NO_ACCESS -> R.string.problem_access
         BackupProblem.BAD_FILE -> R.string.problem_bad_file
+        BackupProblem.OFFLINE -> R.string.problem_offline
+        BackupProblem.NEED_GOOGLE -> R.string.problem_need_google
+        BackupProblem.NOT_REGISTERED -> R.string.problem_not_registered
+        BackupProblem.NO_GOOGLE -> R.string.problem_no_google
+        BackupProblem.DRIVE_FULL -> R.string.problem_drive_full
         BackupProblem.FAILED -> R.string.problem_failed
     }
 
@@ -299,11 +314,5 @@ class BackupController(private val activity: AppCompatActivity, private val rows
 
     private companion object {
         const val TYPE = "application/octet-stream"
-        const val READ_WRITE = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
-        val ON_THIS_PHONE = setOf(
-            "com.android.externalstorage.documents",
-            "com.android.providers.downloads.documents",
-            "com.android.providers.media.documents",
-        )
     }
 }

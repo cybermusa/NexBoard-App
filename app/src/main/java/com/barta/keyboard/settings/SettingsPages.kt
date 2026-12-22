@@ -6,6 +6,7 @@ import android.content.Intent
 import android.content.SharedPreferences
 import android.content.pm.PackageManager
 import android.graphics.drawable.GradientDrawable
+import android.net.Uri
 import android.provider.Settings
 import android.text.format.Formatter
 import android.view.Gravity
@@ -354,16 +355,27 @@ object SettingsPages {
                 )
             }
         }
+        fun openKeyPage() {
+            runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(AiProvider.GEMINI_KEY_PAGE))) }
+        }
+        // Only while there is no key.
+        val getKey = r.actionRow(R.string.pref_key_get, ctx.getString(R.string.pref_key_get_summary)) { openKeyPage() }
+        val refreshGetKey: () -> Unit = {
+            getKey.view.visibility = if (secrets.has(SecureStore.Secret.GEMINI_KEY)) View.GONE else View.VISIBLE
+        }
+        refreshGetKey()
+        r.refreshers += refreshGetKey
         section(host, into, R.string.sub_ai,
             r.infoRow(ctx.getString(R.string.pref_ai_provider)) { ai.provider.label },
-            r.keyRow(R.string.pref_gemini_key, SecureStore.Secret.GEMINI_KEY, secrets),
+            r.keyRow(R.string.pref_gemini_key, SecureStore.Secret.GEMINI_KEY, secrets) { openKeyPage() },
+            getKey.view,
             test.view)
         section(host, into, R.string.sub_models,
             r.textRow(R.string.pref_model, { ai.model }, singleLine = true) { ai.model = it },
             r.textRow(R.string.pref_fallback_model, { ai.fallbackModel }, singleLine = true) { ai.fallbackModel = it })
         section(host, into, R.string.sub_writing,
             r.textRow(R.string.pref_style, { ai.styleGuide }, singleLine = false) { ai.styleGuide = it },
-            r.textRow(R.string.pref_examples, { ai.examples }, singleLine = false) { ai.examples = it })
+            r.textRow(R.string.pref_examples, { ai.examples }, singleLine = false, help = R.string.pref_examples_help) { ai.examples = it })
     }
 
     private fun clipboard(host: SettingsHost, into: LinearLayout) {
@@ -412,14 +424,16 @@ object SettingsPages {
 
         // Both forms of the Drive part are built; the one that fits is shown.
         into.addView(r.subheader(R.string.sub_backup_drive))
-        val join = r.actionRow(R.string.sync_join) { b.joinSync() }
+        val connect = r.actionRow(R.string.sync_connect) { b.connect() }
         val off = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
         section(host, off, null,
-            r.actionRow(R.string.sync_start, str(R.string.sync_start_summary)) { b.startSync() }.view,
-            join.view)
+            connect.view)
         val on = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
         val now = r.actionRow(R.string.sync_now) { b.syncNow() }
+        val account = r.actionRow(R.string.sync_account) {}
+        account.view.isEnabled = false
         section(host, on, null,
+            account.view,
             now.view,
             r.switchRow(R.string.sync_daily, R.string.sync_daily_summary, { b.state.daily }) { b.setDaily(it) },
             r.actionRow(R.string.sync_stop, danger = true) {
@@ -430,12 +444,13 @@ object SettingsPages {
         val refreshSync: () -> Unit = {
             off.visibility = if (b.state.connected) View.GONE else View.VISIBLE
             on.visibility = if (b.state.connected) View.VISIBLE else View.GONE
+            account.setSummary(b.state.account)
             now.setSummary(b.status())
             fun summary(row: SettingsRows.ActionRow, step: BackupController.Step, @StringRes text: Int) =
                 row.setSummary(str(if (b.busy == step) R.string.sync_working else text))
             summary(save, BackupController.Step.SAVE, R.string.backup_save_summary)
             summary(restore, BackupController.Step.RESTORE, R.string.backup_restore_summary)
-            summary(join, BackupController.Step.SYNC, R.string.sync_join_summary)
+            summary(connect, BackupController.Step.SYNC, R.string.sync_connect_summary)
         }
         refreshSync()
         r.refreshers += refreshSync

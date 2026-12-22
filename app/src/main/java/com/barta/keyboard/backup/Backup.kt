@@ -18,9 +18,8 @@ import org.json.JSONObject
  * with their pairs, removed words, and, only when locked, the Gemini key. Never the clipboard,
  * the tap log or recordings.
  *
- * Sync works on a file the user picked in Google Drive with Android's file window, so Barta needs
- * no Google sign-in and sees nothing else in Drive; the Drive app uploads and downloads. Each phone
- * reads the file, joins it with its own data, and writes it back if something changed.
+ * Sync works on one file in Barta's own hidden folder in the user's Google Drive ([DriveFolder]).
+ * Each phone reads the file, joins it with its own data, and writes it back if something changed.
  *
  * Everything here blocks: call it on a background thread.
  */
@@ -45,10 +44,12 @@ object Backup {
     }
 
     /** Opens [file] with the saved password or [password]; throws NEED_PASSWORD when neither fits. */
-    fun open(context: Context, file: Uri, password: String? = null): Info = guarded {
-        val opened = BackupFile.read(read(context, file), listOfNotNull(password) + passwords(context))
+    fun open(context: Context, file: Uri, password: String? = null): Info = guarded { info(context, read(context, file), password) }
+
+    private fun info(context: Context, bytes: ByteArray, password: String?): Info {
+        val opened = BackupFile.read(bytes, listOfNotNull(password) + passwords(context))
         val c = opened.content
-        Info(c.optString("device"), c.optLong("saved"), c.optJSONObject(DICTIONARY)?.optJSONArray("words")?.length() ?: 0, opened)
+        return Info(c.optString("device"), c.optLong("saved"), c.optJSONObject(DICTIONARY)?.optJSONArray("words")?.length() ?: 0, opened)
     }
 
     /** Adds the words of a backup to this phone's and takes its settings. */
@@ -61,24 +62,29 @@ object Backup {
 
     // ---------------------------------------------------------------- the file in Google Drive
 
+    /** Like [open], for the file another phone left in [drive]; null when there is none. */
+    fun open(context: Context, drive: DriveFolder, password: String?): Info? = guarded {
+        drive.find()?.let { info(context, drive.read(it), password) }
+    }
+
     /** One sync with the file in Drive. The outcome is also kept in [BackupState]. */
     @Synchronized
     fun sync(context: Context) {
         val state = BackupState(context)
-        val file = state.file ?: return
+        val account = state.account ?: return
         try {
-            guarded { sync(context, state, file) }
+            guarded { sync(context, state, DriveFolder { refused -> GoogleAccess.token(context, account, refused) }) }
         } catch (e: BackupException) {
             state.problem = e.problem
             throw e
         }
     }
 
-    private fun sync(context: Context, state: BackupState, file: Uri) {
+    private fun sync(context: Context, state: BackupState, drive: DriveFolder) {
         val secrets = SecureStore.get(context)
-        val bytes = read(context, file)
-        // A new file is empty until its first sync.
-        val opened = if (bytes.isEmpty()) null else BackupFile.read(bytes, passwords(context))
+        // No file yet: this is the first phone, or the user deleted Barta's data in Drive.
+        val file = drive.find()
+        val opened = file?.let { BackupFile.read(drive.read(it), passwords(context)) }
         val base = state.base
         // Another phone locked it: lock here too. Only turning the switch off here unlocks it.
         if (opened?.locked == true && base?.locked != true) state.lock = true
@@ -122,7 +128,7 @@ object Backup {
             round = maxOf(round, rounds.optInt(state.phoneId)) + 1
             rounds.put(state.phoneId, round)
             val content = content(settings, dictionary, key.takeIf { password != null }).put(ROUNDS, rounds)
-            write(context, file, BackupFile.write(content, password))
+            drive.write(file, BackupFile.write(content, password))
         }
         secrets.set(Secret.OLD_BACKUP_PASSWORD, "")
         state.synced(BackupState.Base(settings, if (password != null) hash(key) else null, password != null, round))

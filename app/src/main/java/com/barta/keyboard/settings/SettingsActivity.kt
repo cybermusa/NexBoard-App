@@ -87,6 +87,7 @@ class SettingsActivity : AppCompatActivity(), SettingsHost {
             setBackgroundColor(ContextCompat.getColor(this@SettingsActivity, R.color.settings_background))
             // Takes the first focus, so the test field does not open the keyboard by itself.
             isFocusableInTouchMode = true
+            defaultFocusHighlightEnabled = false // else a real keyboard's first key tints the whole page
         }
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL

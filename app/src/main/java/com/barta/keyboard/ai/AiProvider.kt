@@ -44,6 +44,9 @@ interface AiProvider {
     fun warmUp() = Unit
 
     companion object {
+        /** Where a Gemini key is made. */
+        const val GEMINI_KEY_PAGE = "https://aistudio.google.com/apikey"
+
         fun create(context: Context): AiProvider = when (AiSettings.get(context).provider) {
             AiProviderId.GEMINI -> GeminiProvider(SecureStore.get(context), AiSettings.get(context))
         }

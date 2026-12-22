@@ -1,7 +1,6 @@
 package com.barta.keyboard.backup
 
 import android.content.Context
-import android.net.Uri
 import java.util.UUID
 import org.json.JSONObject
 
@@ -9,15 +8,23 @@ import org.json.JSONObject
 enum class BackupProblem {
     /** The file is locked with a password this phone does not have, or none is set yet. */
     NEED_PASSWORD,
-    /** The file cannot be opened: offline, deleted, or the permission is gone. */
+    /** The file on the phone cannot be opened. */
     NO_ACCESS,
     BAD_FILE,
+    OFFLINE,
+    /** The user has to allow Barta in Google's window (again). */
+    NEED_GOOGLE,
+    /** Google does not know this app: its package name and signing key are in no Google Cloud project. */
+    NOT_REGISTERED,
+    /** A phone without Google Play services, or with old ones. */
+    NO_GOOGLE,
+    DRIVE_FULL,
     FAILED,
 }
 
 class BackupException(val problem: BackupProblem, cause: Throwable? = null) : Exception(problem.name, cause)
 
-/** What this phone remembers about its backups: the lock switch, the Drive file, the last sync. */
+/** What this phone remembers about its backups: the lock switch, the Google account, the last sync. */
 class BackupState(context: Context) {
     private val prefs = context.applicationContext.getSharedPreferences("barta_backup", Context.MODE_PRIVATE)
 
@@ -26,9 +33,9 @@ class BackupState(context: Context) {
         get() = prefs.getBoolean("lock", true)
         set(v) = prefs.edit().putBoolean("lock", v).apply()
 
-    /** The file in Google Drive, or null when sync is not set up. */
-    val file: Uri? get() = prefs.getString("file", null)?.let(Uri::parse)
-    val connected get() = file != null
+    /** The Gmail address whose Drive is used, or null when sync is not set up. Only on this phone, never in a file. */
+    val account: String? get() = prefs.getString("account", null)
+    val connected get() = account != null
 
     var daily: Boolean
         get() = prefs.getBoolean("daily", true)
@@ -63,12 +70,14 @@ class BackupState(context: Context) {
             )
         }
 
-    fun connect(file: Uri, preferFile: Boolean) =
-        prefs.edit().putString("file", file.toString()).putBoolean("prefer_file", preferFile)
-            .remove("base").remove("last_sync").remove("problem").apply()
+    fun connect(account: String, preferFile: Boolean) {
+        disconnect()
+        prefs.edit().putString("account", account).putBoolean("prefer_file", preferFile).apply()
+    }
 
+    /** ("file" is from v0.7.4–0.7.6, when the user picked the file in Drive.) */
     fun disconnect() =
-        prefs.edit().remove("file").remove("base").remove("last_sync").remove("problem").apply()
+        prefs.edit().remove("account").remove("file").remove("base").remove("last_sync").remove("problem").apply()
 
     fun synced(base: Base) {
         val o = JSONObject().put("settings", JSONObject(base.settings)).put("key", base.keyHash.orEmpty())

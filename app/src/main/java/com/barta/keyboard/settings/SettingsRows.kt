@@ -404,14 +404,15 @@ class SettingsRows(private val activity: AppCompatActivity, private val prefs: S
         )
 
     /** A text value: its first line as the summary (or "Not set"); tap edits it in a dialog. */
-    fun textRow(@StringRes title: Int, get: () -> String, singleLine: Boolean, set: (String) -> Unit): View {
+    /** [help] says what to write: under the title while the field is empty, and in the dialog. */
+    fun textRow(@StringRes title: Int, get: () -> String, singleLine: Boolean, @StringRes help: Int? = null, set: (String) -> Unit): View {
         val row = rowBase(clickable = true)
         val (col, sub) = texts(str(title))
         row.addView(col, weight)
         val refresh: () -> Unit = {
             val v = get().trim()
-            sub.show(if (v.isEmpty()) str(R.string.pref_key_none) else v.lineSequence().first().take(80))
-            sub.maxLines = 1
+            sub.show(if (v.isEmpty()) str(help ?: R.string.pref_key_none) else v.lineSequence().first().take(80))
+            sub.maxLines = if (v.isEmpty()) 4 else 1
             sub.ellipsize = android.text.TextUtils.TruncateAt.END
         }
         refresh()
@@ -421,6 +422,7 @@ class SettingsRows(private val activity: AppCompatActivity, private val prefs: S
             field.setText(get())
             MaterialAlertDialogBuilder(activity)
                 .setTitle(title)
+                .apply { if (help != null) setMessage(help) }
                 .setView(box)
                 .setNegativeButton(R.string.dialog_cancel, null)
                 .setPositiveButton(R.string.dialog_save) { _, _ ->
@@ -433,8 +435,8 @@ class SettingsRows(private val activity: AppCompatActivity, private val prefs: S
         return row
     }
 
-    /** A secret key: only a masked form is shown; the dialog has Remove / Cancel / Save. */
-    fun keyRow(@StringRes title: Int, secret: SecureStore.Secret, secrets: SecureStore): View {
+    /** A secret key: only a masked form is shown; the dialog has Remove (or, without a key, Get a key) / Cancel / Save. */
+    fun keyRow(@StringRes title: Int, secret: SecureStore.Secret, secrets: SecureStore, onGetKey: () -> Unit): View {
         val row = rowBase(clickable = true)
         val (col, sub) = texts(str(title), summaryColor = accent)
         row.addView(col, weight)
@@ -446,25 +448,30 @@ class SettingsRows(private val activity: AppCompatActivity, private val prefs: S
         refreshers += refresh
         row.setOnClickListener {
             val (box, field) = textField(singleLine = true, password = true)
+            val hasKey = secrets.has(secret)
             field.hint = str(R.string.pref_key_hint)
             MaterialAlertDialogBuilder(activity)
                 .setTitle(title)
                 .setView(box)
-                .setNeutralButton(R.string.pref_key_clear) { _, _ ->
-                    secrets.set(secret, "")
-                    refresh()
+                .setNeutralButton(if (hasKey) R.string.pref_key_clear else R.string.pref_key_get_short) { _, _ ->
+                    if (hasKey) {
+                        secrets.set(secret, "")
+                        refreshAll()
+                    } else {
+                        onGetKey()
+                    }
                 }
                 .setNegativeButton(R.string.dialog_cancel, null)
                 .setPositiveButton(R.string.dialog_save) { _, _ ->
                     val v = field.text?.toString()?.trim().orEmpty()
                     if (v.isNotEmpty()) {
                         secrets.set(secret, v)
-                        refresh()
+                        refreshAll()
                         Toast.makeText(activity, R.string.pref_key_saved, Toast.LENGTH_LONG).show()
                     }
                 }
                 .show()
-                .getButton(androidx.appcompat.app.AlertDialog.BUTTON_NEUTRAL)?.setTextColor(dangerColor)
+                .getButton(androidx.appcompat.app.AlertDialog.BUTTON_NEUTRAL)?.setTextColor(if (hasKey) dangerColor else accent)
         }
         return row
     }
