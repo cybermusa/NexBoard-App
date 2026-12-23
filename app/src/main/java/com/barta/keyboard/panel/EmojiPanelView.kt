@@ -2,6 +2,9 @@ package com.barta.keyboard.panel
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.graphics.ColorMatrix
+import android.graphics.ColorMatrixColorFilter
+import android.graphics.Paint
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
@@ -49,16 +52,33 @@ class EmojiPanelView(
 
         // Top tabs.
         val tabRow = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
-        val search = ImageView(context).apply {
-            setImageDrawable(PanelUi.icon(context, R.drawable.ic_key_search, theme.icon))
+        val back = ImageView(context).apply {
+            setImageDrawable(PanelUi.icon(context, R.drawable.ic_back, theme.icon))
             scaleType = ImageView.ScaleType.CENTER
-            contentDescription = context.getString(R.string.emoji_tab_search)
+            contentDescription = context.getString(R.string.emoji_abc)
+            background = PanelUi.rounded(theme.key, dp(20).toFloat())
+            setOnClickListener {
+                actions.keyFeedback(it)
+                actions.closePanel()
+            }
+        }
+        tabRow.addView(back, LinearLayout.LayoutParams(dp(38), dp(38)).apply { marginStart = dp(6) })
+        val search = TextView(context).apply {
+            text = "\uD83D\uDD0D " + context.getString(R.string.emoji_tab_search)
+            textSize = 14f
+            maxLines = 1
+            gravity = Gravity.CENTER
+            setTextColor(theme.label)
+            background = PanelUi.rounded(theme.key, dp(20).toFloat())
             setOnClickListener {
                 actions.keyFeedback(it)
                 actions.startEmojiSearch()
             }
         }
-        tabRow.addView(search, LinearLayout.LayoutParams(0, dp(38), 1f))
+        tabRow.addView(search, LinearLayout.LayoutParams(0, dp(38), 3f).apply {
+            marginStart = dp(4)
+            marginEnd = dp(4)
+        })
         val recent = ImageView(context).apply {
             setImageDrawable(PanelUi.icon(context, R.drawable.ic_recent, theme.icon))
             scaleType = ImageView.ScaleType.CENTER
@@ -77,6 +97,9 @@ class EmojiPanelView(
                 actions.keyFeedback(it)
                 showTab(i)
             }
+            // Grey category icons.
+            val grey = Paint().apply { colorFilter = ColorMatrixColorFilter(ColorMatrix().apply { setSaturation(0f) }) }
+            v.setLayerType(View.LAYER_TYPE_HARDWARE, grey)
             tabRow.addView(v, LinearLayout.LayoutParams(0, dp(38), 1f))
         }
         column.addView(tabRow, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(38)))
@@ -120,7 +143,7 @@ class EmojiPanelView(
         middle.addView(message, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
         column.addView(middle, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
 
-        // Bottom row: ABC | emoji | GIF | ⌫
+        // Bottom row: ABC | emoji | :-) | ⌫
         val bottom = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -130,7 +153,7 @@ class EmojiPanelView(
         bottom.addView(abc, LinearLayout.LayoutParams(0, dp(40), 1.5f))
         emojiTab = bottomText("☺") { showTab(if (currentTab < 0) 1 else currentTab) }
         bottom.addView(emojiTab, LinearLayout.LayoutParams(0, dp(40), 1f))
-        gifTab = bottomText(context.getString(R.string.emoji_gif)) { showGif() }
+        gifTab = bottomText(":-)") { showKaomoji() }
         bottom.addView(gifTab, LinearLayout.LayoutParams(0, dp(40), 1f))
         bottom.addView(View(context), LinearLayout.LayoutParams(0, dp(40), 2f))
         val delete = ImageView(context).apply {
@@ -158,6 +181,7 @@ class EmojiPanelView(
     private fun showTab(index: Int) {
         hideTones()
         currentTab = index
+        grid.numColumns = COLUMNS
         tabRowViews.forEachIndexed { i, v ->
             v.background = if (i == index) PanelUi.rounded(theme.popup, dp(6).toFloat()) else null
             v.alpha = if (i == index) 1f else 0.7f
@@ -246,11 +270,15 @@ class EmojiPanelView(
         }
     }
 
-    private fun showGif() {
+    private fun showKaomoji() {
         hideTones()
         styleBottom(gif = true)
-        adapter.items = emptyList()
-        showMessage(context.getString(R.string.gif_coming))
+        tabRowViews.forEach { it.background = null }
+        currentTab = -1
+        grid.numColumns = 3
+        adapter.items = KAOMOJI.map { Emoji("", it, "", emptyList()) }
+        grid.setSelection(0)
+        showMessage(null)
     }
 
     private fun styleBottom(gif: Boolean) {
@@ -268,7 +296,7 @@ class EmojiPanelView(
     private fun pick(text: String) {
         hideTones()
         actions.insertText(text)
-        EmojiData.addRecent(context, text)
+        if (text !in KAOMOJI) EmojiData.addRecent(context, text)
     }
 
     private fun showTones(emoji: Emoji, cell: View) {
@@ -349,12 +377,17 @@ class EmojiPanelView(
                 layoutParams = AbsListView.LayoutParams(AbsListView.LayoutParams.MATCH_PARENT, dp(44))
             }
             tv.text = items[position].text
+            tv.textSize = if (tv.text.toString() in KAOMOJI) 16f else 29f
             return tv
         }
     }
 
     companion object {
-        const val COLUMNS = 9
+        const val COLUMNS = 8
+        private val KAOMOJI = listOf(
+            ":-)", ":-(", ";-)", ":-D", ":-P", ":-O", ":'(", "<3", "^_^",
+            "-_-", "T_T", "o_O", ">_<", "^o^", "(^_^)/", "(T_T)", "¯\\_(ツ)_/¯", "(◕‿◕)",
+        )
         private const val SLIDE_MS = 120L
     }
 }

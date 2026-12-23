@@ -25,13 +25,13 @@ enum class ClipKeep(val millis: Long) {
  * secret keys get their own encrypted store in phase 4 and never live in these preferences.
  */
 data class KeyboardSettings(
-    val style: KeyboardStyle = KeyboardStyle.DEFAULT,
+    val style: KeyboardStyle = KeyboardStyle.MATERIAL,
     /** Number row of the Default theme; Material has its own switch, see [showNumberRow]. */
     val numberRow: Boolean = true,
     val largeNumberRow: Boolean = false,
     val hideHints: Boolean = false,
     /** Material theme: the digits sit on the top letter row instead, as long as this is off. */
-    val materialNumberRow: Boolean = false,
+    val materialNumberRow: Boolean = true,
     /** Material theme: show @ # & … on the English letter keys. A long press types them either way. */
     val materialSymbols: Boolean = false,
     val heightPortrait: Int = 80,
