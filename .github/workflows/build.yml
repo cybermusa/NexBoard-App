@@ -53,6 +53,63 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add app
           git diff --cached --quiet || { git commit -m "Rebrand to NexBoard"; git push; }
+      - name: Keyboard look and emoji panel
+        run: |
+          base64 -d <<'B64' | gunzip > /tmp/ui.patch
+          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
+          B64
+          if ! git apply --reverse --check /tmp/ui.patch 2>/dev/null; then
+            git apply /tmp/ui.patch
+            git add app
+            git commit -m "Keyboard look and emoji panel"
+            git push
+          fi
       - name: Signing key and version
         env:
           SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
