@@ -4,31 +4,26 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
-import android.view.MotionEvent
 import android.view.View
-import android.view.ViewConfiguration
 import android.view.ViewGroup
-import android.view.animation.DecelerateInterpolator
 import android.widget.AbsListView
 import android.widget.BaseAdapter
 import android.widget.FrameLayout
-import android.widget.GridView
 import android.widget.HorizontalScrollView
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.ListView
 import android.widget.TextView
 import com.barta.keyboard.R
 import com.barta.keyboard.emoji.Emoji
 import com.barta.keyboard.emoji.EmojiData
 import com.barta.keyboard.keyboard.KeyFonts
 import com.barta.keyboard.keyboard.KeyboardTheme
-import kotlin.math.abs
 
 /**
  * Gboard-style Material You emoji panel:
  *   top bar: round back button | pill Search bar | scrollable monochrome category icons with accent circle highlight
- *   section label ("Recent Emoji", "Smileys & Emotion", etc.)
- *   8-column emoji grid with sideways category swipe and long-press skin-tone picker
+ *   continuous vertical scroll list across all categories with section headers and large 8-column emojis
  *   bottom row: ABC | pill-highlighted emoji tab | pill-highlighted :-) tab | clean backspace icon
  */
 @SuppressLint("ViewConstructor")
@@ -38,12 +33,18 @@ class EmojiPanelView(
     private val actions: PanelActions,
 ) : FrameLayout(context) {
 
-    private val grid: GridView
+    private sealed class ListItem {
+        data class Header(val tabIndex: Int, val title: String) : ListItem()
+        data class Row(val tabIndex: Int, val emojis: List<Emoji>, val isKaomoji: Boolean = false) : ListItem()
+    }
+
+    private val listView: ListView
     private val message: TextView
-    private val sectionHeader: TextView
-    private val adapter = EmojiAdapter()
+    private val adapter = SectionedEmojiAdapter()
     private var toneStrip: View? = null
     private var currentTab = -1
+    private var showingKaomoji = false
+    private val headerPositions = IntArray(CATEGORY_TITLES.size) { -1 }
     private val emojiTab: FrameLayout
     private val emojiTabIcon: ImageView
     private val kaomojiTab: TextView
@@ -124,7 +125,7 @@ class EmojiPanelView(
                 addView(icon, LayoutParams(dp(20), dp(20), Gravity.CENTER))
                 setOnClickListener {
                     actions.keyFeedback(it)
-                    showTab(i)
+                    jumpToTab(i)
                 }
             }
             cells += cell
@@ -143,48 +144,35 @@ class EmojiPanelView(
         tabCells = cells
         tabIcons = icons
 
-        // Subtle section header label (e.g. "Recent Emoji", "Smileys & Emotion") like Gboard
-        sectionHeader = TextView(context).apply {
-            textSize = 13f
-            maxLines = 1
-            includeFontPadding = false
-            typeface = KeyFonts.medium(context)
-            setTextColor(theme.hint)
-            setPadding(dp(14), dp(6), dp(14), dp(4))
-        }
-        column.addView(sectionHeader, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-
-        // Grid, with a message in its place when there is nothing to show. A sideways swipe on it
-        // moves to the next / previous category.
-        val middle = SwipeFrame(context)
-        grid = GridView(context).apply {
-            numColumns = COLUMNS
-            stretchMode = GridView.STRETCH_COLUMN_WIDTH
+        // Continuous vertical emoji list across all categories (Gboard-style up/down scrolling)
+        val middle = FrameLayout(context)
+        listView = ListView(context).apply {
+            divider = null
+            dividerHeight = 0
             isVerticalScrollBarEnabled = false
-            setPadding(dp(6), dp(2), dp(6), dp(2))
+            selector = android.graphics.drawable.ColorDrawable(0)
+            setPadding(dp(2), 0, dp(2), dp(2))
             clipToPadding = false
-            selector = PanelUi.rounded(theme.keyPressed, dp(10).toFloat())
             adapter = this@EmojiPanelView.adapter
-            setOnItemClickListener { _, view, position, _ ->
-                actions.keyFeedback(view)
-                pick(this@EmojiPanelView.adapter.getItem(position).text)
-            }
-            setOnItemLongClickListener { _, view, position, _ ->
-                val emoji = this@EmojiPanelView.adapter.getItem(position)
-                if (emoji.skinTones.isEmpty()) return@setOnItemLongClickListener false
-                actions.keyFeedback(view)
-                showTones(emoji, view)
-                true
-            }
             setOnScrollListener(object : AbsListView.OnScrollListener {
                 override fun onScrollStateChanged(view: AbsListView?, scrollState: Int) {
                     if (scrollState != AbsListView.OnScrollListener.SCROLL_STATE_IDLE) hideTones()
                 }
 
-                override fun onScroll(view: AbsListView?, first: Int, visible: Int, total: Int) = Unit
+                override fun onScroll(view: AbsListView?, first: Int, visible: Int, total: Int) {
+                    if (showingKaomoji || total == 0) return
+                    val item = this@EmojiPanelView.adapter.items.getOrNull(first) ?: return
+                    val tab = when (item) {
+                        is ListItem.Header -> item.tabIndex
+                        is ListItem.Row -> item.tabIndex
+                    }
+                    if (tab in tabCells.indices && tab != currentTab) {
+                        highlightTab(tab)
+                    }
+                }
             })
         }
-        middle.addView(grid, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+        middle.addView(listView, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
         message = TextView(context).apply {
             gravity = Gravity.CENTER
             setTextColor(theme.hint)
@@ -230,7 +218,11 @@ class EmojiPanelView(
             addView(emojiTabIcon, LayoutParams(dp(20), dp(20), Gravity.CENTER))
             setOnClickListener {
                 actions.keyFeedback(it)
-                showTab(if (currentTab < 0) 1 else currentTab)
+                if (showingKaomoji) {
+                    loadAllCategories(startTab = 0)
+                } else {
+                    jumpToTab(if (currentTab < 0) 0 else currentTab)
+                }
             }
         }
         centerTabs.addView(emojiTab, LinearLayout.LayoutParams(dp(64), dp(36)).apply { marginEnd = dp(8) })
@@ -266,32 +258,78 @@ class EmojiPanelView(
         addView(column, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
     }
 
-    /** Opens on Recent when there are recent emojis, otherwise on Smileys. */
+    /** Opens with all categories stacked vertically, jumping to Recent (or Smileys if empty). */
     fun open() {
         hideTones()
-        showTab(if (EmojiData.recent(context).isEmpty()) 1 else 0)
+        val start = if (EmojiData.recent(context).isEmpty()) 1 else 0
+        loadAllCategories(start)
     }
 
-    private fun showTab(index: Int) {
+    private fun loadAllCategories(startTab: Int) {
         hideTones()
+        showingKaomoji = false
+        styleBottom(kaomoji = false)
+        headerPositions.fill(-1)
+
+        val built = ArrayList<ListItem>()
+        // Recent section
+        val recents = EmojiData.recent(context).map { text -> EmojiData.find(context, text) ?: Emoji("", text, "", emptyList()) }
+        if (recents.isNotEmpty()) {
+            headerPositions[0] = built.size
+            built += ListItem.Header(0, CATEGORY_TITLES[0])
+            recents.chunked(COLUMNS).forEach { chunk ->
+                built += ListItem.Row(0, chunk)
+            }
+        }
+        // All emoji groups stacked vertically for smooth up/down scrolling
+        for (i in 1 until CATEGORY_TITLES.size) {
+            val group = EmojiData.groups.getOrNull(i - 1) ?: continue
+            val list = EmojiData.inGroup(context, group.first)
+            if (list.isEmpty()) continue
+            headerPositions[i] = built.size
+            built += ListItem.Header(i, CATEGORY_TITLES[i])
+            list.chunked(COLUMNS).forEach { chunk ->
+                built += ListItem.Row(i, chunk)
+            }
+        }
+
+        adapter.items = built
+        showMessage(null)
+
+        val target = if (headerPositions[startTab] >= 0) startTab else (headerPositions.indexOfFirst { it >= 0 }.takeIf { it >= 0 } ?: 1)
+        highlightTab(target)
+        val pos = headerPositions[target]
+        if (pos >= 0) listView.setSelection(pos)
+    }
+
+    private fun jumpToTab(index: Int) {
+        hideTones()
+        if (showingKaomoji) {
+            loadAllCategories(index)
+            return
+        }
+        if (index == 0 && headerPositions[0] < 0) {
+            // No recent emojis yet: show empty message briefly or stay on Smileys.
+            highlightTab(0)
+            showMessage(context.getString(R.string.emoji_recent_empty))
+            return
+        }
+        showMessage(null)
+        val pos = headerPositions.getOrNull(index) ?: -1
+        if (pos >= 0) {
+            highlightTab(index)
+            listView.setSelectionFromTop(pos, 0)
+        }
+    }
+
+    private fun highlightTab(index: Int) {
         currentTab = index
-        grid.numColumns = COLUMNS
-        sectionHeader.text = CATEGORY_TITLES[index]
         tabCells.forEachIndexed { i, cell ->
             val selected = i == index
             cell.background = if (selected) oval(theme.accent) else null
             tabIcons[i].drawable?.setTint(if (selected) theme.popupSelectedLabel else theme.hint)
         }
         scrollTabIntoView(index)
-        styleBottom(kaomoji = false)
-        val list = if (index == 0) {
-            EmojiData.recent(context).map { text -> EmojiData.find(context, text) ?: Emoji("", text, "", emptyList()) }
-        } else {
-            EmojiData.inGroup(context, EmojiData.groups[index - 1].first)
-        }
-        adapter.items = list
-        grid.setSelection(0)
-        showMessage(if (list.isEmpty()) context.getString(R.string.emoji_recent_empty) else null)
     }
 
     private fun scrollTabIntoView(index: Int) {
@@ -302,91 +340,22 @@ class EmojiPanelView(
         }
     }
 
-    /**
-     * Swipe left = next category, swipe right = previous (like turning pages). The grid follows
-     * the finger, then the new category slides in from the side it came from.
-     */
-    private fun swipeTab(direction: Int) {
-        val next = currentTab + direction
-        if (currentTab < 0 || next !in tabCells.indices) {
-            grid.animate().translationX(0f).setDuration(SLIDE_MS).start()
-            return
-        }
-        val w = grid.width.toFloat()
-        grid.animate().translationX(-direction * w).alpha(0f).setDuration(SLIDE_MS).withEndAction {
-            showTab(next)
-            grid.translationX = direction * w * 0.35f
-            grid.animate().translationX(0f).alpha(1f).setDuration(SLIDE_MS + 40)
-                .setInterpolator(DecelerateInterpolator()).start()
-        }.start()
-    }
-
-    /** Catches sideways swipes over the grid; vertical scrolling and taps go to the grid. */
-    private inner class SwipeFrame(context: Context) : FrameLayout(context) {
-        private val slop = ViewConfiguration.get(context).scaledTouchSlop
-        private var downX = 0f
-        private var downY = 0f
-        private var swiping = false
-
-        override fun onInterceptTouchEvent(ev: MotionEvent): Boolean {
-            when (ev.actionMasked) {
-                MotionEvent.ACTION_DOWN -> {
-                    downX = ev.x
-                    downY = ev.y
-                    swiping = false
-                }
-                MotionEvent.ACTION_MOVE -> {
-                    val dx = ev.x - downX
-                    val dy = ev.y - downY
-                    if (grid.visibility == VISIBLE && abs(dx) > slop * 2 && abs(dx) > abs(dy) * 1.5f) {
-                        swiping = true
-                        hideTones()
-                        grid.animate().cancel()
-                        return true
-                    }
-                }
-            }
-            return false
-        }
-
-        @SuppressLint("ClickableViewAccessibility")
-        override fun onTouchEvent(ev: MotionEvent): Boolean {
-            if (!swiping) return false
-            val dx = ev.x - downX
-            when (ev.actionMasked) {
-                MotionEvent.ACTION_MOVE -> {
-                    grid.translationX = dx * 0.6f
-                    grid.alpha = 1f - (abs(dx) / width.coerceAtLeast(1)).coerceIn(0f, 0.6f)
-                }
-                MotionEvent.ACTION_UP -> {
-                    swiping = false
-                    if (abs(dx) > dp(48)) {
-                        swipeTab(if (dx < 0) 1 else -1)
-                    } else {
-                        grid.animate().translationX(0f).alpha(1f).setDuration(SLIDE_MS).start()
-                    }
-                }
-                MotionEvent.ACTION_CANCEL -> {
-                    swiping = false
-                    grid.animate().translationX(0f).alpha(1f).setDuration(SLIDE_MS).start()
-                }
-            }
-            return true
-        }
-    }
-
     private fun showKaomoji() {
         hideTones()
+        showingKaomoji = true
         styleBottom(kaomoji = true)
         tabCells.forEachIndexed { i, cell ->
             cell.background = null
             tabIcons[i].drawable?.setTint(theme.hint)
         }
         currentTab = -1
-        sectionHeader.text = "Emoticons"
-        grid.numColumns = 3
-        adapter.items = KAOMOJI.map { Emoji("", it, "", emptyList()) }
-        grid.setSelection(0)
+        val built = ArrayList<ListItem>()
+        built += ListItem.Header(-1, "Emoticons")
+        KAOMOJI.map { Emoji("", it, "", emptyList()) }.chunked(3).forEach { chunk ->
+            built += ListItem.Row(-1, chunk, isKaomoji = true)
+        }
+        adapter.items = built
+        listView.setSelection(0)
         showMessage(null)
     }
 
@@ -402,7 +371,7 @@ class EmojiPanelView(
     private fun showMessage(text: String?) {
         message.text = text
         message.visibility = if (text == null) GONE else VISIBLE
-        grid.visibility = if (text == null) VISIBLE else INVISIBLE
+        listView.visibility = if (text == null) VISIBLE else INVISIBLE
     }
 
     private fun pick(text: String) {
@@ -414,7 +383,7 @@ class EmojiPanelView(
     private fun showTones(emoji: Emoji, cell: View) {
         hideTones()
         val choices = listOf(emoji.text) + emoji.skinTones
-        val size = cell.width.coerceAtLeast(dp(38))
+        val size = cell.width.coerceAtLeast(dp(42))
         val strip = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             background = PanelUi.rounded(theme.popup, dp(14).toFloat())
@@ -425,8 +394,9 @@ class EmojiPanelView(
             strip.addView(
                 TextView(context).apply {
                     text = c
-                    textSize = 25f
+                    textSize = 30f
                     gravity = Gravity.CENTER
+                    includeFontPadding = false
                     background = PanelUi.pressable(PanelUi.rounded(theme.popup, dp(10).toFloat()), theme)
                     setOnClickListener {
                         actions.keyFeedback(it)
@@ -436,7 +406,6 @@ class EmojiPanelView(
                 LinearLayout.LayoutParams(size, size),
             )
         }
-        // Place it just above the long-pressed emoji, kept inside the panel.
         val loc = IntArray(2)
         val mine = IntArray(2)
         cell.getLocationInWindow(loc)
@@ -463,8 +432,8 @@ class EmojiPanelView(
 
     private fun dp(v: Int) = PanelUi.dp(context, v.toFloat())
 
-    private inner class EmojiAdapter : BaseAdapter() {
-        var items: List<Emoji> = emptyList()
+    private inner class SectionedEmojiAdapter : BaseAdapter() {
+        var items: List<ListItem> = emptyList()
             set(value) {
                 field = value
                 notifyDataSetChanged()
@@ -473,22 +442,88 @@ class EmojiPanelView(
         override fun getCount() = items.size
         override fun getItem(position: Int) = items[position]
         override fun getItemId(position: Int) = position.toLong()
+        override fun getViewTypeCount() = 3
+        override fun getItemViewType(position: Int) = when (val it = items[position]) {
+            is ListItem.Header -> TYPE_HEADER
+            is ListItem.Row -> if (it.isKaomoji) TYPE_KAOMOJI_ROW else TYPE_EMOJI_ROW
+        }
 
         override fun getView(position: Int, convertView: View?, parent: ViewGroup?): View {
-            val tv = (convertView as? TextView) ?: TextView(context).apply {
-                gravity = Gravity.CENTER
-                includeFontPadding = false
-                setTextColor(theme.label)
-                layoutParams = AbsListView.LayoutParams(AbsListView.LayoutParams.MATCH_PARENT, dp(45))
+            return when (val item = items[position]) {
+                is ListItem.Header -> {
+                    val tv = (convertView as? TextView) ?: TextView(context).apply {
+                        textSize = 13.5f
+                        maxLines = 1
+                        includeFontPadding = false
+                        typeface = KeyFonts.medium(context)
+                        setTextColor(theme.hint)
+                        setPadding(dp(12), dp(8), dp(12), dp(4))
+                        layoutParams = AbsListView.LayoutParams(AbsListView.LayoutParams.MATCH_PARENT, AbsListView.LayoutParams.WRAP_CONTENT)
+                    }
+                    tv.text = item.title
+                    tv
+                }
+                is ListItem.Row -> {
+                    val cols = if (item.isKaomoji) 3 else COLUMNS
+                    val rowHeight = if (item.isKaomoji) dp(44) else dp(48)
+                    val row = (convertView as? LinearLayout)?.takeIf { it.childCount == cols } ?: LinearLayout(context).apply {
+                        orientation = LinearLayout.HORIZONTAL
+                        layoutParams = AbsListView.LayoutParams(AbsListView.LayoutParams.MATCH_PARENT, rowHeight)
+                        repeat(cols) {
+                            addView(
+                                TextView(context).apply {
+                                    gravity = Gravity.CENTER
+                                    includeFontPadding = false
+                                    setTextColor(theme.label)
+                                    background = PanelUi.pressable(PanelUi.rounded(theme.background, dp(10).toFloat()), theme)
+                                },
+                                LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f),
+                            )
+                        }
+                    }
+                    for (i in 0 until cols) {
+                        val tv = row.getChildAt(i) as TextView
+                        val emoji = item.emojis.getOrNull(i)
+                        if (emoji != null) {
+                            tv.visibility = View.VISIBLE
+                            tv.text = emoji.text
+                            tv.textSize = if (item.isKaomoji) 16f else 33f
+                            tv.isClickable = true
+                            tv.setOnClickListener {
+                                actions.keyFeedback(it)
+                                pick(emoji.text)
+                            }
+                            if (emoji.skinTones.isNotEmpty()) {
+                                tv.isLongClickable = true
+                                tv.setOnLongClickListener {
+                                    actions.keyFeedback(it)
+                                    showTones(emoji, it)
+                                    true
+                                }
+                            } else {
+                                tv.isLongClickable = false
+                                tv.setOnLongClickListener(null)
+                            }
+                        } else {
+                            tv.text = ""
+                            tv.visibility = View.INVISIBLE
+                            tv.isClickable = false
+                            tv.isLongClickable = false
+                            tv.setOnClickListener(null)
+                            tv.setOnLongClickListener(null)
+                        }
+                    }
+                    row
+                }
             }
-            tv.text = items[position].text
-            tv.textSize = if (tv.text.toString() in KAOMOJI) 16f else 28f
-            return tv
         }
     }
 
     companion object {
         const val COLUMNS = 8
+        private const val TYPE_HEADER = 0
+        private const val TYPE_EMOJI_ROW = 1
+        private const val TYPE_KAOMOJI_ROW = 2
         private val CATEGORY_ICONS = intArrayOf(
             R.drawable.ic_recent,
             R.drawable.ic_emoji_cat_smileys,
@@ -515,7 +550,6 @@ class EmojiPanelView(
             ":-)", ":-(", ";-)", ":-D", ":-P", ":-O", ":'(", "<3", "^_^",
             "-_-", "T_T", "o_O", ">_<", "^o^", "(^_^)/", "(T_T)", "¯\\_(ツ)_/¯", "(◕‿◕)",
         )
-        private const val SLIDE_MS = 120L
     }
 }
 
@@ -588,15 +622,16 @@ class EmojiSearchBar(
             results.addView(
                 TextView(context).apply {
                     this.text = e.text
-                    textSize = 24f
+                    textSize = 28f
                     gravity = Gravity.CENTER
+                    includeFontPadding = false
                     background = PanelUi.pressable(PanelUi.rounded(theme.background, dp(6).toFloat()), theme)
                     setOnClickListener {
                         feedback(it)
                         onPick(e.text)
                     }
                 },
-                LayoutParams(dp(42), dp(42)),
+                LayoutParams(dp(44), dp(44)),
             )
         }
         (results.parent as? HorizontalScrollView)?.scrollTo(0, 0)
