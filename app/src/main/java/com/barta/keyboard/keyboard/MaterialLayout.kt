@@ -83,8 +83,7 @@ internal object MaterialLayout {
                 rows += symbolsBottomRow(language, fn("<"), fn(">"), enter)
             }
             KeyboardPage.NUMPAD -> {
-                if (extraRow) rows += KeyRow(digits(!numpadBangla).map { sym(it) })
-                rows += numpadRows(language, numpadBangla, enter)
+                return KeyboardLayout(page, numpadRows(language, numpadBangla, enter))
             }
         }
         if (!extraRow) return KeyboardLayout(page, rows)
@@ -149,7 +148,7 @@ internal object MaterialLayout {
         val own = digits(bangla)
         val other = digits(!bangla)
         val wide = 7f / 3f
-        fun digit(i: Int) = Key(KeyCode.CHAR, label = own[i], popup = listOf(other[i]), width = wide)
+        fun digit(i: Int) = Key(KeyCode.CHAR, label = own[i], popup = listOf(other[i]), width = wide, labelSize = LabelSize.LARGE)
         return listOf(
             KeyRow(listOf(fn("+", "=", width = 1.5f), digit(0), digit(1), digit(2), fn("%", width = 1.5f))),
             KeyRow(listOf(fn("-", "(", ")", width = 1.5f), digit(3), digit(4), digit(5), Key(KeyCode.SPACE, label = "␣", width = 1.5f, labelSize = LabelSize.MEDIUM, function = true))),
