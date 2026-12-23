@@ -483,7 +483,6 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
             numpadBangla = bangla
             if (page == KeyboardPage.NUMPAD) rebuildLayout() else setPage(KeyboardPage.NUMPAD)
         }
-        topBar?.visibility = if (p == Panel.EMOJI && emojiSearch == null) View.GONE else View.VISIBLE
         updateToolbarActive()
     }
 
@@ -795,6 +794,7 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
         if (view == null && wasHidden) fadeIn(kv)
         if (p == Panel.CLIPBOARD) clipboardPanel?.refresh()
         if (p != Panel.MORE) scheduleRefresh()
+        topBar?.visibility = if (p == Panel.EMOJI && emojiSearch == null) View.GONE else View.VISIBLE
         updateToolbarActive()
     }
 
