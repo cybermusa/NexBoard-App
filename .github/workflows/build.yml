@@ -17,23 +17,25 @@ jobs:
       - name: Apply latest changes
         run: |
           base64 -d <<'B64' | gunzip > /tmp/fix.patch
-          H4sIAAAAAAACA6VT32/aMBB+z19x9KEkonFgQ2MgIZVRENWgqwbdyzRNF+dCPEwSxS6Utn/87LQp
-          MPVlwi8+3w9/931nRyKOwfeXQgMGmOeBKniwRpEGf3CDAc/WQYiFxmBFuzDDItobX1+NH4K2bKUh
-          PK3eEWlED/C5yzmnLmNxt9tptzrQajY/tduO7/undug0Go2Tu7y8BP/jh/ZFFxp264BxcIlKwWGm
-          y7NU04PuwfDF8KAHhwEPnhyo1gYlJCLV8yTbptAHA87seZwVrkpErCnyoNaH9F5KOD8H1yasiPKJ
-          SYLnZ6gp0lqkS8XUbh1m0vrVREQRpd4eJl8xC20Azs72XhGDWytv5FlE0O9bIkNjsvntYDiyeDYo
-          MSTJhBqtc71zPa/yC0PIFtneLCkfDtYGC3iFjArcYihpYY4lWiRULnE3tfe+sfSO64MApmJFoBOC
-          gmIqKOUE1Wx6MEqXUqgEpKFPhQ0oUEZE4JgLjVIxWOxyIwwoLYx2cSZltrU5Bo4dY1kd3lNhOBl8
-          t2QtDyYpXerEhluV72fzF4gU6lhnrP5Y9yrCZf59nlPBUZHrOY1jZeT/KgP/dlsiCHWT6behPB1n
-          VUhqjYZ9fz/IuXgsSU6rA5vPBtPp+9WxebJzjtJUwBc0kuPYeJj5R3JXvecLKO+9NX/K2C8e2+Ma
-          zWAEls+27MKD2ejq+m72e/ztZgEkFdkRUYyc2NVoPLibLjznL5pfoBuWBAAA
+          H4sIAAAAAAACA61UTU/bQBC9+1dMOSBHcdakRFCoENAWWkRaKoGKeqom9tje4qyt3XU+SvLfO5vY
+          hDRpL3Qvicfz8ea9t45lkkCnk0oLGGJZhkZH4RClCn/iCMOoGIYD1BbDB5oOCtRxKIcUvnOhqyHd
+          kh7JiMSDhcFLqj2pYprA4euD/V50JMQhxodRF6G7t3fQ63mdTudl6Lx2u/1ChGdn0Onu7R8Eb6C9
+          +O0eAceiHI2BP/LhGK5UWdnPZLMiroN+K4Dresg3SWPRl8aSIh3AV1SUn0dWFsqD5owwB0UTe1/o
+          GE7AkLVSpUY0sdsqTcm4GrNeNJj2OZe04SrkpiPqo0orTEmUWaHIymi9IJETTm3eiXxZLSw+0FUC
+          jyCtkOZLYS+GpZ36LdjdXaFpqi65x9xrN23DEO4zmRMzo9IcQRqw05JiGEubwQXHpMmgnhSAzQiM
+          1bLkxOMmDLOmegaoCs7RMObFxWqMQ091s80NVluaJVd3mSaMBU0oqizBo9eBZ8c1406WO+lKvUcb
+          Zbwi719Xkxb1Pz+ykwByBhdAyYMKhbn8RXHwJFiwUiFw/Laek/OvYetZTwoVlVqY4D8g2ZwgE/Br
+          FlnoRuXZDLi5KDVx1Sre2obRnQXGzVdzoNzQ34rYJ3es/VDGMZuF5XNOGWfIXyMwJfJV4mtkQKq3
+          C4/klNgma/m8dArW9hLbpzgK3Z1nBnmXU+ePdVkddHawv1o4YNezaHB6/IyF7d2djDeJ7wYEjRtb
+          0F4SIhKZ84jFLYJXJ0sYfIGWT41351t4Ww/NvY25olCXKPNKM7vQL1Ix9q8vvt/+uDv/GMBOvR0k
+          nELxTr3Pli4p2Rv9gRKscuuTE9l9mFjo9VwH/BMqlkmLsuDGj95vO4VRgjwGAAA=
           B64
           if ! git apply --reverse --check /tmp/fix.patch 2>/dev/null; then
             git apply /tmp/fix.patch
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git add app
-            git commit -m "Show small letters until shift is on"
+            git commit -m "Show typed letters in the phonetic suggestion strip"
             git push
           fi
       - name: Signing key and version
