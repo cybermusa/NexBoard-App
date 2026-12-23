@@ -50,11 +50,55 @@ object EmojiData {
 
     fun inGroup(context: Context, group: String) = load(context).filter { it.group == group }
 
-    /** Emojis whose name contains every word of [query] (English names, e.g. "heart", "smile"). */
+    /** Smart ranked emoji search (supports English & Bangla keywords; returns recent/popular when blank). */
     fun search(context: Context, query: String): List<Emoji> {
-        val words = query.lowercase().split(' ').filter { it.isNotBlank() }
-        if (words.isEmpty()) return emptyList()
-        return load(context).filter { e -> words.all { w -> e.name.contains(w) } }.take(60)
+        val allEmojis = load(context)
+        val q = query.trim().lowercase()
+        if (q.isEmpty()) {
+            val recents = recent(context).mapNotNull { r -> allEmojis.firstOrNull { it.text == r } }
+            if (recents.isNotEmpty()) return recents.take(30)
+            val defaults = listOf("😀", "😂", "❤️", "🔥", "👍", "🙏", "😍", "😭", "🎉", "✨", "😊", "👌")
+            return defaults.mapNotNull { d -> allEmojis.firstOrNull { it.text == d } }
+        }
+        val words = q.split(' ').filter { it.isNotBlank() }
+        val scored = ArrayList<Pair<Int, Emoji>>()
+        val seen = HashSet<String>()
+
+        // Tier 0: exact curated match (English or Bangla keyword)
+        CURATED[q]?.let { exact ->
+            allEmojis.firstOrNull { it.text == exact }?.let {
+                if (seen.add(it.text)) scored += 0 to it
+            }
+        }
+        // Curated prefix matches (e.g. "valob" -> ❤️, "emerg" -> 🚨)
+        if (q.length >= 2) {
+            for ((k, v) in CURATED) {
+                if (k.startsWith(q) && k != q) {
+                    allEmojis.firstOrNull { it.text == v }?.let {
+                        if (seen.add(it.text)) scored += 1 to it
+                    }
+                }
+            }
+        }
+
+        for (e in allEmojis) {
+            if (e.text in seen) continue
+            val name = e.name.lowercase()
+            if (!words.all { name.contains(it) }) continue
+            val nameWords = name.split(' ', '-', ':')
+            val tier = when {
+                name == q -> 1
+                words.size == 1 && (name.endsWith(" $q") || name.startsWith("$q ")) && !name.contains("with $q") && nameWords.size <= 3 -> 2
+                words.all { w -> nameWords.any { it == w } } && !name.contains("with $q") -> 3
+                words.all { w -> nameWords.any { it == w } } -> 4
+                words.all { w -> nameWords.any { it.startsWith(w) } } -> 5
+                else -> 6
+            }
+            seen.add(e.text)
+            scored += tier to e
+        }
+        scored.sortBy { it.first }
+        return scored.take(60).map { it.second }
     }
 
     // ------------------------------------------------------------ recent

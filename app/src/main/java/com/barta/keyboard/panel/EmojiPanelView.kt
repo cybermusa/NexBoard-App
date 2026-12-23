@@ -3,6 +3,7 @@ package com.barta.keyboard.panel
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.drawable.GradientDrawable
+import android.text.TextUtils
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -564,10 +565,22 @@ class EmojiSearchBar(
     private val onBack: () -> Unit,
     private val onPick: (String) -> Unit,
     private val feedback: (View) -> Unit,
+    private val onClear: () -> Unit = {},
 ) : LinearLayout(context) {
 
     private val query: TextView
+    private val cursor: View
+    private val clearBtn: TextView
     private val results: LinearLayout
+    private var cursorOn = true
+    private val blink = object : Runnable {
+        override fun run() {
+            if (visibility != VISIBLE) return
+            cursorOn = !cursorOn
+            cursor.visibility = if (cursorOn) VISIBLE else INVISIBLE
+            postDelayed(this, 530L)
+        }
+    }
 
     init {
         orientation = HORIZONTAL
@@ -582,7 +595,19 @@ class EmojiSearchBar(
                 onBack()
             }
         }
-        addView(back, LayoutParams(dp(44), LayoutParams.MATCH_PARENT))
+        addView(back, LayoutParams(dp(42), LayoutParams.MATCH_PARENT))
+
+        val pill = LinearLayout(context).apply {
+            orientation = HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(10), 0, dp(6), 0)
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                cornerRadius = dp(17).toFloat()
+                setColor(theme.key)
+                setStroke(dp(1).coerceAtLeast(2), theme.accent)
+            }
+        }
         query = TextView(context).apply {
             textSize = 15f
             includeFontPadding = false
@@ -591,11 +616,30 @@ class EmojiSearchBar(
             setHintTextColor(theme.hint)
             hint = context.getString(R.string.emoji_search_hint)
             maxLines = 1
+            ellipsize = TextUtils.TruncateAt.START
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(12), 0, dp(12), 0)
-            background = PanelUi.rounded(theme.key, dp(17).toFloat())
         }
-        addView(query, LayoutParams(dp(128), dp(34)))
+        cursor = View(context).apply {
+            setBackgroundColor(theme.accent)
+        }
+        clearBtn = TextView(context).apply {
+            text = "✕"
+            textSize = 13f
+            gravity = Gravity.CENTER
+            includeFontPadding = false
+            setTextColor(theme.hint)
+            visibility = GONE
+            setOnClickListener {
+                feedback(it)
+                onClear()
+            }
+        }
+        pill.addView(query, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT))
+        pill.addView(cursor, LayoutParams(dp(2), dp(18)).apply { marginStart = dp(1) })
+        pill.addView(View(context), LayoutParams(0, 1, 1f))
+        pill.addView(clearBtn, LayoutParams(dp(24), dp(24)))
+        addView(pill, LayoutParams(dp(136), dp(34)))
+
         results = LinearLayout(context).apply {
             orientation = HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -609,6 +653,11 @@ class EmojiSearchBar(
 
     fun show(text: String, found: List<Emoji>) {
         query.text = text
+        clearBtn.visibility = if (text.isNotEmpty()) VISIBLE else GONE
+        removeCallbacks(blink)
+        cursorOn = true
+        cursor.visibility = VISIBLE
+        if (visibility == VISIBLE) postDelayed(blink, 530L)
         results.removeAllViews()
         if (text.isNotBlank() && found.isEmpty()) {
             results.addView(TextView(context).apply {
@@ -635,6 +684,21 @@ class EmojiSearchBar(
             )
         }
         (results.parent as? HorizontalScrollView)?.scrollTo(0, 0)
+    }
+
+    override fun setVisibility(visibility: Int) {
+        super.setVisibility(visibility)
+        removeCallbacks(blink)
+        if (visibility == VISIBLE) {
+            cursorOn = true
+            cursor.visibility = VISIBLE
+            postDelayed(blink, 530L)
+        }
+    }
+
+    override fun onDetachedFromWindow() {
+        removeCallbacks(blink)
+        super.onDetachedFromWindow()
     }
 
     private fun dp(v: Int) = PanelUi.dp(context, v.toFloat())

@@ -206,7 +206,7 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
             },
         )
         top.addView(bar, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-        val search = EmojiSearchBar(this, theme, onBack = ::endEmojiSearch, onPick = ::pickSearchedEmoji, feedback = ::keyFeedback)
+        val search = EmojiSearchBar(this, theme, onBack = ::endEmojiSearch, onPick = ::pickSearchedEmoji, feedback = ::keyFeedback, onClear = { emojiSearch = ""; showSearchBar() })
         search.visibility = View.GONE
         top.addView(search, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         column.addView(top, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(theme.shape.toolbarHeight)))
@@ -275,6 +275,10 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
         lastFix = null
         language = LanguageRegistry.current(settings)
         if (language.phonetic) suggestThread.execute { suggester.prepareSounds() }
+        if (emojiSearch != null) {
+            emojiSearch = null
+            showSearchBar()
+        }
         if (!restarting) {
             toolbar?.showUpdateDot(AppUpdate.known(this) != null)
             page = if (editor.isNumeric) KeyboardPage.NUMPAD else KeyboardPage.ALPHA
@@ -701,6 +705,7 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
         // cache and the idle Undo snapshot are out of date.
         if (!textCache.onSelection(newSelStart, newSelEnd)) {
             undoHistory.outsideChange()
+            if (emojiSearch != null) exitEmojiSearchToKeyboard()
             // Still at the end of the word being typed: then only its place was not known before.
             if (candidatesEnd < 0 || newSelStart != candidatesEnd || newSelEnd != candidatesEnd) endPhonetic()
         }
@@ -1187,6 +1192,15 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
         showEmojiPanel()
     }
 
+    /** Leaves emoji search and returns straight to normal keyboard typing. */
+    private fun exitEmojiSearchToKeyboard() {
+        if (emojiSearch == null) return
+        emojiSearch = null
+        showSearchBar()
+        rebuildLayout()
+        scheduleRefresh()
+    }
+
     private fun pickSearchedEmoji(emoji: String) {
         undoHistory.beforeEdit(currentInputConnection, UndoHistory.Kind.TYPING)
         commitText(emoji)
@@ -1200,7 +1214,11 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
             KeyCode.CHAR -> emojiSearch = (q + text).lowercase()
             KeyCode.SPACE -> emojiSearch = "$q "
             KeyCode.DELETE -> emojiSearch = if (q.isEmpty()) q else q.substring(0, q.offsetByCodePoints(q.length, -1))
-            KeyCode.ENTER, KeyCode.EMOJI -> {
+            KeyCode.ENTER -> {
+                exitEmojiSearchToKeyboard()
+                return true
+            }
+            KeyCode.EMOJI -> {
                 endEmojiSearch()
                 return true
             }
