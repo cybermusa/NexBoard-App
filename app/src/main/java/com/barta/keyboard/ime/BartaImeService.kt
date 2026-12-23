@@ -1060,7 +1060,7 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
         suggestThread.execute {
             val list = runCatching {
                 val found = suggester.suggest(ctx, lang, personalized, nextWord, byLetters, fix)
-                if (english.isEmpty() || ctx.prefix.isEmpty()) {
+                val base = if (english.isEmpty() || ctx.prefix.isEmpty()) {
                     if (ctx.prefix.isNotEmpty() && found.isNotEmpty() && found.none { it.equals(ctx.prefix, ignoreCase = true) }) {
                         listOf(found.first(), ctx.prefix) + found.drop(1)
                     } else {
@@ -1070,6 +1070,19 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
                     // The middle one is what a space puts in; the left one is the letters as typed.
                     val main = fix?.let { suggester.soundFix(ctx.prefix, it) } ?: ctx.prefix
                     listOf(main, english) + found.filter { it != main && it != english }
+                }
+                val emojiCandidates = if (ctx.prefix.isNotEmpty()) {
+                    listOfNotNull(ctx.prefix, base.firstOrNull(), english.takeIf { it.isNotEmpty() })
+                } else {
+                    listOfNotNull(ctx.previous)
+                }
+                val emoji = EmojiData.suggest(this@BartaImeService, emojiCandidates)
+                when {
+                    emoji == null -> base
+                    base.size >= 2 -> listOf(base[0], base[1], emoji) + base.drop(2)
+                    base.size == 1 -> listOf(base[0], emoji)
+                    ctx.prefix.isNotEmpty() -> listOf(ctx.prefix, emoji)
+                    else -> base
                 }
             }
                 .onFailure { Log.w(KEYS_TAG, "suggest failed", it) }
@@ -1120,8 +1133,12 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
         textCache.committed("$word ")
         ic.endBatchEdit()
         afterEdit()
-        // A picked word counts twice: the user chose it (spec D7).
-        if (learningOn()) suggester.learn(word, ctx?.previous, weight = 2)
+        if (EmojiData.isEmoji(word)) {
+            EmojiData.addRecent(this, word)
+        } else if (learningOn()) {
+            // A picked word counts twice: the user chose it (spec D7).
+            suggester.learn(word, ctx?.previous, weight = 2)
+        }
         if (shift == ShiftState.ON) setShift(ShiftState.OFF)
         if (panel == Panel.MORE) showPanel(Panel.NONE)
         scheduleRefresh()

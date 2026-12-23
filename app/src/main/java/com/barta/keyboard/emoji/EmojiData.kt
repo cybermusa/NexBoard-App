@@ -76,4 +76,127 @@ object EmojiData {
 
     /** The emoji (with variants) for a recent entry, when it is in the list. */
     fun find(context: Context, text: String): Emoji? = load(context).firstOrNull { it.text == text }
+
+    // ------------------------------------------------------------ strip suggestions
+
+    private val CURATED = mapOf(
+        // Emotions & reactions (English + Bangla)
+        "love" to "❤️", "heart" to "❤️", "valobasha" to "❤️", "bhalobasha" to "❤️", "ভালোবাসা" to "❤️", "ভালবাসা" to "❤️",
+        "happy" to "😊", "smile" to "😊", "glad" to "😊", "khushi" to "😊", "খুশি" to "😊",
+        "haha" to "😂", "hehe" to "😄", "lol" to "😂", "lmao" to "🤣", "laugh" to "😂", "funny" to "😂", "হাহা" to "😂", "হাসি" to "😂",
+        "sad" to "😢", "cry" to "😭", "crying" to "😭", "kanna" to "😭", "কান্না" to "😭", "দুঃখ" to "😢", "মনখারাপ" to "😔",
+        "angry" to "😠", "mad" to "😡", "rag" to "😠", "রাগ" to "😠",
+        "sorry" to "🙏", "thanks" to "🙏", "thank" to "🙏", "please" to "🙏", "pray" to "🤲", "dhonnobad" to "🙏", "ধন্যবাদ" to "🙏", "দোয়া" to "🤲", "মাফ" to "🙏",
+        "ok" to "👌", "okay" to "👌", "good" to "👍", "nice" to "👍", "great" to "👍", "awesome" to "🔥", "best" to "🏆", "ভালো" to "👍", "সুন্দর" to "✨",
+        "cool" to "😎", "wow" to "😮", "omg" to "😱", "shock" to "😱", "think" to "🤔", "thinking" to "🤔",
+        "kiss" to "😘", "hug" to "🤗", "wink" to "😉", "cute" to "🥰", "miss" to "🥺",
+        "sleep" to "😴", "sleepy" to "😴", "tired" to "😫", "ghum" to "😴", "ঘুম" to "😴",
+        "sick" to "🤒", "fever" to "🤒", "জ্বর" to "🤒", "অসুস্থ" to "🤒",
+        "clap" to "👏", "congrats" to "🎉", "congratulations" to "🎉", "party" to "🎉", "অভিনন্দন" to "🎉",
+        "yes" to "✅", "done" to "✅", "no" to "❌", "stop" to "🛑", "wait" to "⏳",
+        "hi" to "👋", "hello" to "👋", "bye" to "👋", "goodbye" to "👋", "হ্যালো" to "👋",
+        // Emergency, alerts, safety, health
+        "emergency" to "🚨", "alert" to "🚨", "urgent" to "🚨", "police" to "🚓", "ambulance" to "🚑", "জরুরি" to "🚨",
+        "warning" to "⚠️", "danger" to "⚠️", "fire" to "🔥", "আগুন" to "🔥",
+        "hospital" to "🏥", "doctor" to "🩺", "medicine" to "💊", "ডাক্তার" to "🩺", "হাসপাতাল" to "🏥", "ওষুধ" to "💊",
+        // Everyday objects, work, money, tech
+        "phone" to "📱", "call" to "📞", "ফোন" to "📞", "কল" to "📞",
+        "money" to "💰", "cash" to "💵", "taka" to "💰", "টাকা" to "💰", "pay" to "💳", "bank" to "🏦",
+        "work" to "💼", "office" to "🏢", "meeting" to "📅", "কাজ" to "💼", "অফিস" to "🏢",
+        "home" to "🏠", "house" to "🏠", "বাড়ি" to "🏠", "বাসা" to "🏠",
+        "school" to "🏫", "college" to "🎓", "university" to "🎓", "study" to "📚", "book" to "📖", "বই" to "📖", "পড়া" to "📚",
+        "time" to "⏰", "clock" to "⏰", "alarm" to "⏰", "সময়" to "⏰",
+        "idea" to "💡", "music" to "🎵", "song" to "🎶", "গান" to "🎵",
+        "photo" to "📸", "camera" to "📷", "video" to "🎬", "ছবি" to "📸", "ভিডিও" to "🎬",
+        "gift" to "🎁", "present" to "🎁", "উপহার" to "🎁", "birthday" to "🎂", "cake" to "🎂", "জন্মদিন" to "🎂",
+        "lock" to "🔒", "password" to "🔒", "key" to "🔑", "search" to "🔍", "link" to "🔗", "mail" to "📧", "email" to "📧",
+        "star" to "⭐", "sparkle" to "✨", "magic" to "✨", "rocket" to "🚀", "fast" to "⚡", "power" to "⚡",
+        // Food & drink
+        "food" to "🍽️", "eat" to "🍽️", "hungry" to "😋", "খাবার" to "🍽️", "ক্ষুধা" to "😋",
+        "tea" to "☕", "coffee" to "☕", "চা" to "☕", "কফি" to "☕",
+        "water" to "💧", "পানি" to "💧", "জল" to "💧",
+        "rice" to "🍚", "ভাত" to "🍚", "biryani" to "🍛", "বিরিয়ানি" to "🍛",
+        "pizza" to "🍕", "burger" to "🍔", "mango" to "🥭", "আম" to "🥭", "apple" to "🍎", "banana" to "🍌", "fish" to "🐟", "মাছ" to "🐟",
+        // Nature, weather, animals, travel, sports
+        "sun" to "☀️", "morning" to "🌅", "সূর্য" to "☀️", "সকাল" to "🌅",
+        "moon" to "🌙", "night" to "🌙", "চাঁদ" to "🌙", "রাত" to "🌙", "eid" to "🌙", "ঈদ" to "🌙",
+        "rain" to "🌧️", "বৃষ্টি" to "🌧️", "cloud" to "☁️", "cold" to "🥶", "hot" to "🥵", "গরম" to "🥵", "শীত" to "🥶",
+        "flower" to "🌸", "rose" to "🌹", "ফুল" to "🌸", "গোলাপ" to "🌹", "tree" to "🌳", "গাছ" to "🌳",
+        "cat" to "🐱", "বিড়াল" to "🐱", "dog" to "🐶", "কুকুর" to "🐶", "bird" to "🐦", "পাখি" to "🐦", "tiger" to "🐯", "বাঘ" to "🐯",
+        "car" to "🚗", "গাড়ি" to "🚗", "bus" to "🚌", "বাস" to "🚌", "train" to "🚆", "ট্রেন" to "🚆",
+        "plane" to "✈️", "flight" to "✈️", "বিমান" to "✈️", "bike" to "🏍️", "বাইক" to "🏍️", "travel" to "✈️",
+        "cricket" to "🏏", "ক্রিকেট" to "🏏", "football" to "⚽", "ফুটবল" to "⚽", "game" to "🎮", "win" to "🏆",
+        "bangladesh" to "🇧🇩", "বাংলাদেশ" to "🇧🇩",
+    )
+
+    private val INDEX_STOP = setOf(
+        "face", "with", "and", "the", "for", "from", "man", "woman", "person", "people",
+        "sign", "button", "symbol", "mark", "light", "dark", "medium", "small", "large",
+        "open", "closed", "right", "left", "up", "down", "top", "back", "front", "side",
+        "red", "blue", "green", "yellow", "black", "white", "orange", "purple", "brown",
+        "one", "two", "three", "hand", "hands", "eyes", "mouth", "head", "body", "flag",
+        "pointing", "smiling", "grinning", "looking", "holding", "wearing", "skin", "tone",
+    )
+
+    @Volatile
+    private var wordIndex: Map<String, String>? = null
+
+    private fun index(context: Context): Map<String, String> {
+        wordIndex?.let { return it }
+        synchronized(this) {
+            wordIndex?.let { return it }
+            val map = HashMap<String, String>(2048)
+            val emojis = load(context)
+            // First pass: single-word exact emoji names take highest priority (e.g. "guitar" -> 🎸).
+            for (e in emojis) {
+                val n = e.name.trim().lowercase()
+                if (' ' !in n && n.length >= 3 && n !in INDEX_STOP) {
+                    map.putIfAbsent(n, e.text)
+                }
+            }
+            // Second pass: distinctive words inside multi-word emoji names.
+            for (e in emojis) {
+                for (w in e.name.lowercase().split(' ', '-', ':')) {
+                    if (w.length >= 4 && w !in INDEX_STOP) {
+                        map.putIfAbsent(w, e.text)
+                    }
+                }
+            }
+            wordIndex = map
+            return map
+        }
+    }
+
+    /** Returns a matching emoji for the first candidate word that maps to one, or null. */
+    fun suggest(context: Context, candidates: List<String>): String? {
+        for (raw in candidates) {
+            val w = raw.trim().lowercase()
+            if (w.length < 2) continue
+            CURATED[w]?.let { return it }
+        }
+        val idx = index(context)
+        for (raw in candidates) {
+            val w = raw.trim().lowercase()
+            if (w.length < 3) continue
+            idx[w]?.let { return it }
+            if (w.endsWith("s") && w.length >= 4) {
+                idx[w.dropLast(1)]?.let { return it }
+            }
+        }
+        return null
+    }
+
+    /** True when [text] is an emoji suggestion rather than a normal word. */
+    fun isEmoji(text: String): Boolean {
+        if (text.isEmpty()) return false
+        var hasNonAscii = false
+        var i = 0
+        while (i < text.length) {
+            val cp = text.codePointAt(i)
+            if (Character.isLetterOrDigit(cp)) return false
+            if (cp > 0x7F) hasNonAscii = true
+            i += Character.charCount(cp)
+        }
+        return hasNonAscii
+    }
 }

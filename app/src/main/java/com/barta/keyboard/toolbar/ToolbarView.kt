@@ -22,6 +22,7 @@ import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.ColorUtils
 import com.barta.keyboard.R
+import com.barta.keyboard.emoji.EmojiData
 import com.barta.keyboard.keyboard.BanglaFont
 import com.barta.keyboard.keyboard.KeyFonts
 import com.barta.keyboard.keyboard.KeyboardTheme
@@ -146,17 +147,16 @@ class ToolbarView(
                     typeface = KeyFonts.regular(context)
                     letterSpacing = 0f
                 }
-                setAutoSizeTextTypeUniformWithConfiguration(13, if (material) 17 else 15, 1, TypedValue.COMPLEX_UNIT_SP)
                 maxLines = 1
                 ellipsize = android.text.TextUtils.TruncateAt.END
                 setTextColor(theme.label)
                 setBackgroundResource(ripple())
-                setPadding(dp(8), 0, dp(8), 0)
+                setPadding(dp(4), 0, dp(4), 0)
                 val index = i
                 setOnClickListener { v -> onSlotTap(index, v) }
                 setOnLongClickListener { v ->
                     val word = v.tag as? String
-                    if (removing == null && word != null) {
+                    if (removing == null && word != null && !EmojiData.isEmoji(word)) {
                         v.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
                         askRemove(word)
                         true
@@ -169,7 +169,7 @@ class ToolbarView(
             if (i == 1) {
                 val cell = FrameLayout(context)
                 cell.addView(slot, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
-                strip.addView(cell, LinearLayout.LayoutParams(0, LayoutParams.MATCH_PARENT, 1f))
+                strip.addView(cell, LinearLayout.LayoutParams(0, LayoutParams.MATCH_PARENT, 1.25f))
             } else {
                 strip.addView(slot, LinearLayout.LayoutParams(0, LayoutParams.MATCH_PARENT, 1f))
             }
@@ -448,6 +448,8 @@ class ToolbarView(
         removing = word
         val labels = listOf(word, context.getString(R.string.suggest_remove), context.getString(R.string.suggest_cancel))
         slots.forEachIndexed { i, slot ->
+            slot.textScaleX = 1f
+            slot.setTextSize(TypedValue.COMPLEX_UNIT_SP, if (material) 17f else 15f)
             slot.text = labels[i]
             slot.isClickable = i > 0
             val face = if (i == 0 && BanglaFont.isBangla(word)) BanglaFont.typeface(context) else null
@@ -477,17 +479,39 @@ class ToolbarView(
         val order = listOf(1, 0, 2) // best in the middle
         slots.forEachIndexed { i, slot ->
             val word = list.getOrNull(order[i])
+            val isEmoji = word != null && EmojiData.isEmoji(word)
             slot.text = word ?: ""
             slot.tag = word
             slot.isClickable = word != null
             slot.setTextColor(theme.label)
-            // Bangla words in Kalpurush, like the keys; the best one (middle) is bold.
+            slot.setTextSize(
+                TypedValue.COMPLEX_UNIT_SP,
+                if (isEmoji) (if (material) 21f else 19f) else (if (material) 17f else 15f),
+            )
             val face = if (word != null && BanglaFont.isBangla(word)) BanglaFont.typeface(context) else null
             val latin = if (material) KeyFonts.regular(context) else null
-            slot.setTypeface(face ?: latin, if (i == 1 && !material) Typeface.BOLD else Typeface.NORMAL)
+            slot.setTypeface(if (isEmoji) null else (face ?: latin), if (i == 1 && !material && !isEmoji) Typeface.BOLD else Typeface.NORMAL)
+            fitSlotScale(slot, word, isEmoji)
         }
         more.visibility = if (list.size > 3) VISIBLE else GONE
         updateMiddle()
+    }
+
+    /** Keep full text height like Gboard: gently condense wide words horizontally instead of shrinking font size. */
+    private fun fitSlotScale(slot: TextView, word: String?, isEmoji: Boolean) {
+        slot.textScaleX = 1f
+        if (word.isNullOrEmpty() || isEmoji) return
+        val apply = {
+            if (slot.tag == word) {
+                val avail = slot.width - slot.paddingLeft - slot.paddingRight
+                if (avail > 0) {
+                    slot.textScaleX = 1f
+                    val w = slot.paint.measureText(word)
+                    slot.textScaleX = if (w > avail) (avail / w).coerceAtLeast(0.82f) else 1f
+                }
+            }
+        }
+        if (slot.width > 0) apply() else slot.post(apply)
     }
 
     val showingSuggestions: Boolean get() = suggestions.isNotEmpty()
