@@ -14,8 +14,57 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+      - name: Rebrand to NexBoard
+        run: |
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          M = Path("app/src/main")
+          def edit(p, f):
+              p = Path(p); old = p.read_text(encoding="utf-8"); new = f(old)
+              if new != old: p.write_text(new, encoding="utf-8")
+          name = lambda s: re.sub(r"\bBarta\b", "NexBoard", s)
+
+          def strings(s):
+              s = re.sub(r'[ \t]*<!-- Who made[^\n]*-->\n', '', s)
+              s = re.sub(r'[ \t]*<string name="maker_(name|site)"[^\n]*\n', '', s)
+              return re.sub(r'(<string [^>]*>)(.*?)(</string>)', lambda m: m[1] + name(m[2]) + m[3], s, flags=re.S)
+          edit(M/"res/values/strings.xml", strings)
+
+          J = M/"java/com/barta/keyboard"
+          edit(J/"settings/SettingsPages.kt", lambda s: name(re.sub(r"\n        // The maker's name opens their website\..*?\n        \)\n(?=    \})", "\\n", s, flags=re.S)))
+          for f in ["ai/GeminiProvider.kt", "ai/AiPrompts.kt", "keyboard/TypingReport.kt"]:
+              edit(J/f, lambda s: re.sub(r'"[^"\n]*"', lambda m: name(m[0]), s))
+          edit(J/"update/AppUpdate.kt", lambda s: s.replace("withmehedi007/Barta-Keyboard", "cybermusa/NexBoard-App").replace('"Barta-', '"NexBoard-'))
+          edit("app/build.gradle.kts", lambda s: s.replace('applicationId = "com.barta.keyboard"', 'applicationId = "com.cybermusa.nexboard"'))
+          edit(M/"res/values/colors.xml", lambda s: re.sub(r'(name="launcher_background">)#\w+', r'\g<1>#FF047857', s))
+          def path(d, color, w):
+              return f'        <path android:pathData="{d}" android:strokeColor="{color}" android:strokeWidth="{w}" android:strokeLineCap="round" android:strokeLineJoin="round" />\n'
+          (M/"res/drawable/ic_launcher_foreground.xml").write_text(
+          '''<?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="108dp" android:height="108dp"
+              android:viewportWidth="108" android:viewportHeight="108">
+              <group android:scaleX="0.72" android:scaleY="0.72" android:translateX="18" android:translateY="18">
+          ''' + path("M26,20L48,40L26,60", "#FFFFFFFF", 10) + path("M52,20L74,40L52,60", "#FFFFFFFF", 10)
+          + path("M28,78L72,78", "#FFA7F3D0", 8) + "    </group>\n</vector>\n", encoding="utf-8")
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add app
+          git diff --cached --quiet || { git commit -m "Rebrand to NexBoard"; git push; }
+      - name: Signing key and version
+        env:
+          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+        run: |
+          test -n "$SIGNING_KEY" || { echo "::error::SIGNING_KEY secret is missing"; exit 1; }
+          mkdir -p keystore
+          echo "$SIGNING_KEY" | base64 -d > keystore/barta-debug.keystore
+          sed -i "s/versionCode = [0-9]*/versionCode = $((100 + GITHUB_RUN_NUMBER))/; s/versionName = \"[^\"]*\"/versionName = \"0.8.$GITHUB_RUN_NUMBER\"/" app/build.gradle.kts
       - run: bash gradlew assembleDebug
-      - run: cp app/build/outputs/apk/debug/*.apk NexBoard.apk
-      - run: gh release create build-${{ github.run_number }} NexBoard.apk --title "NexBoard build ${{ github.run_number }}"
+      - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
+        run: |
+          cp app/build/outputs/apk/debug/*.apk NexBoard.apk
+          gh release create "v0.8.$GITHUB_RUN_NUMBER" NexBoard.apk --title "NexBoard 0.8.$GITHUB_RUN_NUMBER" --notes "NexBoard update" --latest
