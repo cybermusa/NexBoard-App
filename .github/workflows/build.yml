@@ -14,100 +14,84 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
-      - name: Rebrand to NexBoard
+      - name: Apply latest changes
         run: |
-          python3 - <<'PY'
-          import re
-          from pathlib import Path
-          M = Path("app/src/main")
-          def edit(p, f):
-              p = Path(p); old = p.read_text(encoding="utf-8"); new = f(old)
-              if new != old: p.write_text(new, encoding="utf-8")
-          name = lambda s: re.sub(r"\bBarta\b", "NexBoard", s)
-
-          def strings(s):
-              s = re.sub(r'[ \t]*<!-- Who made[^\n]*-->\n', '', s)
-              s = re.sub(r'[ \t]*<string name="maker_(name|site)"[^\n]*\n', '', s)
-              return re.sub(r'(<string [^>]*>)(.*?)(</string>)', lambda m: m[1] + name(m[2]) + m[3], s, flags=re.S)
-          edit(M/"res/values/strings.xml", strings)
-
-          J = M/"java/com/barta/keyboard"
-          edit(J/"settings/SettingsPages.kt", lambda s: name(re.sub(r"\n        // The maker's name opens their website\..*?\n        \)\n(?=    \})", "\\n", s, flags=re.S)))
-          for f in ["ai/GeminiProvider.kt", "ai/AiPrompts.kt", "keyboard/TypingReport.kt"]:
-              edit(J/f, lambda s: re.sub(r'"[^"\n]*"', lambda m: name(m[0]), s))
-          edit(J/"update/AppUpdate.kt", lambda s: s.replace("withmehedi007/Barta-Keyboard", "cybermusa/NexBoard-App").replace('"Barta-', '"NexBoard-'))
-          edit("app/build.gradle.kts", lambda s: s.replace('applicationId = "com.barta.keyboard"', 'applicationId = "com.cybermusa.nexboard"'))
-          edit(M/"res/values/colors.xml", lambda s: re.sub(r'(name="launcher_background">)#\w+', r'\g<1>#FF047857', s))
-          def path(d, color, w):
-              return f'        <path android:pathData="{d}" android:strokeColor="{color}" android:strokeWidth="{w}" android:strokeLineCap="round" android:strokeLineJoin="round" />\n'
-          (M/"res/drawable/ic_launcher_foreground.xml").write_text(
-          '''<?xml version="1.0" encoding="utf-8"?>
-          <vector xmlns:android="http://schemas.android.com/apk/res/android"
-              android:width="108dp" android:height="108dp"
-              android:viewportWidth="108" android:viewportHeight="108">
-              <group android:scaleX="0.72" android:scaleY="0.72" android:translateX="18" android:translateY="18">
-          ''' + path("M26,20L48,40L26,60", "#FFFFFFFF", 10) + path("M52,20L74,40L52,60", "#FFFFFFFF", 10)
-          + path("M28,78L72,78", "#FFA7F3D0", 8) + "    </group>\n</vector>\n", encoding="utf-8")
-          PY
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add app
-          git diff --cached --quiet || { git commit -m "Rebrand to NexBoard"; git push; }
-      - name: Keyboard look and emoji panel
-        run: |
-          base64 -d <<'B64' | gunzip > /tmp/ui.patch
-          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
+          base64 -d <<'B64' | gunzip > /tmp/fix.patch
+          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
           B64
-          if ! git apply --reverse --check /tmp/ui.patch 2>/dev/null; then
-            git apply /tmp/ui.patch
+          if ! git apply --reverse --check /tmp/fix.patch 2>/dev/null; then
+            git apply /tmp/fix.patch
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git add app
-            git commit -m "Keyboard look and emoji panel"
+            git commit -m "Keyboard fixes"
             git push
           fi
       - name: Signing key and version
