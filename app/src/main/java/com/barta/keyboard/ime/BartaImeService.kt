@@ -572,7 +572,7 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
     private fun finishWord(end: String) {
         val typed = phonetic.shown
         if (typed.isEmpty()) return learnCurrentWord()
-        val word = if (editor.suggestionsAllowed) suggester.soundFix(typed, phonetic.letters) else null
+        val word = if (editor.phoneticAllowed) suggester.soundFix(typed, phonetic.letters) else null
         if (word != null && settings.phoneticFix) {
             showPhonetic(typed.length, word)
             lastFix = PhoneticFix(typed, word + end)

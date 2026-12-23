@@ -41,6 +41,11 @@ object BanglaSound {
                 word.startsWith("ঃখ", i) -> { out.append('X'); step = 2 }
                 word.startsWith("ঙ\u09CDগ", i) -> { out.append('N'); step = 3 }
                 word.startsWith("হ\u09CDয", i) && i > 0 -> { add(out, 'J', joined, strict); step = 3 }
+                c == '\u09DC' || c == '\u09DD' -> out.append('r')
+                c == '\u09DF' -> {
+                    val vowelNext = word.getOrNull(i + 1)?.let { it in '\u09BE'..'\u09CC' } == true
+                    out.append(if (vowelNext) '.' else 'y')
+                }
                 word.getOrNull(i + 1) == NUKTA -> {
                     step = 2
                     // য় between two vowels is hardly heard: হয়েছে is typed "hoyeche" and "hoeche" (হএছে).

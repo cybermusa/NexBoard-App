@@ -40,6 +40,15 @@ object SoundFix {
         if (own <= RARE_RANK && '\u09CD' in key) return null
         // … or when the other one is not far more common: জে → যে, ছাই → চাই.
         val times = if (own > RARE_RANK) 6 else 15
-        return if (own + 10 > times * cost(best)) best.word else null
+        if (own + 10 > times * cost(best)) return best.word
+        // Check alternate phonetic forms (e.g. English loanwords, -se/-che, b/v) if typed form is rare.
+        if (own > RARE_RANK) {
+            val altBest = BanglaPhonetic.altBangla(letters)
+                .flatMap { sounds.same(BanglaSound.of(BanglaText.key(it))) }
+                .filter { it.key != key && it.rank <= MAX_RANK && !blocked(it.key) }
+                .minByOrNull { it.rank }
+            if (altBest != null && own + 10 > 6 * (altBest.rank + 10)) return altBest.word
+        }
+        return null
     }
 }

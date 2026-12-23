@@ -102,6 +102,85 @@ object BanglaPhonetic {
         "final" to "ফাইনাল", "extra" to "এক্সট্রা", "double" to "ডাবল", "single" to "সিঙ্গেল",
         "center" to "সেন্টার", "middle" to "মিডল", "full" to "ফুল", "short" to "শর্ট",
         "smart" to "স্মার্ট", "auto" to "অটো", "manual" to "ম্যানুয়াল",
+        "avro" to "অভ্র", "avroo" to "অভ্র", "abro" to "অভ্র", "obro" to "অভ্র",
+        "jibord" to "জিবোর্ড", "kibord" to "কিবোর্ড", "bepar" to "ব্যাপার", "bebohar" to "ব্যবহার",
+        "babsa" to "ব্যবসা", "byabosa" to "ব্যবসা", "bekti" to "ব্যক্তি", "besto" to "ব্যস্ত",
+        "beasto" to "ব্যস্ত", "korse" to "করছে", "korsi" to "করছি", "bolse" to "বলছে",
+        "bolsi" to "বলছি", "dise" to "দিছে", "disi" to "দিছি", "nise" to "নিছে",
+        "nisi" to "নিছি", "hoise" to "হইছে", "hoisi" to "হইছি", "kortesi" to "করতেছি",
+        "kortese" to "করতেছে", "boltesi" to "বলতেছি", "boltese" to "বলতেছে", "dekhtesi" to "দেখতেছি",
+        "dekhtese" to "দেখতেছে", "jasse" to "যাচ্ছে", "asse" to "আসছে", "kibabe" to "কিভাবে",
+        "kivave" to "কিভাবে", "jibon" to "জীবন", "karon" to "কারণ", "tarpor" to "তারপর",
+        "erpor" to "এরপর", "tobuo" to "তবুও", "jehetu" to "যেহেতু", "jemon" to "যেমন",
+        "temon" to "তেমন", "ekhane" to "এখানে", "okhane" to "ওখানে", "sekhane" to "সেখানে",
+        "shekhane" to "সেখানে", "jekhane" to "যেখানে", "othoba" to "অথবা", "tobe" to "তবে",
+        "ebar" to "এবার", "shobar" to "সবার", "sobar" to "সবার", "shobkichu" to "সবকিছু",
+        "sobkichu" to "সবকিছু", "kichui" to "কিছুই", "konodin" to "কোনোদিন", "ekdom" to "একদম",
+        "ekhonoi" to "এখনই", "ekhoni" to "এখনই", "korechi" to "করেছি", "koreche" to "করেছে",
+        "koreni" to "করেনি", "boleni" to "বলেনি", "dekhini" to "দেখিনি", "dekhlam" to "দেখলাম",
+        "sunlam" to "শুনলাম", "shunlam" to "শুনলাম", "bollam" to "বললাম", "nilam" to "নিলাম",
+        "dilam" to "দিলাম", "khelam" to "খেলাম", "aslam" to "আসলাম", "ashlam" to "আসলাম",
+        "thaklam" to "থাকলাম", "asbe" to "আসবে", "ashbe" to "আসবে", "jabe" to "যাবে",
+        "parbe" to "পারবে", "sothik" to "সঠিক", "shothik" to "সঠিক", "ultapalta" to "উল্টাপাল্টা",
+        "shomossa" to "সমস্যা", "bishwobiddaloy" to "বিশ্ববিদ্যালয়", "poriborton" to "পরিবর্তন", "kokhono" to "কখনো",
+        "kichukkhon" to "কিছুক্ষণ", "opeksha" to "অপেক্ষা", "opekkha" to "অপেক্ষা", "shuru" to "শুরু",
+        "suru" to "শুরু", "bujhina" to "বুঝিনা", "ashole" to "আসলে", "asole" to "আসলে",
+        "koyta" to "কয়টা", "koyekta" to "কয়েকটা", "koyek" to "কয়েক", "shokol" to "সকল",
+        "sokol" to "সকল", "onekei" to "অনেকেই", "ektuo" to "একটুও", "tinta" to "তিনটা",
+        "besi" to "বেশি", "porshu" to "পরশু", "sondha" to "সন্ধ্যা", "shondha" to "সন্ধ্যা",
+        "ratre" to "রাত্রে", "ranna" to "রান্না", "poisha" to "পয়সা", "poisa" to "পয়সা",
+        "kototuku" to "কতটুকু", "jototuku" to "যতটুকু", "dost" to "দোস্ত", "instagram" to "ইনস্টাগ্রাম",
+        "telegram" to "টেলিগ্রাম", "tiktok" to "টিকটক", "software" to "সফটওয়্যার", "hardware" to "হার্ডওয়্যার",
+        "website" to "ওয়েবসাইট", "domain" to "ডোমেইন", "hosting" to "হোস্টিং", "graphic" to "গ্রাফিক",
+        "graphics" to "গ্রাফিক্স", "editor" to "এডিটর", "export" to "এক্সপোর্ট", "import" to "ইমপোর্ট",
+        "format" to "ফরম্যাট", "folder" to "ফোল্ডার", "filter" to "ফিল্টার", "effect" to "ইফেক্ট",
+        "render" to "রেন্ডার", "pixel" to "পিক্সেল", "frame" to "ফ্রেম", "layer" to "লেয়ার",
+        "banner" to "ব্যানার", "poster" to "পোস্টার", "cover" to "কভার", "reaction" to "রিয়েকশন",
+        "mention" to "মেনশন", "caption" to "ক্যাপশন", "hashtag" to "হ্যাশট্যাগ", "reply" to "রিপ্লাই",
+        "forward" to "ফরওয়ার্ড", "archive" to "আর্কাইভ", "refresh" to "রিফ্রেশ", "reload" to "রিলোড",
+        "submit" to "সাবমিট", "register" to "রেজিস্টার", "signup" to "সাইনআপ", "signin" to "সাইনইন",
+        "verified" to "ভেরিফায়েড", "pending" to "পেন্ডিং", "approve" to "অ্যাপ্রুভ", "approved" to "অ্যাপ্রুভড",
+        "reject" to "রিজেক্ট", "rejected" to "রিজেক্টেড", "appeal" to "আপিল", "policy" to "পলিসি",
+        "privacy" to "প্রাইভেসি", "security" to "সিকিউরিটি", "notification" to "নোটিফিকেশন", "permission" to "পারমিশন",
+        "storage" to "স্টোরেজ", "memory" to "মেমোরি", "cache" to "ক্যাশ", "signal" to "সিগন্যাল",
+        "router" to "রাউটার", "hotspot" to "হটস্পট", "bluetooth" to "ব্লুটুথ", "charging" to "চার্জিং",
+        "display" to "ডিসপ্লে", "brightness" to "ব্রাইটনেস", "speaker" to "স্পিকার", "headphone" to "হেডফোন",
+        "earphone" to "ইয়ারফোন", "microphone" to "মাইক্রোফোন", "scanner" to "স্ক্যানার", "printer" to "প্রিন্টার",
+        "adapter" to "অ্যাডাপ্টার", "cable" to "কেবল", "market" to "মার্কেট", "brand" to "ব্র্যান্ড",
+        "product" to "প্রোডাক্ট", "parcel" to "পার্সেল", "courier" to "কুরিয়ার", "district" to "ডিস্ট্রিক্ট",
+        "routine" to "রুটিন", "subject" to "সাবজেক্ট", "chapter" to "চ্যাপ্টার", "lesson" to "লেসন",
+        "teacher" to "টিচার", "student" to "স্টুডেন্ট", "partner" to "পার্টনার", "customer" to "কাস্টমার",
+        "project" to "প্রোজেক্ট", "budget" to "বাজেট", "charge" to "চার্জ", "bonus" to "বোনাস",
+        "offer" to "অফার", "discount" to "ডিসকাউন্ট", "salary" to "স্যালারি", "income" to "ইনকাম",
+        "profit" to "প্রফিট", "wallet" to "ওয়ালেট", "nagad" to "নগদ", "upay" to "উপায়",
+        "invoice" to "ইনভয়েস", "receipt" to "রিসিট", "balance" to "ব্যালেন্স", "target" to "টার্গেট",
+        "plan" to "প্ল্যান", "team" to "টিম", "meeting" to "মিটিং", "branch" to "ব্রাঞ্চ",
+        "manager" to "ম্যানেজার", "director" to "ডিরেক্টর", "patient" to "পেশেন্ট", "medicine" to "মেডিসিন",
+        "tablet" to "ট্যাবলেট", "clinic" to "ক্লিনিক", "urgent" to "আর্জেন্ট", "important" to "ইম্পর্ট্যান্ট",
+        "serious" to "সিরিয়াস", "sure" to "সিওর", "exact" to "এক্সাক্ট", "actual" to "অ্যাকচুয়াল",
+        "first" to "ফার্স্ট", "second" to "সেকেন্ড", "third" to "থার্ড", "right" to "রাইট",
+        "left" to "লেফট", "view" to "ভিউ", "show" to "শো", "hide" to "হাইড",
+        "resume" to "রিজিউম", "reel" to "রিল", "reels" to "রিলস", "image" to "ইমেজ",
+        "song" to "সং", "mail" to "মেইল", "gmail" to "জিমেইল", "drive" to "ড্রাইভ",
+        "sheet" to "শিট", "sheets" to "শিটস", "slide" to "স্লাইড", "slides" to "স্লাইডস",
+        "docs" to "ডকস", "excel" to "এক্সেল", "powerpoint" to "পাওয়ারপয়েন্ট", "firefox" to "ফায়ারফক্স",
+        "brave" to "ব্রেভ", "opera" to "অপেরা", "windows" to "উইন্ডোজ", "linux" to "লিনাক্স",
+        "termux" to "টার্মাক্স", "python" to "পাইথন", "kotlin" to "কটলিন", "java" to "জাভা",
+        "merge" to "মার্জ", "debug" to "ডিবাগ", "issue" to "ইস্যু", "bug" to "বাগ",
+        "patch" to "প্যাচ", "beta" to "বিটা", "alpha" to "আলফা", "ultra" to "আল্ট্রা",
+        "mini" to "মিনি", "lite" to "লাইট", "dark" to "ডার্ক", "light" to "লাইট",
+        "mode" to "মোড", "speed" to "স্পিড", "fast" to "ফাস্ট", "slow" to "স্লো",
+        "medium" to "মিডিয়াম", "half" to "হাফ", "empty" to "এম্পটি", "cricket" to "ক্রিকেট",
+        "football" to "ফুটবল", "badminton" to "ব্যাডমিন্টন", "match" to "ম্যাচ", "goal" to "গোল",
+        "player" to "প্লেয়ার", "coach" to "কোচ", "captain" to "ক্যাপ্টেন", "league" to "লিগ",
+        "world" to "ওয়ার্ল্ড", "coffee" to "কফি", "juice" to "জুস", "cake" to "কেক",
+        "burger" to "বার্গার", "pizza" to "পিৎজা", "pasta" to "পাস্তা", "noodles" to "নুডুলস",
+        "biryani" to "বিরিয়ানি", "biriyani" to "বিরিয়ানি", "salad" to "সালাদ", "soup" to "সুপ",
+        "mango" to "ম্যাঙ্গো", "banana" to "ব্যানানা", "apple" to "অ্যাপল", "orange" to "অরেঞ্জ",
+        "hotel" to "হোটেল", "restaurant" to "রেস্টুরেন্ট", "airport" to "এয়ারপোর্ট", "station" to "স্টেশন",
+        "driver" to "ড্রাইভার", "rider" to "রাইডার", "passenger" to "প্যাসেঞ্জার", "travel" to "ট্রাভেল",
+        "guide" to "গাইড", "route" to "রুট", "zone" to "জোন", "area" to "এরিয়া",
+        "place" to "প্লেস", "point" to "পয়েন্ট", "spot" to "স্পট",
     )
 
     private val SUFFIXES = setOf("r", "e", "er", "te", "ta", "ti", "ke", "o", "i", "der", "gulo", "guli")
@@ -193,6 +272,35 @@ object BanglaPhonetic {
                 }
             }
         }
+        // Colloquial Bangla verb endings typed with 's' instead of 'ch': korse -> korche, kortesi -> kortechi.
+        val verbFixes = listOf(
+            "tesen" to "techen", "tesi" to "techi", "tese" to "teche",
+            "silam" to "chilam", "silo" to "chilo", "sila" to "chila",
+            "ssen" to "cchen", "sse" to "chhe", "se" to "che", "si" to "chi",
+        )
+        for ((from, to) in verbFixes) {
+            if (low.length > from.length + 1 && low.endsWith(from)) {
+                forms += low.dropLast(from.length) + to
+                break
+            }
+        }
+        // Leading 'a' sometimes represents 'o' (avro -> ovro).
+        if (low.startsWith("a") && low.length >= 3 && low[1] !in "aeiou") {
+            forms += "o" + low.substring(1)
+        }
+        // 'b' <-> 'v' for everyday chat spellings (kibabe -> kivabe, abro -> avro).
+        if ('b' in low || 'v' in low) {
+            forms += low.replace('b', 'v')
+            forms += low.replace('v', 'b')
+        }
+        // 'be' at start often corresponds to 'ব্য' (bepar -> bZapar, bebohar -> bZobohar).
+        if (low.startsWith("be") && low.length >= 4) {
+            forms += "bZa" + low.substring(2)
+            forms += "bZo" + low.substring(2)
+        }
+        // Collapse repeated consonants (somossa -> somosa).
+        val collapsed = low.replace(Regex("([bcdfghjklmnpqrstvwxyz])\\1+"), "$1")
+        if (collapsed != low) forms += collapsed
         return forms.map { spell(it, End.START) }.distinct()
     }
 
