@@ -1061,7 +1061,11 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
             val list = runCatching {
                 val found = suggester.suggest(ctx, lang, personalized, nextWord, byLetters, fix)
                 if (english.isEmpty() || ctx.prefix.isEmpty()) {
-                    found
+                    if (ctx.prefix.isNotEmpty() && found.isNotEmpty() && found.none { it.equals(ctx.prefix, ignoreCase = true) }) {
+                        listOf(found.first(), ctx.prefix) + found.drop(1)
+                    } else {
+                        found
+                    }
                 } else {
                     // The middle one is what a space puts in; the left one is the letters as typed.
                     val main = fix?.let { suggester.soundFix(ctx.prefix, it) } ?: ctx.prefix

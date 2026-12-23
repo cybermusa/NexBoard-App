@@ -289,7 +289,11 @@ class KeyboardView(context: Context) : View(context) {
                 isFunction(key) -> theme.functionKey
                 else -> theme.key // a released key goes back at once, like AOSP LatinIME
             }
-            val radius = if (key.round) r.height() / 2f else corner
+            val radius = when {
+                key.round -> r.height() / 2f
+                theme.material && layout?.page == KeyboardPage.NUMPAD -> dp(8f)
+                else -> corner
+            }
             canvas.drawRoundRect(r, radius, radius, keyPaint)
             when {
                 key.code == KeyCode.SPACE && key.label.isEmpty() -> drawSpace(canvas, r)
@@ -336,10 +340,16 @@ class KeyboardView(context: Context) : View(context) {
                 val small = key.labelSize == LabelSize.SMALL
                 val fontScale = BanglaFont.apply(context, labelPaint, text, latinFont(small))
                 val letters = settings.letterSize / 100f
-                var size = fontScale * when (key.labelSize) {
-                    LabelSize.LARGE -> rowHeightPx * (if (!material) 0.40f else if (hintShown && BanglaFont.isBangla(text)) 0.42f else 0.456f) * letters
-                    LabelSize.MEDIUM -> min(rowHeightPx * 0.40f, r.height() * 0.80f) * letters
-                    LabelSize.SMALL -> rowHeightPx * (if (material) 0.317f else 0.28f)
+                val isNumpad = layout?.page == KeyboardPage.NUMPAD
+                val singleChar = text.singleOrNull()
+                val isNumpadDigit = isNumpad && singleChar != null && (singleChar in '0'..'9' || singleChar in '\u09E6'..'\u09EF')
+                val isNumpadOp = isNumpad && key.function && singleChar != null && singleChar in "+-*/%="
+                var size = fontScale * when {
+                    isNumpadDigit -> min(r.height() * (if (material) 0.66f else 0.58f) * letters, r.height() * 0.76f)
+                    isNumpadOp -> min(r.height() * 0.48f * letters, r.height() * 0.60f)
+                    key.labelSize == LabelSize.LARGE -> rowHeightPx * (if (!material) 0.40f else if (hintShown && BanglaFont.isBangla(text)) 0.42f else 0.456f) * letters
+                    key.labelSize == LabelSize.MEDIUM -> min(rowHeightPx * 0.40f, r.height() * 0.80f) * letters
+                    else -> rowHeightPx * (if (material) 0.317f else 0.28f)
                 }
                 labelPaint.textSize = size
                 val maxW = r.width() * 0.85f

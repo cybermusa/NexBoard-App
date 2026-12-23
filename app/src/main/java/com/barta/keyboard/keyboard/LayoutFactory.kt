@@ -29,7 +29,6 @@ object LayoutFactory {
         val rows = mutableListOf<KeyRow>()
         val numberFactor = if (settings.largeNumberRow) LARGE_NUMBER_ROW_FACTOR else NUMBER_ROW_FACTOR
         if (page == KeyboardPage.NUMPAD) {
-            if (settings.numberRow) rows += KeyRow(plainDigits(!numpadBangla), numberFactor)
             rows += numpadRows(language, numpadBangla, enterAsEmoji)
             return KeyboardLayout(page, rows)
         }

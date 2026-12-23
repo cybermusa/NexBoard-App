@@ -20,6 +20,7 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.content.ContextCompat
+import androidx.core.graphics.ColorUtils
 import com.barta.keyboard.R
 import com.barta.keyboard.keyboard.BanglaFont
 import com.barta.keyboard.keyboard.KeyFonts
@@ -127,28 +128,30 @@ class ToolbarView(
             visibility = GONE
         }
         // Slot order: second best | best | third best (the best one sits in the middle).
-        val divWidth = PanelUi.dp(context, if (material) 1.5f else 1f).coerceAtLeast(1)
+        val divWidth = PanelUi.dp(context, if (material) 1.25f else 1f).coerceAtLeast(1)
         val divHeight = dp(if (material) 22 else 20)
+        val divColor = if (material) ColorUtils.blendARGB(theme.background, theme.label, 0.28f) else theme.line
         for (i in 0 until 3) {
             if (i > 0) {
                 val divider = View(context).apply {
-                    background = PanelUi.rounded(theme.line, divWidth / 2f)
+                    background = PanelUi.rounded(divColor, divWidth / 2f)
                 }
                 strip.addView(divider, LinearLayout.LayoutParams(divWidth, divHeight))
             }
             val slot = TextView(context).apply {
                 gravity = Gravity.CENTER
-                textSize = if (material) 15.5f else 15f
+                textSize = if (material) 17f else 15f
                 includeFontPadding = false
                 if (material) {
                     typeface = KeyFonts.regular(context)
-                    letterSpacing = 0.01f
+                    letterSpacing = 0f
                 }
+                setAutoSizeTextTypeUniformWithConfiguration(13, if (material) 17 else 15, 1, TypedValue.COMPLEX_UNIT_SP)
                 maxLines = 1
                 ellipsize = android.text.TextUtils.TruncateAt.END
                 setTextColor(theme.label)
                 setBackgroundResource(ripple())
-                setPadding(dp(6), 0, dp(6), 0)
+                setPadding(dp(8), 0, dp(8), 0)
                 val index = i
                 setOnClickListener { v -> onSlotTap(index, v) }
                 setOnLongClickListener { v ->

@@ -83,7 +83,9 @@ internal object MaterialLayout {
                 rows += symbolsBottomRow(language, fn("<"), fn(">"), enter)
             }
             KeyboardPage.NUMPAD -> {
-                return KeyboardLayout(page, numpadRows(language, numpadBangla, enter))
+                val factor = if (extraRow) 1.1325f else 1.0f
+                val numpad = numpadRows(language, numpadBangla, enter).map { KeyRow(it.keys, factor) }
+                return KeyboardLayout(page, numpad, 6.5f)
             }
         }
         if (!extraRow) return KeyboardLayout(page, rows)
