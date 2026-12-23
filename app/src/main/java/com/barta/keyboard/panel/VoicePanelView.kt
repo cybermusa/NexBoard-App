@@ -251,19 +251,24 @@ class VoicePanelView(
     private fun showRecording() {
         val col = column()
         // On the phone path the words appear here live, in place of the hint (2 lines, newest
-        // words kept), so the panel keeps its height and Stop stays on screen.
-        val hint = ui.text(context.getString(if (listening) R.string.voice_hint_listen else R.string.voice_hint_speak), 14f, theme.hint).apply {
+        // words kept), so the panel keeps its height and Stop + Cancel stay comfortably visible.
+        val hint = ui.text(context.getString(if (listening) R.string.voice_hint_listen else R.string.voice_hint_speak), 13.5f, theme.hint).apply {
             gravity = Gravity.CENTER
             maxLines = 2
+            includeFontPadding = false
+            setLineSpacing(0f, 1.05f)
             ellipsize = android.text.TextUtils.TruncateAt.START
         }
         col.addView(hint, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
-        val timer = ui.text("0:00", 28f, theme.label, bold = true).apply { gravity = Gravity.CENTER }
-        col.addView(timer, wrap().apply { topMargin = ui.dp(6) })
+        val timer = ui.text("0:00", 24f, theme.label, bold = true).apply {
+            gravity = Gravity.CENTER
+            includeFontPadding = false
+        }
+        col.addView(timer, wrap().apply { topMargin = ui.dp(5) })
         val track = FrameLayout(context).apply { background = PanelUi.rounded(theme.key, ui.dp(3).toFloat()) }
         val bar = View(context).apply { background = PanelUi.rounded(theme.accent, ui.dp(3).toFloat()) }
         track.addView(bar, LayoutParams(0, LayoutParams.MATCH_PARENT))
-        col.addView(track, LinearLayout.LayoutParams(ui.dp(180), ui.dp(6)).apply { topMargin = ui.dp(8) })
+        col.addView(track, LinearLayout.LayoutParams(ui.dp(180), ui.dp(5)).apply { topMargin = ui.dp(6) })
 
         val stop = ImageView(context).apply {
             setImageDrawable(PanelUi.icon(context, R.drawable.ic_stop, theme.background))
@@ -278,9 +283,15 @@ class VoicePanelView(
                 finishRecording()
             }
         }
-        // With two lines of words above, Cancel must still fit under it.
-        col.addView(stop, LinearLayout.LayoutParams(ui.dp(56), ui.dp(56)).apply { topMargin = ui.dp(8) })
-        col.addView(ui.button(context.getString(R.string.ai_cancel)) { cancel() }, wrap().apply { topMargin = ui.dp(6) })
+        col.addView(stop, LinearLayout.LayoutParams(ui.dp(52), ui.dp(52)).apply { topMargin = ui.dp(8) })
+        val cancelBtn = ui.button(context.getString(R.string.ai_cancel)) { cancel() }.apply {
+            includeFontPadding = false
+            setPadding(ui.dp(18), ui.dp(7), ui.dp(18), ui.dp(7))
+        }
+        col.addView(cancelBtn, wrap().apply {
+            topMargin = ui.dp(8)
+            bottomMargin = ui.dp(4)
+        })
         setBody(col)
         timerText = timer
         levelTrack = track

@@ -5,9 +5,14 @@ import android.content.Context
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.LayerDrawable
+import android.os.Handler
+import android.os.Looper
 import android.util.TypedValue
 import android.view.Gravity
+import android.view.HapticFeedbackConstants
+import android.view.MotionEvent
 import android.view.View
+import android.view.ViewConfiguration
 import android.view.animation.DecelerateInterpolator
 import android.widget.FrameLayout
 import android.widget.ImageButton
@@ -20,6 +25,7 @@ import com.barta.keyboard.keyboard.BanglaFont
 import com.barta.keyboard.keyboard.KeyFonts
 import com.barta.keyboard.keyboard.KeyboardTheme
 import com.barta.keyboard.panel.PanelUi
+import kotlin.math.abs
 
 /** The toolbar buttons, left to right. */
 enum class ToolbarButton { TOGGLE, EMOJI, CLIPBOARD, TEXT_EDIT, NUMPAD, AI, SETTINGS, MIC }
@@ -34,6 +40,8 @@ enum class ToolbarButton { TOGGLE, EMOJI, CLIPBOARD, TEXT_EDIT, NUMPAD, AI, SETT
  * Material theme: menu | emoji | clipboard | text-edit | 123 | AI ✨ | settings | mic in a circle,
  * with icons sized like Google's keyboard. The first button opens the menu with all the tools (see
  * `panel.MenuPanelView`), or brings the buttons back while the suggestions show.
+ *
+ * Long-press any middle button and drag left or right to reorder the toolbar buttons in place.
  */
 @SuppressLint("ViewConstructor")
 class ToolbarView(
@@ -46,6 +54,10 @@ class ToolbarView(
     private val onMoreSuggestions: (View) -> Unit,
     /** "Remove" was tapped after a long-press on a suggestion (spec D9). */
     private val onRemoveSuggestion: (String) -> Unit,
+    /** Initial order of the movable middle buttons. */
+    initialOrder: List<ToolbarButton> = DEFAULT_ORDER,
+    /** Called when the user finishes dragging a toolbar button to a new slot. */
+    private val onOrderChanged: (List<ToolbarButton>) -> Unit = {},
 ) : FrameLayout(context) {
 
     /** The middle buttons; hidden by the toggle, and where phase 5 shows suggestions. */
@@ -53,6 +65,9 @@ class ToolbarView(
     private val buttons = mutableMapOf<ToolbarButton, View>()
     private val numpadLabel: TextView
     private var collapsed = false
+    private val middleOrder = normalizeOrder(initialOrder).toMutableList()
+    private val dragHandler = Handler(Looper.getMainLooper())
+    private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop
 
     /** The 3-slot suggestion strip, shown in place of [buttonArea] while typing. */
     private val strip: LinearLayout
@@ -71,13 +86,19 @@ class ToolbarView(
         val row = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
+            clipChildren = false
+            clipToPadding = false
         }
+        clipChildren = false
+        clipToPadding = false
         addView(row, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
         if (material) row.setPadding(0, 0, 0, dp(3)) // the icons a little up, away from the keys
 
         buttonArea = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
+            clipChildren = false
+            clipToPadding = false
         }
 
         toggleRing = ImageView(context).apply {
@@ -95,7 +116,10 @@ class ToolbarView(
             }, if (material) LayoutParams(dp(24), dp(24), Gravity.CENTER) else LayoutParams(dp(26), dp(26), Gravity.CENTER))
         }
         row.addView(toggle, end())
-        val middle = FrameLayout(context)
+        val middle = FrameLayout(context).apply {
+            clipChildren = false
+            clipToPadding = false
+        }
         middle.addView(buttonArea, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
         strip = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -118,7 +142,7 @@ class ToolbarView(
                 setOnLongClickListener { v ->
                     val word = v.tag as? String
                     if (removing == null && word != null) {
-                        v.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
+                        v.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
                         askRemove(word)
                         true
                     } else {
@@ -166,41 +190,157 @@ class ToolbarView(
     private fun end() = if (material) LinearLayout.LayoutParams(dp(46), LayoutParams.MATCH_PARENT) else LinearLayout.LayoutParams(0, LayoutParams.MATCH_PARENT, 1f)
 
     private fun addButtons() {
-        addTool(ToolbarButton.EMOJI, R.drawable.ic_tb_emoji, R.drawable.ic_m_emoji, 20, R.string.toolbar_emoji)
-        addTool(ToolbarButton.CLIPBOARD, R.drawable.ic_tb_clipboard, R.drawable.ic_m_clipboard, 20, R.string.toolbar_clipboard)
-        addTool(ToolbarButton.TEXT_EDIT, R.drawable.ic_tb_text_edit, R.drawable.ic_tb_text_edit, 23, R.string.toolbar_text_edit)
+        middleOrder.forEach { button ->
+            val v = createMiddleButton(button)
+            enableDragReorder(button, v)
+            addToArea(v)
+        }
+    }
 
-        numpadLabel.apply {
-            text = "123"
-            textSize = 8.5f
-            typeface = Typeface.DEFAULT_BOLD
-            gravity = Gravity.CENTER
-            includeFontPadding = false
-            setPadding(0, 0, 0, 0)
-            contentDescription = context.getString(R.string.toolbar_numpad)
+    private fun createMiddleButton(button: ToolbarButton): View = when (button) {
+        ToolbarButton.EMOJI -> makeTool(ToolbarButton.EMOJI, R.drawable.ic_tb_emoji, R.drawable.ic_m_emoji, 20, R.string.toolbar_emoji)
+        ToolbarButton.CLIPBOARD -> makeTool(ToolbarButton.CLIPBOARD, R.drawable.ic_tb_clipboard, R.drawable.ic_m_clipboard, 20, R.string.toolbar_clipboard)
+        ToolbarButton.TEXT_EDIT -> makeTool(ToolbarButton.TEXT_EDIT, R.drawable.ic_tb_text_edit, R.drawable.ic_tb_text_edit, 23, R.string.toolbar_text_edit)
+        ToolbarButton.NUMPAD -> {
+            numpadLabel.apply {
+                text = "123"
+                textSize = 8.5f
+                typeface = Typeface.DEFAULT_BOLD
+                gravity = Gravity.CENTER
+                includeFontPadding = false
+                setPadding(0, 0, 0, 0)
+                contentDescription = context.getString(R.string.toolbar_numpad)
+            }
+            FrameLayout(context).apply {
+                setBackgroundResource(ripple())
+                isClickable = true
+                setOnClickListener { onButton(ToolbarButton.NUMPAD, it) }
+                val side = dp(if (material) 19 else 17)
+                addView(numpadLabel, LayoutParams(side, side, Gravity.CENTER))
+            }.also { buttons[ToolbarButton.NUMPAD] = it }
         }
-        val numpad = FrameLayout(context).apply {
-            setBackgroundResource(ripple())
-            isClickable = true
-            setOnClickListener { onButton(ToolbarButton.NUMPAD, it) }
-            val side = dp(if (material) 19 else 17)
-            addView(numpadLabel, LayoutParams(side, side, Gravity.CENTER))
-        }
-        buttons[ToolbarButton.NUMPAD] = numpad
-        addToArea(numpad)
-        addTool(ToolbarButton.AI, R.drawable.ic_tb_ai, R.drawable.ic_m_ai, 22, R.string.toolbar_ai)
-        addTool(ToolbarButton.SETTINGS, R.drawable.ic_tb_more, R.drawable.ic_m_settings, 21, R.string.toolbar_settings)
+        ToolbarButton.AI -> makeTool(ToolbarButton.AI, R.drawable.ic_tb_ai, R.drawable.ic_m_ai, 22, R.string.toolbar_ai)
+        ToolbarButton.SETTINGS -> makeTool(ToolbarButton.SETTINGS, R.drawable.ic_tb_more, R.drawable.ic_m_settings, 21, R.string.toolbar_settings)
+        else -> View(context)
     }
 
     /** A middle button: the Default theme's icon, or in Material the other one, [size] dp large. */
-    private fun addTool(button: ToolbarButton, plain: Int, google: Int, size: Int, description: Int) {
+    private fun makeTool(button: ToolbarButton, plain: Int, google: Int, size: Int, description: Int): View {
         val view = icon(button, if (material) google else plain, description)
         if (material) {
             val pad = (dp(theme.shape.toolbarHeight - 3) - dp(size)) / 2
             view.setPadding(0, pad, 0, pad)
             view.scaleType = ImageView.ScaleType.FIT_CENTER
         }
-        addToArea(view)
+        return view
+    }
+
+    /**
+     * Long-press and slide left/right on any middle toolbar button to move it to another slot.
+     * Short taps continue to fire the button's normal click action.
+     */
+    @SuppressLint("ClickableViewAccessibility")
+    private fun enableDragReorder(button: ToolbarButton, view: View) {
+        var downRawX = 0f
+        var lastRawX = 0f
+        var dragging = false
+        var moved = false
+        var startIndex = -1
+
+        val startDrag = Runnable {
+            dragging = true
+            moved = false
+            startIndex = middleOrder.indexOf(button)
+            view.parent?.requestDisallowInterceptTouchEvent(true)
+            view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+            view.elevation = dp(6).toFloat()
+            view.background = PanelUi.rounded(theme.popup, dp(12).toFloat())
+            view.animate().scaleX(1.16f).scaleY(1.16f).setDuration(110L).start()
+        }
+
+        view.setOnTouchListener { v, ev ->
+            when (ev.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    downRawX = ev.rawX
+                    lastRawX = ev.rawX
+                    dragging = false
+                    moved = false
+                    dragHandler.removeCallbacks(startDrag)
+                    dragHandler.postDelayed(startDrag, DRAG_HOLD_MS)
+                    false
+                }
+                MotionEvent.ACTION_MOVE -> {
+                    if (!dragging) {
+                        if (abs(ev.rawX - downRawX) > touchSlop) {
+                            dragHandler.removeCallbacks(startDrag)
+                        }
+                        return@setOnTouchListener false
+                    }
+                    val dx = ev.rawX - lastRawX
+                    lastRawX = ev.rawX
+                    val currentIndex = middleOrder.indexOf(button)
+                    if (currentIndex < 0) return@setOnTouchListener true
+                    val slotWidth = v.width.coerceAtLeast(1)
+                    val maxLeft = -(currentIndex * slotWidth).toFloat()
+                    val maxRight = ((middleOrder.lastIndex - currentIndex) * slotWidth).toFloat()
+                    v.translationX = (v.translationX + dx).coerceIn(maxLeft, maxRight)
+
+                    // Swap with neighbor once dragged past half a slot width.
+                    val half = slotWidth * 0.52f
+                    if (v.translationX > half && currentIndex < middleOrder.lastIndex) {
+                        swapMiddle(currentIndex, currentIndex + 1, v, -slotWidth.toFloat())
+                        moved = true
+                    } else if (v.translationX < -half && currentIndex > 0) {
+                        swapMiddle(currentIndex, currentIndex - 1, v, slotWidth.toFloat())
+                        moved = true
+                    }
+                    true
+                }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    dragHandler.removeCallbacks(startDrag)
+                    if (!dragging) return@setOnTouchListener false
+                    dragging = false
+                    v.isPressed = false
+                    v.animate()
+                        .translationX(0f)
+                        .scaleX(1f)
+                        .scaleY(1f)
+                        .setDuration(130L)
+                        .setInterpolator(DecelerateInterpolator())
+                        .withEndAction {
+                            v.elevation = 0f
+                            v.setBackgroundResource(ripple())
+                        }
+                        .start()
+                    if (moved && middleOrder.indexOf(button) != startIndex) {
+                        onOrderChanged(middleOrder.toList())
+                    }
+                    true
+                }
+                else -> dragging
+            }
+        }
+    }
+
+    /** Swaps two adjacent middle buttons and animates the displaced neighbor smoothly. */
+    private fun swapMiddle(from: Int, to: Int, draggedView: View, offsetX: Float) {
+        val movedButton = middleOrder.removeAt(from)
+        middleOrder.add(to, movedButton)
+
+        val neighbor = buttonArea.getChildAt(to)
+        buttonArea.removeViewAt(from)
+        buttonArea.addView(draggedView, to)
+
+        // Keep the dragged view visually under the finger after its layout slot shifts.
+        draggedView.translationX += offsetX
+        draggedView.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+
+        // Slide the displaced neighbor into its new slot.
+        if (neighbor != null && neighbor !== draggedView) {
+            neighbor.animate().cancel()
+            neighbor.translationX = -offsetX
+            neighbor.animate().translationX(0f).setDuration(140L).setInterpolator(DecelerateInterpolator()).start()
+        }
     }
 
     /**
@@ -278,7 +418,7 @@ class ToolbarView(
             return
         }
         // While asking: slot 1 is Remove, slot 2 Cancel.
-        v.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP)
+        v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
         if (index == 1) {
             removing = null
             removeCallbacks(endRemoveRunnable)
@@ -368,7 +508,33 @@ class ToolbarView(
 
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
 
-    private companion object {
-        const val REMOVE_ASK_MS = 4_000L
+    companion object {
+        private const val REMOVE_ASK_MS = 4_000L
+        private const val DRAG_HOLD_MS = 280L
+
+        val DEFAULT_ORDER = listOf(
+            ToolbarButton.EMOJI,
+            ToolbarButton.CLIPBOARD,
+            ToolbarButton.TEXT_EDIT,
+            ToolbarButton.NUMPAD,
+            ToolbarButton.AI,
+            ToolbarButton.SETTINGS,
+        )
+
+        fun parseOrder(saved: String?): List<ToolbarButton> {
+            val parsed = saved.orEmpty()
+                .split(',')
+                .mapNotNull { name -> DEFAULT_ORDER.firstOrNull { it.name == name.trim() } }
+            return normalizeOrder(parsed)
+        }
+
+        fun serializeOrder(order: List<ToolbarButton>): String =
+            normalizeOrder(order).joinToString(",") { it.name }
+
+        private fun normalizeOrder(order: List<ToolbarButton>): List<ToolbarButton> {
+            val clean = order.filter { it in DEFAULT_ORDER }.distinct().toMutableList()
+            DEFAULT_ORDER.forEach { if (it !in clean) clean += it }
+            return clean
+        }
     }
 }

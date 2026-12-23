@@ -81,6 +81,7 @@
     <string name="clip_delete">Remove</string>
 
     <string name="emoji_tab_search">Search emoji</string>
+    <string name="emoji_search_short">Search</string>
     <string name="emoji_tab_recent">Recent emoji</string>
     <string name="emoji_abc">ABC</string>
     <string name="emoji_gif">GIF</string>

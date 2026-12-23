@@ -88,6 +88,7 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
 
     private var keyboardView: KeyboardView? = null
     private var keyArea: KeyAreaLayout? = null
+    private var topBar: FrameLayout? = null
     private var toolbar: ToolbarView? = null
     private var searchBar: EmojiSearchBar? = null
     private var editPad: EditPadView? = null
@@ -190,7 +191,20 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
         val column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
 
         val top = FrameLayout(this)
-        val bar = ToolbarView(this, theme, ::onToolbarButton, ::onSuggestionTap, ::onMoreSuggestions, ::removeSuggestion)
+        val bar = ToolbarView(
+            this,
+            theme,
+            ::onToolbarButton,
+            ::onSuggestionTap,
+            ::onMoreSuggestions,
+            ::removeSuggestion,
+            initialOrder = ToolbarView.parseOrder(settings.toolbarOrder),
+            onOrderChanged = { order ->
+                val serialized = ToolbarView.serializeOrder(order)
+                settings = settings.copy(toolbarOrder = serialized)
+                KeyboardSettings.prefs(this).edit().putString(KeyboardSettings.TOOLBAR_ORDER, serialized).apply()
+            },
+        )
         top.addView(bar, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         val search = EmojiSearchBar(this, theme, onBack = ::endEmojiSearch, onPick = ::pickSearchedEmoji, feedback = ::keyFeedback)
         search.visibility = View.GONE
@@ -225,6 +239,7 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
 
         keyboardView = kv
         keyArea = area
+        topBar = top
         toolbar = bar
         searchBar = search
         editPad = null
@@ -321,7 +336,7 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
         language = next
         if (next.phonetic) suggestThread.execute { suggester.prepareSounds() }
         // A language change from our own space-bar swipe has already rebuilt the keys.
-        if (old.copy(languageId = settings.languageId) == settings) return
+        if (old.copy(languageId = settings.languageId, toolbarOrder = settings.toolbarOrder) == settings) return
         if (keyboardView != null) {
             if (updateTheme()) colourNavigationBar()
             applySettingsToView()
@@ -468,6 +483,7 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
             numpadBangla = bangla
             if (page == KeyboardPage.NUMPAD) rebuildLayout() else setPage(KeyboardPage.NUMPAD)
         }
+        topBar?.visibility = if (p == Panel.EMOJI && emojiSearch == null) View.GONE else View.VISIBLE
         updateToolbarActive()
     }
 
@@ -1176,6 +1192,7 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
 
     private fun showSearchBar() {
         val q = emojiSearch
+        topBar?.visibility = if (panel == Panel.EMOJI && q == null) View.GONE else View.VISIBLE
         searchBar?.visibility = if (q == null) View.GONE else View.VISIBLE
         toolbar?.visibility = if (q == null) View.VISIBLE else View.INVISIBLE
         if (q != null) searchBar?.show(q, EmojiData.search(this, q))
@@ -1198,8 +1215,8 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
         /** Letter-row height at 100 %; the default 80 % matches Ridmik's default size. */
         private const val PORTRAIT_ROW_DP = 68f
         /** What the voice and AI panels need to show their last button. */
-        private const val AI_PANEL_MIN_DP = 250
-        private const val EMOJI_PANEL_MIN_DP = 370
+        private const val AI_PANEL_MIN_DP = 268
+        private const val EMOJI_PANEL_MIN_DP = 360
         private const val LANDSCAPE_ROW_DP = 46f
         private const val DOUBLE_TAP_MS = 350L
         private val PANEL_KEY = Key(KeyCode.CHAR, "")

@@ -59,6 +59,8 @@ data class KeyboardSettings(
     val pauseLearning: Boolean = false,
     /** Debug aid: each key tap goes to logcat (tag BartaTaps). Never in password fields. */
     val logTaps: Boolean = false,
+    /** Comma-separated order of the movable middle toolbar buttons. */
+    val toolbarOrder: String = DEFAULT_TOOLBAR_ORDER,
 ) {
     val material: Boolean get() = style == KeyboardStyle.MATERIAL
     val showNumberRow: Boolean get() = if (material) materialNumberRow else numberRow
@@ -94,6 +96,8 @@ data class KeyboardSettings(
         const val NEXT_WORD_SUGGESTIONS = "next_word_suggestions"
         const val PAUSE_LEARNING = "pause_learning"
         const val LOG_TAPS = "log_taps"
+        const val TOOLBAR_ORDER = "toolbar_order"
+        const val DEFAULT_TOOLBAR_ORDER = "EMOJI,CLIPBOARD,TEXT_EDIT,NUMPAD,AI,SETTINGS"
 
         val DEFAULT = KeyboardSettings()
 
@@ -133,6 +137,7 @@ data class KeyboardSettings(
                 nextWordSuggestions = p.getBoolean(NEXT_WORD_SUGGESTIONS, d.nextWordSuggestions),
                 pauseLearning = p.getBoolean(PAUSE_LEARNING, d.pauseLearning),
                 logTaps = p.getBoolean(LOG_TAPS, d.logTaps),
+                toolbarOrder = p.getString(TOOLBAR_ORDER, d.toolbarOrder) ?: d.toolbarOrder,
             )
         }
 
