@@ -73,11 +73,12 @@ data class EditorState(
                 isChatField = cls == InputType.TYPE_CLASS_TEXT && variation == InputType.TYPE_TEXT_VARIATION_SHORT_MESSAGE,
                 enterAction = enterAction,
                 enterIcon = enterIcon,
+                // Match Gboard: keep suggestion strip active even when apps set NO_SUGGESTIONS
+                // (e.g. Notes apps, WebViews, chat boxes), disabling only for passwords/emails/URLs.
                 suggestionsAllowed = cls == InputType.TYPE_CLASS_TEXT && !isPassword &&
                     variation != InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS &&
                     variation != InputType.TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS &&
-                    variation != InputType.TYPE_TEXT_VARIATION_URI &&
-                    type and InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS == 0,
+                    variation != InputType.TYPE_TEXT_VARIATION_URI,
                 phoneticAllowed = cls == InputType.TYPE_CLASS_TEXT && !isPassword &&
                     variation != InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS &&
                     variation != InputType.TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS &&
