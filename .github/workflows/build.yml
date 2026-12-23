@@ -17,36 +17,55 @@ jobs:
       - name: Apply latest changes
         run: |
           base64 -d <<'B64' | gunzip > /tmp/fix.patch
-          H4sIALjrK2sC/7VX626jRhT+n6c4sVQJZAy+x7tqonW83s1qncRynPZHVVVjGJzZjBkEgxM3zTv0
-          HfpmfZKeAYLB4KRptpYCBzj3y3cmDnNdaDSWTAKxiO9bYWBbK8I86xtZE8sWK2tBAkmsW7pZCBI4
-          W+KcSBowwidkIyJp3kpYvFXDAfMceg/NTqvTchamOVjYnXa3A61ms9/tHjQajbd7eVCv17+Dpx8+
-          QGPQMQZQx+sR4CPzkMcjHMTiG7UlFGXg4QB2f4G4C6F+DOFmtRA8PBVSitVM3GmceMuILKkBrqfV
-          fqzpCXGiCKrM6EVlj8XHr6nbU1RhXlyfT4cfoXGCHjR2PWAuaPReBgSt6pk/KK+8cBi2RagdetHK
-          J84p+sSJbq6IDw/KZY1JHR71stInNYkcagpzAeWVZcHUSyqojAIvCyRJoebnNPwLtfuTlCNVBg5z
-          KXjGsIpLjwvf6r7Dmtdb3cFrS79WTHceHEOa3UWS1h0OeUODLc9hJdMdcyjyHLlgQcfdlsGNvERQ
-          Y+/hi4dFiiuq4d9IONQcnQ1nBnCyoBy/oDO/sF8N8IUf+fjMWSgvXS32AD9gw6EdeYNflL1cqf5P
-          M6ncFftdRTh5os3JcPZ5nEtDWq1UWWkI4lFKvqnxqdcMqB3XtqZaZs9Fy0kUzYxqZVQ7HbwfdoV0
-          3XjJWkNZ09RF32eyk1HdjOohlU/j1XQ4Gm/zWPv7z7921O1L1vn445frc0MVypZMqJ6TQURj351X
-          w74UguMra57cf2L07hWQXy2dwn2n2bNbThvhvtMbvLMH/wHu9+h/BdTv0RBPe/vIaPVx3PHeHqh5
-          tzkJQ8ix7vTemoVswTiTG0z658uLcSX0WBZccSFBBA4N3kNIbeE5sKChhD+ebvKGBek7DWcloYRH
-          IURgQNwB9XLFHIdT3dwOp8IHh61/TttkSjzKr5np+BrakAh3Rgx8qxSn9LiRgPKQQsvVTVvQwKZD
-          OaEkVPNQUnxG2fJGKoTytaKidjtR027m5tQVAWhMuduEyJOMQ0ffXUdKDYMTaOoQyoD5JnGcOLXx
-          JXVbN7GYfKMWEJWnxL5dBiLynJHgIlD5WVGTM4/iXjJgggQJ0o2d3KYkIKtQQ6fjGS/53s1813eW
-          Us67h/K6SrOCyKVQu9LhspD6LbIQclWKn6mTi8fYFtOCtluxMB/Lr4pZTN17Ni2pDWNb4d007Bw0
-          VNyhauFjmGOw1YGXgl4GZJ2ORkKZo/HFfDwrnySUohTXdtr16Klb+2458v1ivW2b9yoEmWfzyKGf
-          MIQpJo55S1ThEuSv4C1o3lNfufGpS2ya7EalNzQDuow4CbJEVUtyKlH3lU/sxIum2Wy5VXUvSa7I
-          vapxqNZD+SvlnPlhkhziOYFgjqncMFUBr3E0Q3Me4MbAyIbSHF98LKvA0VPMhaFTW0evZN1O6YyG
-          IkJc0bAvfU41veLsiAJp5tWUqrXYjAc1pipSVeTvZ/z9hB+qJjXZOtgblf5eeiPO7NsJbnLq4Tw/
-          wFodnoWnsHpOEDOUuAFrvSr5sYKJ8JZVSpJt0uvGZ8d+Pzk7vrRLEuQ5xmLqVcOkArKxqBjPJ5xi
-          mp5Ys+YqCSjmDBXU8CIk5FEg/2CeD+ejs9+mwxkOaJGv8KmykgX4UVafw57mM9oN3E4IevpLEPdG
-          G27pH4YEKSqSXrSbJvH72T34B/D79KKWDwAA
+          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
           B64
           if ! git apply --reverse --check /tmp/fix.patch 2>/dev/null; then
             git apply /tmp/fix.patch
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git add app
-            git commit -m "Match Gboard suggestion strip and tall 4-row numpad layout"
+            git commit -m "Fix Gboard-sized numpad digits, tall 4-row pad, and crisp suggestion strip"
             git push
           fi
       - name: Signing key and version
