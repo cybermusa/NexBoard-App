@@ -569,6 +569,7 @@ class EmojiSearchBar(
 ) : LinearLayout(context) {
 
     private val query: TextView
+    private val hintView: TextView
     private val cursor: View
     private val clearBtn: TextView
     private val results: LinearLayout
@@ -613,14 +614,23 @@ class EmojiSearchBar(
             includeFontPadding = false
             typeface = KeyFonts.regular(context)
             setTextColor(theme.label)
-            setHintTextColor(theme.hint)
-            hint = context.getString(R.string.emoji_search_hint)
             maxLines = 1
+            maxWidth = dp(92)
             ellipsize = TextUtils.TruncateAt.START
             gravity = Gravity.CENTER_VERTICAL
+            visibility = GONE
         }
         cursor = View(context).apply {
             setBackgroundColor(theme.accent)
+        }
+        hintView = TextView(context).apply {
+            textSize = 15f
+            includeFontPadding = false
+            typeface = KeyFonts.regular(context)
+            setTextColor(theme.hint)
+            setText(R.string.emoji_search_hint)
+            maxLines = 1
+            gravity = Gravity.CENTER_VERTICAL
         }
         clearBtn = TextView(context).apply {
             text = "✕"
@@ -636,6 +646,7 @@ class EmojiSearchBar(
         }
         pill.addView(query, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT))
         pill.addView(cursor, LayoutParams(dp(2), dp(18)).apply { marginStart = dp(1) })
+        pill.addView(hintView, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply { marginStart = dp(2) })
         pill.addView(View(context), LayoutParams(0, 1, 1f))
         pill.addView(clearBtn, LayoutParams(dp(24), dp(24)))
         addView(pill, LayoutParams(dp(136), dp(34)))
@@ -652,8 +663,11 @@ class EmojiSearchBar(
     }
 
     fun show(text: String, found: List<Emoji>) {
+        val hasText = text.isNotEmpty()
         query.text = text
-        clearBtn.visibility = if (text.isNotEmpty()) VISIBLE else GONE
+        query.visibility = if (hasText) VISIBLE else GONE
+        hintView.visibility = if (hasText) GONE else VISIBLE
+        clearBtn.visibility = if (hasText) VISIBLE else GONE
         removeCallbacks(blink)
         cursorOn = true
         cursor.visibility = VISIBLE

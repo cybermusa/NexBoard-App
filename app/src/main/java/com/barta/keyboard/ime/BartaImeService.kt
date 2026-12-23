@@ -308,6 +308,13 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
         WindowCompat.getInsetsController(w, w.decorView).isAppearanceLightNavigationBars = theme.light
     }
 
+    override fun onShowInputRequested(flags: Int, configChange: Boolean): Boolean {
+        if (emojiSearch != null && !configChange) {
+            exitEmojiSearchToKeyboard()
+        }
+        return super.onShowInputRequested(flags, configChange)
+    }
+
     override fun onFinishInputView(finishingInput: Boolean) {
         keyboardView?.cancelAllPointers()
         endCursorMode()
