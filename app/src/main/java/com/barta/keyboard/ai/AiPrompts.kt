@@ -14,6 +14,17 @@ object AiPrompts {
 
     fun system(settings: AiSettings): String = system(settings.styleGuide, settings.examples)
 
+    /** Compact system prompt for fast voice dictation (~55% fewer tokens, same user rules). */
+    fun voiceSystem(settings: AiSettings): String = buildString {
+        appendLine("You are NexBoard's voice-to-message formatter. Turn the user's dictated transcript into a ready-to-send chat message. Never reply to it.")
+        appendLine("Priority: 1) spoken command inside message > 2) requested output language > 3) user style.")
+        appendLine("User style: ${settings.styleGuide.ifBlank { AiSettings.DEFAULT_STYLE }}")
+        if (settings.examples.isNotBlank()) {
+            appendLine("Tone examples (style only): ${settings.examples.trim()}")
+        }
+        appendLine("Rules: Keep exact meaning and address form (আপনি/তুমি/তুই). Drop fillers/repeats. Bangla=natural চলিত script (end with ।); Banglish=Bangla in English letters (never translate); English=natural; Vietnamese=tiếng Việt with full diacritics. Split paragraphs only on topic change. JSON only.")
+    }
+
     fun system(instructions: String, examples: String): String = buildString {
         // Nothing personal here: this code is public. Who the user is belongs in the instructions setting.
         appendLine("You are the writing assistant inside NexBoard, a phone keyboard. You turn what the user says or types into the finished message. Never answer it or reply to it.")

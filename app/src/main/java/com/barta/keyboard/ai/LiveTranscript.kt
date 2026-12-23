@@ -268,21 +268,21 @@ class LiveTranscript(private val key: String) {
         private var workingModel: String? = null
 
         /** No new words for this long after the last message: the text is settled. */
-        private const val QUIET_MS = 250L
+        private const val QUIET_MS = 120L
         /** Wait at least this long after Stop for words still on their way... */
-        private const val MIN_WAIT_MS = 700L
+        private const val MIN_WAIT_MS = 200L
         /** ...unless the last message is older than this (the user was quiet before Stop). */
-        private const val SETTLED_MS = 1_500L
+        private const val SETTLED_MS = 900L
         /** Never wait longer than this after Stop; then the current guess is used. */
-        private const val MAX_WAIT_MS = 3_500L
+        private const val MAX_WAIT_MS = 1_100L
         /** Still no session this long after Stop: use the recording instead. */
-        private const val NOT_READY_MS = 2_500L
+        private const val NOT_READY_MS = 1_200L
         /** About 10 minutes of 100 ms frames. */
         private const val MAX_QUEUE = 6_000
 
         private val HTTP: OkHttpClient by lazy {
             OkHttpClient.Builder()
-                .connectTimeout(10, TimeUnit.SECONDS)
+                .connectTimeout(6, TimeUnit.SECONDS)
                 .readTimeout(0, TimeUnit.MILLISECONDS)
                 .pingInterval(15, TimeUnit.SECONDS)
                 .build()

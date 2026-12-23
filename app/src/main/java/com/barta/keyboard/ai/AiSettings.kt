@@ -60,6 +60,11 @@ class AiSettings private constructor(context: Context) {
         get() = VoiceEngine.entries.firstOrNull { it.name == sp.getString(K_VOICE_ENGINE, null) } ?: VoiceEngine.PHONE
         set(v) = sp.edit().putString(K_VOICE_ENGINE, v.name).apply()
 
+    /** When true, Bangla/English voice inserts the live transcript immediately without a second AI rewrite pass. */
+    var instantVoice: Boolean
+        get() = sp.getBoolean(K_INSTANT_VOICE, false)
+        set(v) = sp.edit().putBoolean(K_INSTANT_VOICE, v).apply()
+
     companion object {
         const val K_VOICE_ENGINE = "voice_engine"
         private const val FILE = "barta_ai"
@@ -69,6 +74,7 @@ class AiSettings private constructor(context: Context) {
         const val K_STYLE = "style_guide"
         const val K_EXAMPLES = "examples"
         private const val K_VOICE_MODE = "voice_mode"
+        private const val K_INSTANT_VOICE = "instant_voice"
 
         /**
          * Gemini 3.5 Flash-Lite (changed 2026-12-19). With it set on the S25, voice and AI

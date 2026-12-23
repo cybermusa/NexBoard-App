@@ -79,6 +79,7 @@ class VoicePanelView(
     private val pendingText: java.io.File get() = java.io.File(context.cacheDir, "barta_pending.txt")
 
     private val modeChips = mutableMapOf<VoiceMode, android.widget.TextView>()
+    private val instantChip: android.widget.TextView
     private val listenChip: android.widget.TextView
     private val body = FrameLayout(context)
 
@@ -110,6 +111,11 @@ class VoicePanelView(
             top.addView(ui.gapH(6))
         }
         top.addView(View(context), LinearLayout.LayoutParams(0, 1, 1f))
+        instantChip = ui.chip("⚡") { toggleInstant() }.apply {
+            contentDescription = "Instant voice insert"
+        }
+        top.addView(instantChip)
+        top.addView(ui.gapH(6))
         listenChip = ui.chip(context.getString(R.string.voice_listen)) { toggleListen() }
         top.addView(listenChip)
         column.addView(top)
@@ -157,6 +163,11 @@ class VoicePanelView(
         }
     }
 
+    private fun toggleInstant() {
+        settings.instantVoice = !settings.instantVoice
+        styleChips()
+    }
+
     private fun toggleListen() {
         listening = !listening
         stopAll()
@@ -167,6 +178,7 @@ class VoicePanelView(
     private fun styleChips() {
         val mode = settings.voiceMode
         modeChips.forEach { (m, chip) -> ui.styleChip(chip, !listening && m == mode) }
+        ui.styleChip(instantChip, !listening && settings.instantVoice)
         ui.styleChip(listenChip, listening)
     }
 
@@ -221,6 +233,8 @@ class VoicePanelView(
             phoneDone("", SpeechRecognizer.ERROR_CLIENT)
             return
         }
+        val appContext = context.applicationContext
+        Thread({ runCatching { AiProvider.create(appContext).warmUp() } }, "barta-warmup").start()
         showRecording()
         handler.post(ticker)
     }
@@ -357,8 +371,11 @@ class VoicePanelView(
                 stream.close()
             }
             val streamMs = SystemClock.uptimeMillis() - stoppedAt
+            if (!transcript.isNullOrBlank() && settings.instantVoice && (mode == VoiceMode.BN || mode == VoiceMode.EN)) {
+                return@run Finished(AiResult(message = transcript.trim(), language = mode.language), null, false)
+            }
             val provider = AiProvider.create(appContext)
-            val system = AiPrompts.system(settings)
+            val system = AiPrompts.voiceSystem(settings)
             if (!transcript.isNullOrBlank()) {
                 heard = keepText(transcript)
                 val what = "live path ${mode.name}: ${(stoppedAt - startedAt) / 1000} s spoken, ${transcript.length} chars, stream $streamMs ms (${stream.trace})"
@@ -393,7 +410,22 @@ class VoicePanelView(
 
     private fun phoneDone(text: String, error: Int?) {
         if (text.isNotBlank()) {
+            val mode = settings.voiceMode
+            if (settings.instantVoice && (mode == VoiceMode.BN || mode == VoiceMode.EN)) {
+                pendingText.delete()
+                actions.insertDictation(text.trim())
+                actions.closePanel()
+                return
+            }
             sendText(keepText(text))
+            return
+        }
+        val canFallbackToAi = SecureStore.get(context.applicationContext).get(SecureStore.Secret.GEMINI_KEY).isNotBlank()
+        val shouldFallback = error == SpeechRecognizer.ERROR_CLIENT ||
+            error == SpeechRecognizer.ERROR_RECOGNIZER_BUSY ||
+            error == 12 || error == 13
+        if (shouldFallback && canFallbackToAi) {
+            startAudio()
             return
         }
         when (error) {
@@ -428,7 +460,7 @@ class VoicePanelView(
         val sentAt = SystemClock.uptimeMillis()
         job = AiRunner.run({
             val provider = AiProvider.create(appContext)
-            val system = AiPrompts.system(settings)
+            val system = AiPrompts.voiceSystem(settings)
             val what = "${by.name.lowercase()} text ${mode.name}: ${transcript.length} chars"
             val result = noted(what) { provider.fromText(system, AiPrompts.composeFromText(transcript, mode, by), Reply.PARAGRAPHS) }
             finish(provider, system, mode, false, result, transcript, by).also {

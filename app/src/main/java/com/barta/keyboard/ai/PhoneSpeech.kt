@@ -2,8 +2,9 @@ package com.barta.keyboard.ai
 
 import android.content.Context
 import android.content.Intent
-import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
@@ -15,9 +16,10 @@ import android.util.Log
  * fast voice path: speech → raw text here, then the AI only fixes the text.
  *
  * The recognizer stops by itself after a pause, so while the user has not tapped Stop it is
- * started again and the pieces are joined. Main thread only.
+ * started again and the pieces are joined. Uses [Context.getApplicationContext], defers restarts
+ * via main [Handler], and retries once on ERROR_CLIENT (5) to avoid Android 13-15 IME binding races.
  */
-class PhoneSpeech(private val context: Context, private val listener: Listener) {
+class PhoneSpeech(context: Context, private val listener: Listener) {
 
     interface Listener {
         /** Text so far: finished pieces plus the live guess for the current one. */
@@ -30,12 +32,16 @@ class PhoneSpeech(private val context: Context, private val listener: Listener) 
         fun onDone(text: String, error: Int?)
     }
 
+    private val appContext = context.applicationContext
+    private val handler = Handler(Looper.getMainLooper())
     private var recognizer: SpeechRecognizer? = null
     private val pieces = mutableListOf<String>()
     private var live = ""
     private var stopping = false
     private var finished = false
     private var languageTag = "bn-BD"
+    private var clientRetries = 0
+    private val restartRunnable = Runnable { if (!finished && !stopping) listen() }
 
     /** When Stop was tapped, to log how long the last piece took to arrive. */
     var stopTappedAt = 0L
@@ -59,7 +65,9 @@ class PhoneSpeech(private val context: Context, private val listener: Listener) 
         live = ""
         stopping = false
         finished = false
+        clientRetries = 0
         trace.clear()
+        handler.removeCallbacks(restartRunnable)
         listen()
     }
 
@@ -67,6 +75,7 @@ class PhoneSpeech(private val context: Context, private val listener: Listener) 
     fun stop() {
         if (finished) return
         stopping = true
+        handler.removeCallbacks(restartRunnable)
         stopTappedAt = SystemClock.uptimeMillis()
         val r = recognizer
         if (r == null) finish(null) else r.stopListening()
@@ -75,17 +84,38 @@ class PhoneSpeech(private val context: Context, private val listener: Listener) 
     /** Drops everything with no callback. */
     fun cancel() {
         finished = true
+        handler.removeCallbacks(restartRunnable)
         release()
     }
 
-    /** One recognizer for the whole message: re-creating it after each piece loses the connection. */
     private fun listen() {
-        val r = recognizer ?: SpeechRecognizer.createSpeechRecognizer(context).also {
+        if (finished) return
+        val r = recognizer ?: SpeechRecognizer.createSpeechRecognizer(appContext).also {
             it.setRecognitionListener(callbacks)
             recognizer = it
         }
         sessionStart = pieces.size
-        r.startListening(intent())
+        try {
+            r.startListening(intent())
+        } catch (e: Exception) {
+            Log.w(TAG, "startListening failed", e)
+            handleClientRetry(SpeechRecognizer.ERROR_CLIENT)
+        }
+    }
+
+    private fun scheduleRestart(delayMs: Long) {
+        handler.removeCallbacks(restartRunnable)
+        handler.postDelayed(restartRunnable, delayMs)
+    }
+
+    /** Recreates the recognizer once on ERROR_CLIENT (5) or ERROR_RECOGNIZER_BUSY (8). */
+    private fun handleClientRetry(error: Int): Boolean {
+        if (stopping || clientRetries >= MAX_CLIENT_RETRIES) return false
+        clientRetries++
+        trace += "retry$error"
+        release()
+        scheduleRestart(CLIENT_RETRY_DELAY_MS)
+        return true
     }
 
     private fun intent() = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
@@ -94,12 +124,11 @@ class PhoneSpeech(private val context: Context, private val listener: Listener) 
         putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, languageTag)
         putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
         putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
-        putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, context.packageName)
+        putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, appContext.packageName)
         // Let the user pause to think before the recognizer closes a piece. Google's service
         // reads these as Int (a Long is ignored), whatever the docs say.
         putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 1_000)
         putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 1_000)
-        if (Build.VERSION.SDK_INT >= 33) putExtra(RecognizerIntent.EXTRA_ENABLE_FORMATTING, RecognizerIntent.FORMATTING_OPTIMIZE_LATENCY)
     }
 
     private val callbacks = object : RecognitionListener {
@@ -117,13 +146,8 @@ class PhoneSpeech(private val context: Context, private val listener: Listener) 
         override fun onPartialResults(partialResults: Bundle?) {
             if (finished) return
             val next = best(partialResults) ?: return
-            // Lengths only, never the words: to see how this phone's recognizer behaves.
             Log.i(TAG, "partial ${next.length} (was ${live.length}, same start ${live.commonPrefixWith(next).length}) " +
                 "unstable ${partialResults?.getString(UNSTABLE_TEXT)?.length ?: -1} keys ${partialResults?.keySet()}")
-            // Some recognizers (Google's on the S25 and the TECNO) close a part of the speech
-            // on their own while the user keeps talking: the live guess then starts again (often
-            // from empty) with the new words, and the earlier words never come as a result.
-            // Keep them as a finished piece; the AI joins and fixes the pieces anyway.
             if (live.isNotBlank() && (next.isBlank() || restarted(live, next))) {
                 pieces += live
                 trace += "s${live.length}"
@@ -134,13 +158,9 @@ class PhoneSpeech(private val context: Context, private val listener: Listener) 
 
         override fun onResults(results: Bundle?) {
             if (finished) return
-            // The final result is sometimes empty although partial results were shown (seen on
-            // the TECNO right after Stop): then keep the last partial instead of losing it.
             val result = best(results).orEmpty()
             val piece = result.ifBlank { live }
             trace += if (result.isBlank() && live.isNotBlank()) "p${live.length}" else "r${result.length}"
-            // If pieces were kept from restarted live guesses and the result is the whole
-            // session's text, not only the last words, it replaces them (no repeated words).
             val kept = pieces.subList(sessionStart.coerceAtMost(pieces.size), pieces.size)
             if (result.isNotBlank() && kept.isNotEmpty() && result.length >= (kept + live).joinToString(" ").length * 7 / 10) {
                 kept.clear()
@@ -150,19 +170,24 @@ class PhoneSpeech(private val context: Context, private val listener: Listener) 
             if (piece.isNotBlank()) pieces += piece
             Log.i(TAG, "phone speech piece ${pieces.size}: ${trace.last()} (stopping=$stopping)")
             listener.onText(text)
-            if (stopping) finish(null) else listen()
+            if (stopping) finish(null) else scheduleRestart(RESTART_DELAY_MS)
         }
 
         override fun onError(error: Int) {
             if (finished) return
             Log.i(TAG, "phone speech error $error (stopping=$stopping)")
             trace += "e$error"
-            // A pause with nothing heard ends a piece: just keep listening.
             val pause = error == SpeechRecognizer.ERROR_NO_MATCH || error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT
             if (pause && !stopping) {
                 if (live.isNotBlank()) pieces += live
                 live = ""
-                listen()
+                scheduleRestart(RESTART_DELAY_MS)
+                return
+            }
+            val transient = error == SpeechRecognizer.ERROR_CLIENT || error == SpeechRecognizer.ERROR_RECOGNIZER_BUSY
+            if (transient && handleClientRetry(error)) {
+                if (live.isNotBlank()) pieces += live
+                live = ""
                 return
             }
             if (live.isNotBlank()) pieces += live
@@ -174,6 +199,7 @@ class PhoneSpeech(private val context: Context, private val listener: Listener) 
     private fun finish(error: Int?) {
         if (finished) return
         finished = true
+        handler.removeCallbacks(restartRunnable)
         release()
         listener.onDone(text, error)
     }
@@ -186,11 +212,6 @@ class PhoneSpeech(private val context: Context, private val listener: Listener) 
         recognizer = null
     }
 
-    /**
-     * True when [next] is a new utterance rather than a revised guess of [old]: shorter, and
-     * either sharing less than half of its start, or under half as long (a new utterance that
-     * begins with the same word, like "আমি"). A revised guess keeps its beginning and length.
-     */
     private fun restarted(old: String, next: String): Boolean {
         if (old.isBlank() || next.isBlank() || next.length >= old.length) return false
         val common = old.commonPrefixWith(next).length
@@ -202,18 +223,15 @@ class PhoneSpeech(private val context: Context, private val listener: Listener) 
 
     companion object {
         private const val TAG = "BartaAi"
+        private const val RESTART_DELAY_MS = 60L
+        private const val CLIENT_RETRY_DELAY_MS = 150L
+        private const val MAX_CLIENT_RETRIES = 1
 
         /** Google's recognizer puts the not-yet-stable end of a partial guess here. */
         private const val UNSTABLE_TEXT = "android.speech.extra.UNSTABLE_TEXT"
 
-        fun available(context: Context) = SpeechRecognizer.isRecognitionAvailable(context)
+        fun available(context: Context) = SpeechRecognizer.isRecognitionAvailable(context.applicationContext)
 
-        /**
-         * The language the recognizer listens for. The user mostly speaks Bangla, also for EN
-         * and VI output, and Bangla recognition still writes English words it hears (in Bangla
-         * or English letters), which the AI can read. English recognition turns Bangla into
-         * nonsense, so Bangla is the safer choice for every mode.
-         */
         @Suppress("UNUSED_PARAMETER")
         fun languageFor(mode: VoiceMode) = "bn-BD"
     }

@@ -164,7 +164,7 @@ class GeminiProvider(
         http: OkHttpClient, model: String, key: String, payload: ByteArray, timeoutMs: Long, onStop: (() -> Unit) -> Unit,
     ): String {
         val request = Request.Builder()
-            .url("$BASE/models/$model:generateContent")
+            .url("$BASE/models/$model:streamGenerateContent?alt=sse")
             .header("x-goog-api-key", key)
             .post(payload.toRequestBody(JSON))
             .build()
@@ -176,9 +176,46 @@ class GeminiProvider(
         onStop { call.cancel() }
         try {
             call.execute().use { response ->
-                val text = response.body?.string().orEmpty()
-                if (!response.isSuccessful) throw HttpError(response.code, text)
-                return text
+                if (!response.isSuccessful) {
+                    throw HttpError(response.code, response.body?.string().orEmpty())
+                }
+                val reader = response.body?.charStream()?.buffered() ?: return ""
+                val textOut = StringBuilder()
+                var finishReason = "?"
+                var blockReason = ""
+                reader.use { r ->
+                    while (true) {
+                        val line = r.readLine() ?: break
+                        if (!line.startsWith("data:")) continue
+                        val data = line.removePrefix("data:").trim()
+                        if (data.isEmpty() || data == "[DONE]") continue
+                        val chunk = try { JSONObject(data) } catch (_: JSONException) { continue }
+                        val reason = chunk.optJSONObject("promptFeedback")?.optString("blockReason").orEmpty()
+                        if (reason.isNotEmpty()) blockReason = reason
+                        val cands = chunk.optJSONArray("candidates") ?: continue
+                        if (cands.length() == 0) continue
+                        val cand = cands.getJSONObject(0)
+                        cand.optString("finishReason").takeIf { it.isNotEmpty() }?.let { finishReason = it }
+                        val parts = cand.optJSONObject("content")?.optJSONArray("parts") ?: continue
+                        for (i in 0 until parts.length()) {
+                            val part = parts.getJSONObject(i)
+                            if (part.optBoolean("thought")) continue
+                            textOut.append(part.optString("text"))
+                        }
+                    }
+                }
+                val combined = textOut.toString().trim()
+                if (combined.isEmpty()) {
+                    if (blockReason.isNotEmpty()) throw AiException("Gemini gave no reply ($blockReason)")
+                    throw AiException("Empty reply ($finishReason)")
+                }
+                return JSONObject()
+                    .put("candidates", JSONArray().put(
+                        JSONObject()
+                            .put("finishReason", finishReason)
+                            .put("content", JSONObject().put("parts", JSONArray().put(JSONObject().put("text", combined))))
+                    ))
+                    .toString()
             }
         } catch (e: java.net.SocketTimeoutException) {
             throw HttpError(504, "")
@@ -262,8 +299,8 @@ class GeminiProvider(
          * When each try starts beside the ones still running: main model, then the backups in turn. Flash-Lite usually answers text
          * in 1.4 s; on the S25 (17–22 December) one call in ten was stuck for more than 5 s.
          */
-        private val TEXT_STARTS_MS = listOf(0L, 2_500L, 6_000L, 9_000L)
-        private val AUDIO_STARTS_MS = listOf(0L, 8_000L, 18_000L)
+        private val TEXT_STARTS_MS = listOf(0L, 1_100L, 3_000L, 5_500L)
+        private val AUDIO_STARTS_MS = listOf(0L, 4_000L, 9_000L)
         /** Hard limits for one whole call, all tries included. */
         private const val AUDIO_TOTAL_MS = 40_000L
 
