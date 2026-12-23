@@ -1,7 +1,9 @@
 package com.barta.keyboard.ai
 
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.speech.RecognitionService
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -90,7 +92,7 @@ class PhoneSpeech(context: Context, private val listener: Listener) {
 
     private fun listen() {
         if (finished) return
-        val r = recognizer ?: SpeechRecognizer.createSpeechRecognizer(appContext).also {
+        val r = recognizer ?: createBestRecognizer(appContext).also {
             it.setRecognitionListener(callbacks)
             recognizer = it
         }
@@ -230,7 +232,40 @@ class PhoneSpeech(context: Context, private val listener: Listener) {
         /** Google's recognizer puts the not-yet-stable end of a partial guess here. */
         private const val UNSTABLE_TEXT = "android.speech.extra.UNSTABLE_TEXT"
 
-        fun available(context: Context) = SpeechRecognizer.isRecognitionAvailable(context.applicationContext)
+        fun available(context: Context) =
+            findGoogleService(context.applicationContext) != null ||
+                SpeechRecognizer.isRecognitionAvailable(context.applicationContext)
+
+        /**
+         * On Chinese ROMs (Vivo OriginOS, ColorOS CN, HyperOS CN), the system default recognizer
+         * is a Chinese voice engine (e.g. Jovi) that rejects Bangla with ERROR_CLIENT (5).
+         * Binding directly to Google's RecognitionService bypasses the broken Chinese default.
+         */
+        private fun createBestRecognizer(context: Context): SpeechRecognizer {
+            val google = findGoogleService(context)
+            if (google != null) {
+                Log.i(TAG, "binding speech recognizer directly to ${google.flattenToShortString()}")
+                return SpeechRecognizer.createSpeechRecognizer(context, google)
+            }
+            return SpeechRecognizer.createSpeechRecognizer(context)
+        }
+
+        private fun findGoogleService(context: Context): ComponentName? {
+            val services = runCatching {
+                context.packageManager.queryIntentServices(Intent(RecognitionService.SERVICE_INTERFACE), 0)
+            }.getOrNull().orEmpty()
+            for (pkg in GOOGLE_SPEECH_PACKAGES) {
+                val match = services.firstOrNull { it.serviceInfo?.packageName == pkg }?.serviceInfo
+                if (match != null) return ComponentName(match.packageName, match.name)
+            }
+            return null
+        }
+
+        private val GOOGLE_SPEECH_PACKAGES = listOf(
+            "com.google.android.tts",
+            "com.google.android.as",
+            "com.google.android.googlequicksearchbox",
+        )
 
         @Suppress("UNUSED_PARAMETER")
         fun languageFor(mode: VoiceMode) = "bn-BD"
