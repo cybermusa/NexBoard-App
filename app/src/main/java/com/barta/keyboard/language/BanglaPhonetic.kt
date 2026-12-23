@@ -46,12 +46,62 @@ object BanglaPhonetic {
         "amra" to "আমরা", "tomra" to "তোমরা", "apni" to "আপনি", "apnar" to "আপনার", "apnake" to "আপনাকে",
         "apnara" to "আপনারা", "jonno" to "জন্য", "jodi" to "যদি", "dukkho" to "দুঃখ", "dhaka" to "ঢাকা",
         "hridoy" to "হৃদয়", "bidyut" to "বিদ্যুৎ", "ujjol" to "উজ্জ্বল", "chittagong" to "চট্টগ্রাম",
-        "eid" to "ঈদ", "school" to "স্কুল", "college" to "কলেজ", "phone" to "ফোন", "mobile" to "মোবাইল",
-        "facebook" to "ফেসবুক", "messenger" to "মেসেঞ্জার", "whatsapp" to "হোয়াটসঅ্যাপ", "youtube" to "ইউটিউব",
-        "google" to "গুগল", "internet" to "ইন্টারনেট", "computer" to "কম্পিউটার", "office" to "অফিস",
-        "doctor" to "ডাক্তার", "hospital" to "হাসপাতাল", "bus" to "বাস", "train" to "ট্রেন", "bike" to "বাইক",
-        "ticket" to "টিকেট", "bank" to "ব্যাংক", "video" to "ভিডিও", "photo" to "ফটো", "camera" to "ক্যামেরা",
-        "class" to "ক্লাস", "sir" to "স্যার", "madam" to "ম্যাডাম", "ok" to "ওকে", "sorry" to "সরি", "please" to "প্লিজ",
+        "eid" to "ঈদ", "school" to "স্কুল", "college" to "কলেজ", "university" to "ইউনিভার্সিটি",
+        "phone" to "ফোন", "mobile" to "মোবাইল", "facebook" to "ফেসবুক", "messenger" to "মেসেঞ্জার",
+        "whatsapp" to "হোয়াটসঅ্যাপ", "youtube" to "ইউটিউব", "google" to "গুগল", "internet" to "ইন্টারনেট",
+        "computer" to "কম্পিউটার", "laptop" to "ল্যাপটপ", "office" to "অফিস", "doctor" to "ডাক্তার",
+        "hospital" to "হাসপাতাল", "bus" to "বাস", "train" to "ট্রেন", "bike" to "বাইক", "ticket" to "টিকেট",
+        "bank" to "ব্যাংক", "video" to "ভিডিও", "photo" to "ফটো", "picture" to "পিকচার", "camera" to "ক্যামেরা",
+        "gallery" to "গ্যালারি", "class" to "ক্লাস", "sir" to "স্যার", "madam" to "ম্যাডাম", "ok" to "ওকে",
+        "okay" to "ওকে", "sorry" to "সরি", "please" to "প্লিজ", "thanks" to "থ্যাংকস", "welcome" to "ওয়েলকাম",
+        "hello" to "হ্যালো", "good" to "গুড", "nice" to "নাইস", "best" to "বেস্ট", "cool" to "কুল",
+        "super" to "সুপার", "great" to "গ্রেট", "fine" to "ফাইন", "busy" to "বিজি", "free" to "ফ্রি",
+        "ready" to "রেডি", "wait" to "ওয়েট", "perfect" to "পারফেক্ট", "code" to "কোড", "coding" to "কোডিং",
+        "font" to "ফন্ট", "update" to "আপডেট", "message" to "মেসেজ", "copy" to "কপি", "paste" to "পেস্ট",
+        "file" to "ফাইল", "link" to "লিঙ্ক", "app" to "অ্যাপ", "apps" to "অ্যাপস", "system" to "সিস্টেম",
+        "page" to "পেজ", "group" to "গ্রুপ", "post" to "পোস্ট", "comment" to "কমেন্ট", "share" to "শেয়ার",
+        "like" to "লাইক", "fix" to "ফিক্স", "setting" to "সেটিং", "settings" to "সেটিংস",
+        "keyboard" to "কিবোর্ড", "gboard" to "জিবোর্ড", "nexboard" to "নেক্সবোর্ড", "gemini" to "জেমিনি",
+        "screen" to "স্ক্রিন", "screenshot" to "স্ক্রিনশট", "voice" to "ভয়েস", "call" to "কল",
+        "chat" to "চ্যাট", "number" to "নাম্বার", "time" to "টাইম", "date" to "ডেট", "online" to "অনলাইন",
+        "offline" to "অফলাইন", "account" to "অ্যাকাউন্ট", "profile" to "প্রোফাইল", "password" to "পাসওয়ার্ড",
+        "email" to "ইমেইল", "browser" to "ব্রাউজার", "chrome" to "ক্রোম", "android" to "অ্যান্ড্রয়েড",
+        "iphone" to "আইফোন", "samsung" to "স্যামসাং", "vivo" to "ভিভো", "download" to "ডাউনলোড",
+        "upload" to "আপলোড", "install" to "ইনস্টল", "uninstall" to "আনইনস্টল", "login" to "লগইন",
+        "logout" to "লগআউট", "cancel" to "ক্যান্সেল", "delete" to "ডিলিট", "save" to "সেভ", "send" to "সেন্ড",
+        "open" to "ওপেন", "close" to "ক্লোজ", "start" to "স্টার্ট", "stop" to "স্টপ", "check" to "চেক",
+        "click" to "ক্লিক", "button" to "বাটন", "theme" to "থিম", "style" to "স্টাইল", "size" to "সাইজ",
+        "type" to "টাইপ", "line" to "লাইন", "site" to "সাইট", "note" to "নোট", "home" to "হোম",
+        "game" to "গেম", "live" to "লাইভ", "price" to "প্রাইস", "order" to "অর্ডার", "payment" to "পেমেন্ট",
+        "client" to "ক্লায়েন্ট", "business" to "বিজনেস", "company" to "কোম্পানি", "service" to "সার্ভিস",
+        "support" to "সাপোর্ট", "problem" to "প্রবলেম", "solution" to "সলিউশন", "option" to "অপশন",
+        "version" to "ভার্সন", "server" to "সার্ভার", "network" to "নেটওয়ার্ক", "wifi" to "ওয়াইফাই",
+        "data" to "ডাটা", "battery" to "ব্যাটারি", "charger" to "চার্জার", "music" to "মিউজিক",
+        "movie" to "মুভি", "status" to "স্ট্যাটাস", "story" to "স্টোরি", "channel" to "চ্যানেল",
+        "contact" to "কন্টাক্ট", "custom" to "কাস্টম", "design" to "ডিজাইন", "error" to "এরর",
+        "result" to "রেজাল্ট", "friend" to "ফ্রেন্ড", "family" to "ফ্যামিলি", "location" to "লোকেশন",
+        "address" to "অ্যাড্রেস", "delivery" to "ডেলিভারি", "bkash" to "বিকাশ", "rocket" to "রকেট",
+        "icon" to "আইকন", "color" to "কালার", "list" to "লিস্ট", "menu" to "মেনু", "search" to "সার্চ",
+        "backup" to "ব্যাকআপ", "restore" to "রিস্টোর", "sync" to "সিঙ্ক", "reset" to "রিসেট",
+        "restart" to "রিস্টার্ট", "power" to "পাওয়ার", "volume" to "ভলিউম", "sound" to "সাউন্ড",
+        "audio" to "অডিও", "record" to "রেকর্ড", "text" to "টেক্সট", "word" to "ওয়ার্ড", "emoji" to "ইমোজি",
+        "sticker" to "স্টিকার", "pdf" to "পিডিএফ", "apk" to "এপিকে", "build" to "বিল্ড",
+        "release" to "রিলিজ", "github" to "গিটহাব", "commit" to "কমিট", "push" to "পুশ",
+        "script" to "স্ক্রিপ্ট", "prompt" to "প্রম্পট", "model" to "মডেল", "token" to "টোকেন",
+        "admin" to "অ্যাডমিন", "user" to "ইউজার", "member" to "মেম্বার", "owner" to "ওনার",
+        "review" to "রিভিউ", "report" to "রিপোর্ট", "block" to "ব্লক", "verify" to "ভেরিফাই",
+        "recover" to "রিকভার", "recovery" to "রিকভারি", "suspend" to "সাসপেন্ড", "disable" to "ডিসেবল",
+        "active" to "অ্যাক্টিভ", "boost" to "বুস্ট", "follow" to "ফলো", "follower" to "ফলোয়ার",
+        "subscribe" to "সাবস্ক্রাইব", "watch" to "ওয়াচ", "play" to "প্লে", "pause" to "পজ",
+        "next" to "নেক্সট", "back" to "ব্যাক", "skip" to "স্কিপ", "confirm" to "কনফার্ম",
+        "connect" to "কানেক্ট", "control" to "কন্ট্রোল", "complete" to "কমপ্লিট", "create" to "ক্রিয়েট",
+        "edit" to "এডিট", "remove" to "রিমুভ", "clear" to "ক্লিয়ার", "select" to "সিলেক্ট",
+        "direct" to "ডাইরেক্ট", "local" to "লোকাল", "public" to "পাবলিক", "private" to "প্রাইভেট",
+        "special" to "স্পেশাল", "original" to "অরিজিনাল", "default" to "ডিফল্ট", "normal" to "নরমাল",
+        "simple" to "সিম্পল", "basic" to "বেসিক", "premium" to "প্রিমিয়াম", "total" to "টোটাল",
+        "final" to "ফাইনাল", "extra" to "এক্সট্রা", "double" to "ডাবল", "single" to "সিঙ্গেল",
+        "center" to "সেন্টার", "middle" to "মিডল", "full" to "ফুল", "short" to "শর্ট",
+        "smart" to "স্মার্ট", "auto" to "অটো", "manual" to "ম্যানুয়াল",
     )
 
     private val SUFFIXES = setOf("r", "e", "er", "te", "ta", "ti", "ke", "o", "i", "der", "gulo", "guli")
@@ -67,20 +117,83 @@ object BanglaPhonetic {
     }
 
     private fun word(typed: String): String? {
-        WORDS[typed]?.let { return it }
-        for (n in typed.length - 1 downTo maxOf(4, typed.length - 4)) {
-            val stem = WORDS[typed.substring(0, n)] ?: continue
-            var suffix = typed.substring(n)
+        val lookup = if (typed.length >= 2 && typed[0].isUpperCase() && typed.drop(1).all { it.isLowerCase() }) {
+            typed.lowercase()
+        } else {
+            typed
+        }
+        WORDS[lookup]?.let { return it }
+        for (n in lookup.length - 1 downTo maxOf(3, lookup.length - 4)) {
+            val stem = WORDS[lookup.substring(0, n)] ?: continue
+            var suffix = lookup.substring(n)
             if (suffix !in SUFFIXES) continue
-            // The e of "phone" is not heard: ফোন + ের.
-            val silent = typed[n - 1] == 'e' && endOf(stem.last()) == End.CONSONANT
+            // The e of "phone" / "code" is not heard: ফোন + ের, কোড + ে.
+            val silent = lookup[n - 1] == 'e' && endOf(stem.last()) == End.CONSONANT
             if (silent && suffix == "r") suffix = "er"
             // "phonei", "jodio": ই and ও stand on their own there.
             if (suffix == "i") return stem + "ই"
             if (suffix == "o") return stem + "ও"
-            return stem + spell(suffix, if (typed[n - 1] in "aiou") End.VOWEL else endOf(stem.last()))
+            return stem + spell(suffix, if (lookup[n - 1] in "aiou") End.VOWEL else endOf(stem.last()))
         }
         return null
+    }
+
+    /**
+     * Alternate phonetic Bangla spellings for English loanwords typed in Avro (e.g. "c" -> ক/স,
+     * silent trailing "e", trailing "y" -> ই, "tion" -> শন, "ge" -> জ), used by [SoundFix] and
+     * [Suggester] to match dictionary words just like Gboard.
+     */
+    fun altBangla(letters: String): List<String> {
+        val low = letters.lowercase()
+        if (low.length < 2 || low.any { !isLetter(it) }) return emptyList()
+        val forms = LinkedHashSet<String>()
+        var f = low
+            .replace("tion", "shon")
+            .replace("sion", "shon")
+            .replace("ck", "k")
+        if (f.endsWith("ge") && f.length > 3) f = f.dropLast(2) + "j"
+        if (f.endsWith("y") && f.length > 2) f = f.dropLast(1) + "i"
+        // Replace 'c' (not 'ch') with 's' before e/i/y and 'k' elsewhere.
+        val cFixed = buildString(f.length) {
+            for (idx in f.indices) {
+                val ch = f[idx]
+                if (ch == 'c' && f.getOrNull(idx + 1) != 'h') {
+                    val next = f.getOrNull(idx + 1)
+                    append(if (next == 'e' || next == 'i' || next == 'y') 's' else 'k')
+                } else {
+                    append(ch)
+                }
+            }
+        }
+        if (cFixed != low) forms += cFixed
+        // Silent trailing 'e' after a consonant (e.g. code -> kod, save -> sav, online -> onlin).
+        if (cFixed.length >= 4 && cFixed.endsWith("e") && cFixed[cFixed.length - 2] !in "aeiou") {
+            val noE = cFixed.dropLast(1)
+            forms += noE
+            // English magic-e vowel shifts: aCe -> eC (save -> sev), iCe -> aiC (file -> fail).
+            if (noE.length >= 3) {
+                val vIdx = noE.length - 2
+                when (noE[vIdx]) {
+                    'a' -> forms += noE.substring(0, vIdx) + "e" + noE.last()
+                    'i' -> forms += noE.substring(0, vIdx) + "ai" + noE.last()
+                }
+            }
+        }
+        // 'y' between consonants sounds like 'i' (system -> sistem).
+        val yFixed = cFixed.replace(Regex("(?<=[^aeiou])y(?=[^aeiou])"), "i")
+        if (yFixed != cFixed && yFixed != low) forms += yFixed
+        // Leading 'u' before consonant often sounds like 'a' in loanwords (update -> apdet).
+        if (cFixed.startsWith("u") && cFixed.length >= 3 && cFixed[1] !in "aeiou") {
+            forms += "a" + cFixed.substring(1)
+            if (cFixed.length >= 4 && cFixed.endsWith("e") && cFixed[cFixed.length - 2] !in "aeiou") {
+                val noE = "a" + cFixed.substring(1, cFixed.length - 1)
+                forms += noE
+                if (noE.length >= 3 && noE[noE.length - 2] == 'a') {
+                    forms += noE.substring(0, noE.length - 2) + "e" + noE.last()
+                }
+            }
+        }
+        return forms.map { spell(it, End.START) }.distinct()
     }
 
     private fun spell(typed: String, start: End): String {

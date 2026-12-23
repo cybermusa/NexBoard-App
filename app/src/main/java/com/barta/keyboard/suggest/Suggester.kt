@@ -3,6 +3,7 @@ package com.barta.keyboard.suggest
 import android.content.Context
 import android.os.SystemClock
 import android.util.Log
+import com.barta.keyboard.language.BanglaPhonetic
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.min
 import kotlin.math.pow
@@ -67,7 +68,7 @@ class Suggester(context: Context) {
         } else {
             if (phonetic) prepareSounds()
             val fixed = fix?.let { soundFix(ctx.prefix, it) }
-            val found = completions(ctx.prefix, prev, personalized, phonetic)
+            val found = completions(ctx.prefix, prev, personalized, phonetic, fix)
             if (fixed == null) found else (listOf(fixed, ctx.prefix) + (found - fixed)).take(MAX)
         }
         if (Log.isLoggable(TAG, Log.DEBUG)) {
@@ -106,7 +107,7 @@ class Suggester(context: Context) {
     }
 
     /** Words starting with the typed [prefix], plus words one letter off (score ÷ 4, or ÷ 1.5 for the closest). */
-    private fun completions(prefix: String, prev: String?, personalized: Boolean, phonetic: Boolean): List<String> {
+    private fun completions(prefix: String, prev: String?, personalized: Boolean, phonetic: Boolean, letters: String? = null): List<String> {
         val lang = WordText.lang(prefix)
         val prefixKey = BanglaText.key(prefix)
         val list = lists[lang]
@@ -172,6 +173,16 @@ class Suggester(context: Context) {
             val sound = BanglaSound.of(prefixKey)
             sounds.same(sound).forEach { consider(it.key, it.word, it.rank, SAME_SOUND_DIVIDE) }
             sounds.starting(sound, 30).forEach { consider(it.key, it.word, it.rank, SOUND_DIVIDE) }
+            if (!letters.isNullOrEmpty()) {
+                val altDivide = if ((list?.rank(prefixKey) ?: -1) < 0) SAME_SOUND_DIVIDE * 1.5 else SOUND_DIVIDE
+                for (alt in BanglaPhonetic.altBangla(letters)) {
+                    val altSound = BanglaSound.of(BanglaText.key(alt))
+                    if (altSound != sound) {
+                        sounds.same(altSound).forEach { consider(it.key, it.word, it.rank, altDivide) }
+                        sounds.starting(altSound, 15).forEach { consider(it.key, it.word, it.rank, SOUND_DIVIDE * 1.2) }
+                    }
+                }
+            }
         }
 
         // Help for a mistyped letter: only words not already found by the exact prefix.

@@ -1,5 +1,7 @@
 package com.barta.keyboard.suggest
 
+import com.barta.keyboard.language.BanglaPhonetic
+
 /** Which word a phonetic spelling most likely means, see [Suggester.soundFix]. */
 object SoundFix {
 
@@ -13,13 +15,19 @@ object SoundFix {
      * that is most likely the word meant.
      */
     fun find(letters: String, key: String, list: WordList, sounds: SoundIndex, blocked: (String) -> Boolean): String? {
+        val own = list.rank(key)
         val same = sounds.same(BanglaSound.of(key)).filter { it.key != key && it.rank <= MAX_RANK && !blocked(it.key) }
-        if (same.isEmpty()) return null
+        if (same.isEmpty()) {
+            if (own in 0..RARE_RANK) return null
+            val altMatches = BanglaPhonetic.altBangla(letters)
+                .flatMap { sounds.same(BanglaSound.of(BanglaText.key(it))) }
+                .filter { it.key != key && it.rank <= MAX_RANK && !blocked(it.key) }
+            return altMatches.minByOrNull { it.rank }?.word
+        }
         // A double letter typed, or not, counts: "chotto" is ছোট্ট, not ছোট.
         val strict = BanglaSound.of(key, strict = true)
         fun cost(w: WordList.Found) = (w.rank + 10) * if (BanglaSound.of(w.key, strict = true) == strict) 1 else 6
         val best = same.minBy(::cost)
-        val own = list.rank(key)
 
         // "valo", "kono": an o typed at the end is ো where that is as usual a word.
         if (letters.endsWith("o") && key.last() in 'ক'..'হ') {
