@@ -324,7 +324,7 @@ class PopupOverlayView(context: Context) : View(context) {
 
     private fun drawSlideName(canvas: Canvas, text: String, cx: Float, r: RectF, size: Float) {
         slidePaint.color = theme.label
-        slidePaint.textSize = size * BanglaFont.apply(context, slidePaint, text, Typeface.DEFAULT_BOLD)
+        slidePaint.textSize = size * BanglaFont.apply(context, slidePaint, text, if (theme.material) KeyFonts.medium(context) else Typeface.DEFAULT_BOLD)
         val fm = slidePaint.fontMetrics
         BanglaFont.drawText(canvas, text, cx, r.centerY() - (fm.ascent + fm.descent) / 2f, slidePaint)
     }
@@ -418,7 +418,7 @@ class PopupOverlayView(context: Context) : View(context) {
     private fun drawCentered(canvas: Canvas, text: String, r: RectF, size: Float, fraction: Float, squeeze: Boolean = false, color: Int = theme.label) {
         setColor(textPaint, color, fraction)
         textPaint.textScaleX = 1f
-        textPaint.textSize = size * BanglaFont.apply(context, textPaint, text)
+        textPaint.textSize = size * BanglaFont.apply(context, textPaint, text, if (theme.material) KeyFonts.regular(context) else Typeface.DEFAULT)
         val maxW = if (squeeze) r.width() - 8f * density else r.width() * 0.85f
         val w = textPaint.measureText(text)
         if (w > maxW && w > 0f) {

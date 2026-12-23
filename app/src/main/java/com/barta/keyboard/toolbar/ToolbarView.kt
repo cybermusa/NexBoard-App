@@ -17,6 +17,7 @@ import android.widget.TextView
 import androidx.core.content.ContextCompat
 import com.barta.keyboard.R
 import com.barta.keyboard.keyboard.BanglaFont
+import com.barta.keyboard.keyboard.KeyFonts
 import com.barta.keyboard.keyboard.KeyboardTheme
 import com.barta.keyboard.panel.PanelUi
 
@@ -30,9 +31,9 @@ enum class ToolbarButton { TOGGLE, EMOJI, CLIPBOARD, TEXT_EDIT, NUMPAD, AI, SETT
  * suggestion strip in [buttonArea] while typing, with the toggle and mic still visible. The strip
  * also gives the key preview and the long-press popup room above the number row.
  *
- * Material theme: menu | settings | AI ✨ | clipboard | mic in a circle. The first button opens the
- * menu with the other tools (see `panel.MenuPanelView`), or brings the buttons back while the
- * suggestions show.
+ * Material theme: menu | emoji | clipboard | text-edit | 123 | AI ✨ | settings | mic in a circle,
+ * with icons sized like Google's keyboard. The first button opens the menu with all the tools (see
+ * `panel.MenuPanelView`), or brings the buttons back while the suggestions show.
  */
 @SuppressLint("ViewConstructor")
 class ToolbarView(
@@ -145,7 +146,7 @@ class ToolbarView(
         ((slots[1].parent) as FrameLayout).addView(more, LayoutParams(dp(36), dp(14), Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL))
         middle.addView(strip, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
         row.addView(middle, LinearLayout.LayoutParams(0, LayoutParams.MATCH_PARENT, 6f))
-        val mic = icon(ToolbarButton.MIC, R.drawable.ic_tb_mic, R.string.toolbar_mic)
+        val mic = icon(ToolbarButton.MIC, if (material) R.drawable.ic_m_mic else R.drawable.ic_tb_mic, R.string.toolbar_mic)
         if (material) {
             val circle = FrameLayout(context)
             mic.background = PanelUi.pressable(PanelUi.rounded(theme.key, dp(17).toFloat()), theme)
@@ -157,24 +158,17 @@ class ToolbarView(
         }
 
         numpadLabel = TextView(context)
-        if (material) addMaterialButtons() else addButtons()
+        addButtons()
         setActive(null)
     }
 
     /** Width of the first and the last button: an eighth of the bar, or as wide as in Google's keyboard. */
     private fun end() = if (material) LinearLayout.LayoutParams(dp(46), LayoutParams.MATCH_PARENT) else LinearLayout.LayoutParams(0, LayoutParams.MATCH_PARENT, 1f)
 
-    private fun addMaterialButtons() {
-        buttonArea.setPadding(dp(10), 0, dp(10), 0)
-        addToArea(icon(ToolbarButton.SETTINGS, R.drawable.ic_m_settings, R.string.toolbar_settings))
-        addToArea(icon(ToolbarButton.AI, R.drawable.ic_m_ai, R.string.toolbar_ai))
-        addToArea(icon(ToolbarButton.CLIPBOARD, R.drawable.ic_m_clipboard, R.string.toolbar_clipboard))
-    }
-
     private fun addButtons() {
-        addToArea(icon(ToolbarButton.EMOJI, R.drawable.ic_tb_emoji, R.string.toolbar_emoji))
-        addToArea(icon(ToolbarButton.CLIPBOARD, R.drawable.ic_tb_clipboard, R.string.toolbar_clipboard))
-        addToArea(icon(ToolbarButton.TEXT_EDIT, R.drawable.ic_tb_text_edit, R.string.toolbar_text_edit))
+        addTool(ToolbarButton.EMOJI, R.drawable.ic_tb_emoji, R.drawable.ic_m_emoji, 20, R.string.toolbar_emoji)
+        addTool(ToolbarButton.CLIPBOARD, R.drawable.ic_tb_clipboard, R.drawable.ic_m_clipboard, 20, R.string.toolbar_clipboard)
+        addTool(ToolbarButton.TEXT_EDIT, R.drawable.ic_tb_text_edit, R.drawable.ic_tb_text_edit, 23, R.string.toolbar_text_edit)
 
         numpadLabel.apply {
             text = "123"
@@ -189,12 +183,24 @@ class ToolbarView(
             setBackgroundResource(ripple())
             isClickable = true
             setOnClickListener { onButton(ToolbarButton.NUMPAD, it) }
-            addView(numpadLabel, LayoutParams(dp(17), dp(17), Gravity.CENTER))
+            val side = dp(if (material) 19 else 17)
+            addView(numpadLabel, LayoutParams(side, side, Gravity.CENTER))
         }
         buttons[ToolbarButton.NUMPAD] = numpad
         addToArea(numpad)
-        addToArea(icon(ToolbarButton.AI, R.drawable.ic_tb_ai, R.string.toolbar_ai))
-        addToArea(icon(ToolbarButton.SETTINGS, R.drawable.ic_tb_more, R.string.toolbar_settings))
+        addTool(ToolbarButton.AI, R.drawable.ic_tb_ai, R.drawable.ic_m_ai, 22, R.string.toolbar_ai)
+        addTool(ToolbarButton.SETTINGS, R.drawable.ic_tb_more, R.drawable.ic_m_settings, 21, R.string.toolbar_settings)
+    }
+
+    /** A middle button: the Default theme's icon, or in Material the other one, [size] dp large. */
+    private fun addTool(button: ToolbarButton, plain: Int, google: Int, size: Int, description: Int) {
+        val view = icon(button, if (material) google else plain, description)
+        if (material) {
+            val pad = (dp(theme.shape.toolbarHeight - 3) - dp(size)) / 2
+            view.setPadding(0, pad, 0, pad)
+            view.scaleType = ImageView.ScaleType.FIT_CENTER
+        }
+        addToArea(view)
     }
 
     /**
@@ -322,7 +328,8 @@ class ToolbarView(
             slot.setTextColor(theme.label)
             // Bangla words in Kalpurush, like the keys; the best one (middle) is bold.
             val face = if (word != null && BanglaFont.isBangla(word)) BanglaFont.typeface(context) else null
-            slot.setTypeface(face, if (i == 1 && !material) Typeface.BOLD else Typeface.NORMAL)
+            val latin = if (material) KeyFonts.regular(context) else null
+            slot.setTypeface(face ?: latin, if (i == 1 && !material) Typeface.BOLD else Typeface.NORMAL)
         }
         more.visibility = if (list.size > 3) VISIBLE else GONE
         updateMiddle()

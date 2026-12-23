@@ -183,7 +183,10 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
 
     override fun onCreateInputView(): View {
         theme = KeyboardTheme.of(this, settings.style)
-        val root = InputRootView(this).apply { setBackgroundColor(theme.background) }
+        val root = InputRootView(this).apply {
+            setBackgroundColor(theme.background)
+            roomDp = theme.shape.navigationRoom
+        }
         val column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
 
         val top = FrameLayout(this)

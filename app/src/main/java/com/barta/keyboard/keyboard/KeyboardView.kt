@@ -312,6 +312,13 @@ class KeyboardView(context: Context) : View(context) {
         }
     }
 
+    /** Google Sans in the Material theme (medium for ?123 and the like), else the phone's font. */
+    private fun latinFont(small: Boolean): Typeface = when {
+        !theme.material -> Typeface.DEFAULT
+        small -> KeyFonts.medium(context)
+        else -> KeyFonts.regular(context)
+    }
+
     private fun isFunction(key: Key) = key.function || key.code in FUNCTION_KEYS
 
     /** Works out the label and hint text, font, size and place of [pk] once (spec B5). */
@@ -327,12 +334,12 @@ class KeyboardView(context: Context) : View(context) {
             val text = drawableText(key.displayLabel(shifted))
             if (text.isNotEmpty()) {
                 val small = key.labelSize == LabelSize.SMALL
-                val fontScale = BanglaFont.apply(context, labelPaint, text, if (material && small) MEDIUM_FONT else Typeface.DEFAULT)
+                val fontScale = BanglaFont.apply(context, labelPaint, text, latinFont(small))
                 val letters = settings.letterSize / 100f
                 var size = fontScale * when (key.labelSize) {
-                    LabelSize.LARGE -> rowHeightPx * (if (!material) 0.40f else if (hintShown && BanglaFont.isBangla(text)) 0.42f else 0.45f) * letters
+                    LabelSize.LARGE -> rowHeightPx * (if (!material) 0.40f else if (hintShown && BanglaFont.isBangla(text)) 0.42f else 0.456f) * letters
                     LabelSize.MEDIUM -> min(rowHeightPx * 0.40f, r.height() * 0.80f) * letters
-                    LabelSize.SMALL -> rowHeightPx * 0.28f
+                    LabelSize.SMALL -> rowHeightPx * (if (material) 0.317f else 0.28f)
                 }
                 labelPaint.textSize = size
                 val maxW = r.width() * 0.85f
@@ -366,7 +373,7 @@ class KeyboardView(context: Context) : View(context) {
         if (hintShown && hint != null) {
             // Ridmik: bold hints on the English letter keys, regular ones elsewhere.
             val latinLetter = key.displayLabel(shifted).firstOrNull()?.let { it in 'a'..'z' || it in 'A'..'Z' } == true
-            val hintFont = if (material) MEDIUM_FONT else if (latinLetter) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+            val hintFont = if (material) KeyFonts.medium(context) else if (latinLetter) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
             val hintScale = BanglaFont.apply(context, hintPaint, hint, hintFont)
             hintPaint.textSize = rowHeightPx * (if (material && latinLetter) 0.19f else if (latinLetter) 0.24f else 0.22f) * hintScale
             val fm = hintPaint.fontMetrics
@@ -401,7 +408,7 @@ class KeyboardView(context: Context) : View(context) {
     /** The 12 / 34 of the key that opens the number pad. */
     private fun drawNumpadIcon(canvas: Canvas, r: RectF) {
         labelPaint.color = theme.label
-        labelPaint.typeface = MEDIUM_FONT
+        labelPaint.typeface = KeyFonts.medium(context)
         labelPaint.textSize = rowHeightPx * 0.24f
         labelPaint.letterSpacing = 0.12f
         val line = rowHeightPx * 0.225f
@@ -414,7 +421,7 @@ class KeyboardView(context: Context) : View(context) {
     private fun drawSpace(canvas: Canvas, r: RectF) {
         val color = if (cursorModeActive) theme.accent else theme.hint
         labelPaint.color = color
-        labelPaint.textSize = rowHeightPx * (if (theme.material) 0.28f else 0.32f) * BanglaFont.apply(context, labelPaint, spaceBarName)
+        labelPaint.textSize = rowHeightPx * (if (theme.material) 0.286f else 0.32f) * BanglaFont.apply(context, labelPaint, spaceBarName, latinFont(small = false))
         val fm = labelPaint.fontMetrics
         val cy = r.centerY()
         if (!cursorModeActive) {
@@ -465,7 +472,7 @@ class KeyboardView(context: Context) : View(context) {
             else -> theme.label
         }
         val d = iconDrawable(icon) ?: return
-        val size = min(rowHeightPx * (if (theme.material) materialIconSize(icon) else 0.46f), r.height() * 0.8f)
+        val size = min(rowHeightPx * (if (theme.material) materialIconSize(icon) else 0.46f), r.height() * 0.85f)
         val left = (r.centerX() - size / 2).toInt()
         val top = (r.centerY() - size / 2).toInt()
         d.setBounds(left, top, left + size.toInt(), top + size.toInt())
@@ -475,9 +482,9 @@ class KeyboardView(context: Context) : View(context) {
 
     /** Icon sizes compared with the row height, so each looks as large as in Google's keyboard. */
     private fun materialIconSize(icon: KeyIcon): Float = when (icon) {
-        KeyIcon.DELETE -> 0.59f
-        KeyIcon.ENTER, KeyIcon.SHIFT -> 0.53f
-        KeyIcon.EMOJI -> 0.455f
+        KeyIcon.DELETE, KeyIcon.SHIFT, KeyIcon.SHIFT_ON, KeyIcon.CAPS -> 0.61f
+        KeyIcon.ENTER -> 0.58f
+        KeyIcon.EMOJI -> 0.49f
         else -> 0.49f
     }
 
@@ -1025,7 +1032,6 @@ class KeyboardView(context: Context) : View(context) {
         private val FUNCTION_KEYS = setOf(
             KeyCode.SHIFT, KeyCode.DELETE, KeyCode.ENTER, KeyCode.TO_SYMBOLS, KeyCode.TO_SYMBOLS_2, KeyCode.TO_ALPHA,
         )
-        private val MEDIUM_FONT: Typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
         /** Space held this long (at least) shows the languages, so a slow space never switches. */
         private const val LANGUAGE_HOLD_MS = 400L
         /** Key preview, as on the reference keyboard (spec A2). */

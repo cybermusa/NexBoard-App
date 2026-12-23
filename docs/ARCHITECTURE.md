@@ -75,6 +75,8 @@ Plan and decisions: `Reference/handoff.md`. This file only says where the code l
 
 ## Material theme (setting "Theme", `KeyboardStyle.MATERIAL`)
 
+The default theme. Sizes were set from a screenshot of Gboard on the owner's phone: row height, key gaps (4.6 x 8 dp), letter and icon sizes, 40 dp toolbar with all eight buttons, Google Sans for Latin text (`KeyFonts`). The other theme is shown as "Navy" in settings.
+
 For people used to Google's keyboard. Arranged like it, with Barta's own code and icons (`ic_m_*`; settings and language are Google's Material Icons, Apache-2.0). Nothing is copied from its app.
 
 - Colours: light or dark with the phone; Android 12+ takes the phone's Material You colours, older phones a fixed grey-blue set. The service builds its views again when the theme changes (`updateTheme`).
@@ -83,7 +85,7 @@ For people used to Google's keyboard. Arranged like it, with Barta's own code an
 - Keys (`MaterialLayout`): comma before emoji, digits on the top letter row (long press) instead of a number row, symbols pages and numpad in Google's order. Letters stay where the Default theme has them. Every page has the same height. `MaterialLayoutTest` checks that nothing the Default theme types is missing.
 - Own switches: `material_number_row`, `material_symbols` (both off). Bangla shift characters always show.
 - Space bar: a slide moves the cursor at once; holding it (400 ms or the long-press time) shows the languages with the other one chosen, and letting go switches. The Default theme keeps slide = language, hold = cursor.
-- Toolbar: menu, settings, AI, clipboard, mic. The menu (`MenuPanelView`) has all tools as tiles.
+- Toolbar: menu, emoji, clipboard, text-edit, 123, AI, settings, mic. The menu (`MenuPanelView`) has all tools as tiles.
 - The voice and AI panels need 250 dp; over a lower keyboard they make it grow (both themes).
 
 ## Space for Android's own buttons

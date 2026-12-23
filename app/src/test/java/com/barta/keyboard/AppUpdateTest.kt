@@ -9,7 +9,7 @@ import org.junit.Test
 
 class AppUpdateTest {
 
-    private val page = "https://github.com/withmehedi007/Barta-Keyboard/releases"
+    private val page = "https://github.com/cybermusa/NexBoard-App/releases"
 
     private fun answer(url: String = "$page/download/v0.8.0/Barta.apk", name: String = "Barta.apk", digest: String = "\"sha256:ab12\"") =
         """{"tag_name":"v0.8.0","html_url":"$page/tag/v0.8.0","assets":[

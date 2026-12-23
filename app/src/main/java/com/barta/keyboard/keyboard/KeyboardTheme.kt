@@ -21,6 +21,8 @@ data class KeyShape(
     /** Space above the first and under the last row of keys; null = the Default theme's fixed padding. */
     val topSpace: Float? = null,
     val bottomSpace: Float? = null,
+    /** Extra room between the keyboard and the system's navigation bar. */
+    val navigationRoom: Float = 12f,
 )
 
 /**
@@ -85,8 +87,8 @@ data class KeyboardTheme(
         }
 
         private val materialShape = KeyShape(
-            hGap = 5f, vGap = 10f, corner = 6f, previewCorner = 12f, popupCorner = 20f, rowScale = 0.93f, toolbarHeight = 47,
-            topSpace = 5f, bottomSpace = 10.5f,
+            hGap = 4.6f, vGap = 8f, corner = 6f, previewCorner = 12f, popupCorner = 20f, rowScale = 0.87f, toolbarHeight = 40,
+            topSpace = 5f, bottomSpace = 10f, navigationRoom = 0f,
         )
 
         /** Follows the phone's light or dark mode and, on Android 12+, its Material You colours. */

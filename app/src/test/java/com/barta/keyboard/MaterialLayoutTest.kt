@@ -15,7 +15,7 @@ import org.junit.Test
 /** The key grid of the Material theme against the Default one. */
 class MaterialLayoutTest {
 
-    private val default = KeyboardSettings()
+    private val default = KeyboardSettings(style = KeyboardStyle.DEFAULT)
     private val material = KeyboardSettings(style = KeyboardStyle.MATERIAL)
 
     private fun pages(settings: KeyboardSettings, languageId: String): List<KeyboardLayout> =

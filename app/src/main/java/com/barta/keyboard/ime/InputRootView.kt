@@ -24,6 +24,13 @@ class InputRootView(context: Context) : FrameLayout(context) {
             keepClear()
         }
 
+    /** Extra room above the system bar, in dp; set by the theme. */
+    var roomDp = 12f
+        set(value) {
+            field = value
+            keepClear()
+        }
+
     private val place = IntArray(2)
 
     init {
@@ -39,7 +46,7 @@ class InputRootView(context: Context) : FrameLayout(context) {
     private fun keepClear() {
         val bar = maxOf(barInset, systemButtonsHeight())
         // A little room above the system buttons, as other keyboards leave.
-        val bottom = if (bar > 0) bar + (12 * resources.displayMetrics.density).toInt() else 0
+        val bottom = if (bar > 0) bar + (roomDp * resources.displayMetrics.density).toInt() else 0
         if (bottom != paddingBottom) setPadding(0, 0, 0, bottom)
     }
 
