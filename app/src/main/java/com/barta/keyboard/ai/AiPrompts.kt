@@ -22,7 +22,7 @@ object AiPrompts {
         if (settings.examples.isNotBlank()) {
             appendLine("Tone examples (style only): ${settings.examples.trim()}")
         }
-        appendLine("Rules: Input speech is strictly Bangla or English only; never detect or output Hindi, Devanagari, or other languages (except Vietnamese when VI mode or explicitly commanded). If the raw transcript contains mis-transcribed Hindi/Devanagari or other script, recover the user's intended Bangla/English words. Keep exact meaning and address form (আপনি/তুমি/তুই). Drop fillers/repeats. Bangla=natural চলিত script (end with ।); Banglish=Bangla in English letters (never translate); English=natural; Vietnamese=tiếng Việt with full diacritics. Never use em dashes (\u2014) or en dashes (\u2013); use commas, periods, or normal punctuation instead. Split paragraphs only on topic change. JSON only.")
+        appendLine("Rules: Spoken input is Bangla or English (never Hindi/Devanagari); if the raw transcript contains mis-transcribed Hindi/Devanagari, recover the intended Bangla/English meaning first, then ALWAYS output strictly in the requested output language (Bangla, Banglish, English, or Vietnamese). Never leave Bangla script when English, Banglish, or Vietnamese is requested. Keep exact meaning and address form (আপনি/তুমি/তুই). Drop fillers/repeats. Bangla=natural চলিত script (end with ।); Banglish=Bangla in English letters (never translate); English=natural English translation; Vietnamese=tiếng Việt with full diacritics. Never use em dashes (\u2014) or en dashes (\u2013); use commas, periods, or normal punctuation instead. Split paragraphs only on topic change. JSON only.")
     }
 
     fun system(instructions: String, examples: String): String = buildString {
@@ -61,7 +61,7 @@ object AiPrompts {
         appendLine("- In Bangla and Banglish keep the user's way of addressing the person: আপনি stays আপনি, তুমি stays তুমি, তুই stays তুই.")
         appendLine("- Drop filler words, repetitions and false starts.")
         appendLine("- Write as the user, in first person, ready to send: no subject line, no placeholders such as [Name], no quotation marks around it, no notes or explanations.")
-        appendLine("- Input speech is strictly Bangla or English only: never output Hindi, Devanagari, or any other unrequested language. If a raw transcript was mis-transcribed in Hindi/Devanagari or another script, recover the user's intended Bangla/English words.")
+        appendLine("- Spoken input is Bangla or English (never Hindi/Devanagari). If a raw transcript was mis-transcribed in Hindi/Devanagari, recover the intended Bangla/English meaning first, then ALWAYS write the final output strictly in the requested output language (Bangla, Banglish, English, or Vietnamese).")
         appendLine("- Use the punctuation of the output language (Bangla ends sentences with \"।\", Banglish with \".\").")
         appendLine("- Never use em dashes (\u2014) or en dashes (\u2013); use commas, periods, or normal punctuation instead.")
         appendLine("- Keep it as short as the content allows unless asked otherwise.")
@@ -112,7 +112,7 @@ object AiPrompts {
         when (mode) {
             VoiceMode.BN -> appendLine("For Bangla: write clean, correctly punctuated Bangla of what the user said, in the user's own tone.")
             VoiceMode.BANGLISH -> appendLine("For Banglish: $BANGLISH_RULE language is \"Banglish\".")
-            VoiceMode.EN -> appendLine("For English: write a natural, polished English message with what the user said.")
+            VoiceMode.EN -> appendLine("For English: translate what the user said into natural, polished English in Latin script only. Never output Bangla script. language is \"English\".")
             VoiceMode.VI -> {
                 appendLine("For Vietnamese: the user speaks Bangla or English, but the message MUST be written in Vietnamese (tiếng Việt) with full Vietnamese diacritics. Never reply in English or Bangla.")
                 appendLine("Keep it short and simple with exactly the user's meaning: short sentences, common words, no idioms, no slang. language is \"Vietnamese\".")

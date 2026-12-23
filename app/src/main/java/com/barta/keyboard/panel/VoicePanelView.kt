@@ -372,7 +372,7 @@ class VoicePanelView(
                 stream.close()
             }
             val streamMs = SystemClock.uptimeMillis() - stoppedAt
-            if (!transcript.isNullOrBlank() && settings.instantVoice && (mode == VoiceMode.BN || mode == VoiceMode.EN) && isBanglaOrEnglishOnly(transcript)) {
+            if (!transcript.isNullOrBlank() && canInstantInsert(mode, transcript)) {
                 return@run Finished(AiResult(message = GeminiProvider.stripDashes(transcript), language = mode.language), null, false)
             }
             val provider = AiProvider.create(appContext)
@@ -412,7 +412,7 @@ class VoicePanelView(
     private fun phoneDone(text: String, error: Int?) {
         if (text.isNotBlank()) {
             val mode = settings.voiceMode
-            if (settings.instantVoice && (mode == VoiceMode.BN || mode == VoiceMode.EN) && isBanglaOrEnglishOnly(text)) {
+            if (canInstantInsert(mode, text)) {
                 pendingText.delete()
                 actions.insertDictation(GeminiProvider.stripDashes(text))
                 actions.closePanel()
@@ -507,8 +507,12 @@ class VoicePanelView(
                 provider.fromText(system, AiPrompts.refine(result.message, RefineAction.TO_BANGLISH), Reply.PARAGRAPHS)
             }
         }
-        // If the model answered in English anyway, translate it.
-        if (!listen && mode == VoiceMode.VI && result.message.isNotBlank() && !isVietnamese(result)) {
+        // If EN mode returned Bangla script instead of translating, translate it to English.
+        if (!listen && mode == VoiceMode.EN && result.message.any { it in '\u0980'..'\u09FF' }) {
+            result = provider.fromText(system, AiPrompts.refine(result.message, RefineAction.TO_EN), Reply.PARAGRAPHS)
+        }
+        // If VI mode answered in Bangla or English anyway, translate it to Vietnamese.
+        if (!listen && mode == VoiceMode.VI && result.message.isNotBlank() && (!isVietnamese(result) || result.message.any { it in '\u0980'..'\u09FF' })) {
             result = provider.fromText(system, AiPrompts.refine(result.message, RefineAction.TO_VI), Reply.PARAGRAPHS)
         }
         val vi = !listen && (mode == VoiceMode.VI || isVietnamese(result))
@@ -690,6 +694,16 @@ class VoicePanelView(
         body.addView(v, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
     }
 
+    /** Instant insert skips AI only when no translation/transliteration is needed. */
+    private fun canInstantInsert(mode: VoiceMode, text: String): Boolean {
+        if (!settings.instantVoice || text.isBlank()) return false
+        return when (mode) {
+            VoiceMode.BN -> isBanglaOrEnglishOnly(text)
+            VoiceMode.EN -> isEnglishOnly(text)
+            VoiceMode.BANGLISH, VoiceMode.VI -> false
+        }
+    }
+
     override fun onDetachedFromWindow() {
         stopAll()
         super.onDetachedFromWindow()
@@ -703,6 +717,11 @@ class VoicePanelView(
         private fun isBanglaOrEnglishOnly(text: String): Boolean = text.none { c ->
             c.isLetter() && c !in '\u0980'..'\u09FF' && c !in 'A'..'Z' && c !in 'a'..'z'
         }
+
+        /** True only when the transcript is already pure English/Latin (no Bangla letters). */
+        private fun isEnglishOnly(text: String): Boolean =
+            text.any { it in 'A'..'Z' || it in 'a'..'z' } &&
+                text.none { c -> c.isLetter() && c !in 'A'..'Z' && c !in 'a'..'z' }
 
         private fun isVietnamese(r: AiResult) =
             r.language.contains("viet", ignoreCase = true) && VietnameseCheck.looksVietnamese(r.message)
