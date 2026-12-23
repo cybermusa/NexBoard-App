@@ -326,7 +326,7 @@ class KeyboardView(context: Context) : View(context) {
         if (!(key.code == KeyCode.SPACE && key.label.isEmpty()) && key.icon == null) {
             var text = drawableText(key.displayLabel(shifted))
             // Like the reference keyboard: English letter keys show capitals. Typing still follows shift.
-            if (material && key.code == KeyCode.CHAR && text.length == 1 && text[0] in 'a'..'z') text = text.uppercase()
+            if (key.code == KeyCode.CHAR && text.length == 1 && text[0] in 'a'..'z') text = text.uppercase()
             if (text.isNotEmpty()) {
                 val small = key.labelSize == LabelSize.SMALL
                 val fontScale = BanglaFont.apply(context, labelPaint, text, if (material && small) MEDIUM_FONT else Typeface.DEFAULT)

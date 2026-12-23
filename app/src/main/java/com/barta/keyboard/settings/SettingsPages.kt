@@ -280,25 +280,8 @@ object SettingsPages {
         showRows()
         r.refreshers += showRows
         val fixRow = r.switchRow(R.string.pref_phonetic_fix, R.string.pref_phonetic_fix_summary, KeyboardSettings.PHONETIC_FIX, d.phoneticFix)
-        val showFix: () -> Unit = {
-            fixRow.visibility = if (KeyboardSettings.load(into.context).banglaTyping == BanglaTyping.PROBHAT) View.GONE else View.VISIBLE
-        }
-        showFix()
-        r.refreshers += showFix
         val bangla = LinearLayout(into.context).apply {
             orientation = LinearLayout.VERTICAL
-            addView(
-                r.choiceRow(
-                    R.string.pref_bangla_typing,
-                    listOf(BanglaTyping.PROBHAT to R.string.bangla_probhat, BanglaTyping.PHONETIC to R.string.bangla_phonetic, BanglaTyping.BOTH to R.string.bangla_both),
-                    get = { KeyboardSettings.load(into.context).banglaTyping },
-                    set = {
-                        host.prefs.edit().putString(KeyboardSettings.BANGLA_TYPING, it.name).apply()
-                        showFix()
-                    },
-                    note = into.context.getString(R.string.pref_bangla_typing_note),
-                ),
-            )
             addView(fixRow)
         }
         section(

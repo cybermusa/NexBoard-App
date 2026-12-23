@@ -132,7 +132,7 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
     private var shift = ShiftState.OFF
     private var lastShiftTapAt = 0L
     /** Numpad digit grid: Bangla (from the toolbar) or English (number and phone fields). */
-    private var numpadBangla = true
+    private var numpadBangla = false
     private var editor = EditorState.NONE
 
     private class PhoneticFix(val typed: String, val inserted: String)
@@ -261,7 +261,7 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
             toolbar?.showUpdateDot(AppUpdate.known(this) != null)
             page = if (editor.isNumeric) KeyboardPage.NUMPAD else KeyboardPage.ALPHA
             // Number and phone fields usually accept only English digits.
-            numpadBangla = !editor.isNumeric
+            numpadBangla = false
             shift = ShiftState.OFF
             undoHistory.clear()
             emojiSearch = null
@@ -413,7 +413,7 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
                 rebuildLayout()
             }
             KeyCode.EMOJI -> showEmojiPanel()
-            KeyCode.TO_NUMPAD -> openNumpad(bangla = !language.hasLetterCase)
+            KeyCode.TO_NUMPAD -> openNumpad(bangla = false)
             KeyCode.SPACER -> Unit
         }
         scheduleRefresh()
@@ -457,7 +457,7 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
     }
 
     /** The numpad; when it already shows these digits, back to letters. The toolbar's 123 opens Bangla digits. */
-    private fun openNumpad(bangla: Boolean = true) {
+    private fun openNumpad(bangla: Boolean = false) {
         showPanel(Panel.NONE)
         if (page == KeyboardPage.NUMPAD && numpadBangla == bangla) {
             setPage(KeyboardPage.ALPHA)
@@ -762,7 +762,11 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
             if (v !== view && v.parent != null) area.removeView(v)
         }
         val portrait = resources.configuration.orientation != Configuration.ORIENTATION_LANDSCAPE
-        area.minPanelHeight = if (portrait && (p == Panel.VOICE || p == Panel.AI)) dp(AI_PANEL_MIN_DP) else 0
+        area.minPanelHeight = when {
+            portrait && p == Panel.EMOJI -> dp(EMOJI_PANEL_MIN_DP)
+            portrait && (p == Panel.VOICE || p == Panel.AI) -> dp(AI_PANEL_MIN_DP)
+            else -> 0
+        }
         val wasHidden = kv.visibility != View.VISIBLE
         if (view != null && view.parent == null) {
             area.addView(view)
@@ -1181,6 +1185,7 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
         private const val PORTRAIT_ROW_DP = 68f
         /** What the voice and AI panels need to show their last button. */
         private const val AI_PANEL_MIN_DP = 250
+        private const val EMOJI_PANEL_MIN_DP = 370
         private const val LANDSCAPE_ROW_DP = 46f
         private const val DOUBLE_TAP_MS = 350L
         private val PANEL_KEY = Key(KeyCode.CHAR, "")

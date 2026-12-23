@@ -35,7 +35,7 @@ object LayoutFactory {
         }
         // The symbols pages always carry the digits, so they stay reachable with the number row off.
         if (settings.numberRow || page != KeyboardPage.ALPHA) {
-            rows += KeyRow(language.numberRow(), numberFactor)
+            rows += KeyRow(language.numberRow().map { it.with(labelSize = LabelSize.LARGE) }, numberFactor)
         }
         when (page) {
             KeyboardPage.ALPHA -> {
@@ -71,8 +71,8 @@ object LayoutFactory {
         KeyRow(
             listOf(
                 Key(KeyCode.TO_SYMBOLS, label = language.symbolsKeyLabel, width = 1.5f, labelSize = LabelSize.SMALL),
-                Key(KeyCode.EMOJI, icon = KeyIcon.EMOJI),
                 comma(),
+                Key(KeyCode.EMOJI, icon = KeyIcon.EMOJI),
                 Key(KeyCode.SPACE, width = 4f),
                 language.periodKey(),
                 enterKey(enterAsEmoji),

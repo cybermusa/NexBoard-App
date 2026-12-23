@@ -11,8 +11,8 @@ import com.barta.keyboard.keyboard.KeyRow
  */
 object BanglaPhoneticLanguage : InputLanguage {
     override val id = "bn_phonetic"
-    override val spaceBarName = "ফোনেটিক"
-    override val nativeName = "বাংলা (abc)"
+    override val spaceBarName = "অভ্র"
+    override val nativeName = "বাংলা (অভ্র)"
     override val symbolsKeyLabel = "?১২৩"
     override val alphabetKeyLabel = "abc"
     override val hasLetterCase = false

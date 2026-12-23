@@ -25,10 +25,10 @@ enum class ClipKeep(val millis: Long) {
  * secret keys get their own encrypted store in phase 4 and never live in these preferences.
  */
 data class KeyboardSettings(
-    val style: KeyboardStyle = KeyboardStyle.MATERIAL,
+    val style: KeyboardStyle = KeyboardStyle.DEFAULT,
     /** Number row of the Default theme; Material has its own switch, see [showNumberRow]. */
     val numberRow: Boolean = true,
-    val largeNumberRow: Boolean = false,
+    val largeNumberRow: Boolean = true,
     val hideHints: Boolean = false,
     /** Material theme: the digits sit on the top letter row instead, as long as this is off. */
     val materialNumberRow: Boolean = true,
@@ -49,7 +49,7 @@ data class KeyboardSettings(
     val vibration: FeedbackMode = FeedbackMode.SYSTEM,
     val sound: FeedbackMode = FeedbackMode.SYSTEM,
     val languageId: String = "en",
-    val banglaTyping: BanglaTyping = BanglaTyping.PROBHAT,
+    val banglaTyping: BanglaTyping = BanglaTyping.PHONETIC,
     /** Phonetic: a finished word that is no Bangla word becomes the one that sounds the same (জাব → যাব). */
     val phoneticFix: Boolean = true,
     val clipboardKeep: ClipKeep = ClipKeep.DAY,
@@ -125,7 +125,7 @@ data class KeyboardSettings(
                 vibration = feedback(p.getString(VIBRATION, null), d.vibration),
                 sound = feedback(p.getString(SOUND, null), d.sound),
                 languageId = p.getString(LANGUAGE_ID, d.languageId) ?: d.languageId,
-                banglaTyping = BanglaTyping.entries.firstOrNull { it.name == p.getString(BANGLA_TYPING, null) } ?: d.banglaTyping,
+                banglaTyping = d.banglaTyping,
                 phoneticFix = p.getBoolean(PHONETIC_FIX, d.phoneticFix),
                 clipboardKeep = ClipKeep.entries.firstOrNull { it.name == p.getString(CLIPBOARD_KEEP, null) } ?: d.clipboardKeep,
                 showSuggestions = p.getBoolean(SHOW_SUGGESTIONS, d.showSuggestions),
