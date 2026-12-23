@@ -17,81 +17,23 @@ jobs:
       - name: Apply latest changes
         run: |
           base64 -d <<'B64' | gunzip > /tmp/fix.patch
-          H4sIAAAAAAACA8Uay27jyPHur+idww45ltuSbfm18G5om7aVkSVFkmd3slgILbJl9Q5FEiRlj3Z2
-          LgGSHIJcAuQWIDdPgmyQIB+Q/IqRL0lVN0mRFO2xPDAiGCbZrK7qeld10xajEVlbuxQRYevM99fD
-          wFqfMOGuf8+u2LrlTdaHLIjY+hs+G3ossNeZWO+MPZf3fM6tMX0TkeEjJ64I1+Zvye5ebWs03KCU
-          bdQ5266TWrW6vbW1sra29ug1rayurj5+XT/7GVnb26nskVX5Hx4th4UhyYBpfiCuWMTJFXOI5bkR
-          fxvtkyN1UyHZt44II+7yYJ804zt9hSQ/fxqZb6OAaV1ueZeu+IEHDcDhRtT8pt81BkdGs9lonQ46
-          xtFL49SsJLSoz6w37JK32IRn0K2vkyaPSDTmZBrygPgMLiTyYES4b8iQj7yAy9dBSg+Y80IeEkZ8
-          wS1OyannXTr8eUgAw5WweA59wJkdIgbAy0ICiyUaI03PvSQiJOLSBQK2XiHXY+D/CrAjMduzABub
-          0ZW1hzLe65jm0dmg0epc9AdH7fNO0+ybg16jabaOzAH8P+2fDc4bIJ1ehWwM6tWq/kjknXav1zhs
-          vl6aihgR7XAqHJu+Mru9RrtFe8cvAWmffHlANjf1jy7DbBmHTXNw0u6eG/0+qLlCFiDnLwftTr9x
-          3vilOfjFhdFs9F/rK6tPIs3aoIp8rj6tNItU/m/SbBp9WN/r2IverxB1k3Nw5jhDcLiQHBBv+D23
-          IrKfII+E5yaOTd6t2EsHVDHh64c41JjwnvK4JaJq+ew4tI7qVq1mb1G6s7G9uWXtPSK03oF/ifh6
-          BwYMsrXNjcoOWVWXNMwWgEHUDReUf86jsWfHgxqEmJcxhVeCX9NEBRXSYS53DAv1UtRkQMKxGEWg
-          xR5eexEM0/bJySIcLCSSMH3mGzih2lRA6y9ekNZ04jOb2AK1fBkIex/W7F46jGijwJvIkBd5HphM
-          oBMvICa8E+GYaO50MgQrYa5NfMwlZCS4Y4c6JS/WVVzJrsGVZGLMByQKply5yz1AI+aEfJEdbosI
-          FnJATHmjGG+1W2bR2jOJLhLWiXirof1HM58Dk70oEO5lRbqEcCE7RPNRXSp0Y7uGClWXJ1No8otl
-          /BUNx971hW8DA8depBm+rx7oG9e7djXIfaFOPjsAWTmOnkfhQw4FsWDwUTKiIgT18kBYerqeDgDR
-          1sV5xzgmHOSbf2E0O2dGHivkyVa5qiEtTyGYzAizLO5HxHPhPrEPaVBhJknir6Dgz4rLnEfQEuiM
-          OSS/+zwg+U1d2zsD+XvBjFoOZ4FWEBufeN+LHrywxkTJVap/q7aJ6leXJ1c//gI+xJzRZDNvGhVX
-          +T7/CPiPPJtT87z98wZZ+5Kg2ZjIiSSh6XnBJ+D99iDWPUzxfO4q99eGqUocuJuiKYxZCOVXxIMj
-          FnI9r5kHo5M608uX3oM60OzizAvIPCtlnIbWmNtTh3f5KODhWFOOuVXfkZqRlyfTTJo8MUr2IQoq
-          c/wCqkHuEkyJDtaPMyn5pIpUVl8hmGCxVHWkBEMqEcQuDsVobWNTiitMYm3sLQuhczR1F+UKERow
-          cebGgVSHVL261CylFpiW8STvWlmO/C/jaUZvGFNUeDkojSSff17w1gOiqOaISEI8wonaYthRyt3Z
-          lmkUL7Xa0/sdMnYF8fSAXMEM5OMK2pEA6qs0yBJ4ZDSAMHHFEa12pZcaK2YS3wugqhMYk8BgvWlg
-          8ZBCmzMSl9OAIXnqBQKwy3skcZR72e42zFbf6EPJCLVc67h3ZHTMuSvLlUyEK9k54+JyHMUBPyUM
-          HGg+yl/p8VW7cWSSH38kmTGjoevE9jWjAa1Yy2xCGdsaHHd0lQ+qc1cvJyft/10+IGTJZyil0Qmo
-          yfs8wbtxPICFGK1xL07JEQBmmCpo7JqFZ8K2ObrFmyt6JUIxFI6IZqgcaUWvGtgEmHlnkNYSW4i0
-          GoSMDecgMZyC6UtxMttWRgT/lMXXaru1yjZUjrXd+lOnmrQ08twwkvx32l1oOBr9Qbf9NcgPpLC9
-          O8p0yRD8vob2V9aBVx6uA8sAowHVBuAPicu5jZEOAwgCCVVvkuE0isCgMaLdQ72gPaC+Uc/oanHC
-          ohXBnM2d6n1EUkea87i1PbpvxnH7AtuvvtEZnPeQQD0pmYvdlFrJS/M1kYFRS5Lb0ZnRrZBnz/RH
-          NlFS1V3Pi6RWl2uhinOTBmpzj9WHQ0rtKq9uVu1HNlAL2Jdsnxbmow9syoy+mduhygFqxX0pHfzh
-          JGATHpdLVjL87o7eF5PiG879I1UDAtxaNg4MPbDXCWhxwt62R5Azoc2GXFUh4Qw8anIozTlUQVDT
-          M2FGTmbBI2ZCZW0QCDWRw0ngAXE2hBQjPU1NjZ0I6gkWEg/GA5KIMoTSgl1xWlhHwgSGKFwURD5d
-          rm6VaLUN8iKTlWwR+g6bQTiBwhseoRqBqKfTyGu4sM4kGeSiXowf4h6kehs6pUM5oKusLke0aoWo
-          PwWc2YpY3hPSm1yMe7g33DU/9ohta3NvY6tK6e6eBS3MY7YU7qSwhFfciUN6xsa2dA15SX0jC1nq
-          GtkXuUSEavxMA5JQlthJPTevxzGX4UuHDSHNitCc+NEMrDYZF4DzzgSH3TkSBAO0A3bNhg7vw6Ok
-          FptbE/Fqsm/jtq4vtJpN8SbZ0x1xyKaQbxLx7Ke9paqq8UWo8o7FfBFBTQt19swHIyRhJCAvjzzH
-          wdpckiu0oiiHCcSFQDAnYa4oEQzi+E5uUjvcvYzG+LqWjH1b/Y4Ilzxnzyl9/sNzPWFewk99nwcW
-          9E5aoSZByk9KbaHAlRDQZHtRqs53i+0nBpBwAg09VkKJCfTED3KRzeSB9s6NZrN89gjsrWcxB3ch
-          VCNwAiMUnMCZJcZYIRJvBxwC7tVIURdyFTo5N48bF+eDk3arr6IRKJePmMXpsXliXDT7+qeEFJU3
-          TpgldwYeEVOKCOKgYlV3t+vWLqXWlmUP68NPCSoLJB4TVRaQyLBSl1ElLjjjfeAcZNZE3ueOTfoy
-          QU2GHpR/2BSG0ApfM/BFiwUwTx6SxH1wiKc1HHrkiM3wuMUaY1Ag1wJsO1I9Ne4sBeDD3mhE82EK
-          kkoEzhxSBdUFIOwCsA397KBk3yqX0+WGCjr/qgSFyVq6tZHiw/JZPSimC576gPl0wnzyjoiIIk9a
-          xmcyLtM0uqemTt4XiZXJV3ZXstdecNJFjrG1eafa5lplF7pm/P8AfcYM5dHj2R7UL4uuna1r++1B
-          7/X5YbvZix0ZGE3lEhsFwEreK6BnG4MYqdH6KIZfEI6MJ3olr7kiWVn2Q6CQ2QffNOBOjcLUhRWD
-          O0wYKDevzk9Emp0qc+Wcv61R2YRULhCahWfj/DIwaBl5gC/ljRHKXTwAXD62JQTXVfBNdr6byToe
-          HuQ+jimOdtWt+ka1tkUpZ9yyhvwR0e4BtJYIew/Apppu9Jda7C9igpsPaDZUoqMJuvmNchnQHja0
-          sX+Vk0ga9fQ5djyo7YNA2KpvFDaYzbOhO/Dj2c+UA+SAQh+S3SEL8GAcwW9v/nb74Xe3N3+5/fDb
-          25s/39785/bmj2UTXRaJKz6f9tPtzb9vb351e/MvuCEaG1r6M+UbH6H369ubv99++P3tzT/L4D9C
-          Jjsd6C0KoRAvEMlXtx8+3H4ABv9aNoE5PiQQHmVnADNloLnt6/T0YHmfSpJQWpz3kqz0cG+6D0fs
-          Rzsbo22L7VC6wbnFdx/z4ci9VJbwoHvxyIOxeqVWJavqAgMcslrclxw5wn8JTbY8aZtADS7CfflB
-          hUpmL6BRtAIeqdL9Un3dIQLiXbuAxQpmPnQFBM9qOJa6oGzQ3ZbccXLlBxgO2Bu+UbvtftokhDT2
-          TJtFrNAjJcvXlKNIw4tmDt+fQ+AjOcg/03Ojb3YbRjPOIg+eFxenldwZ67zKkXXPMdSxU0eyP+Ff
-          kPOk+AWGoZYIpUBCqCisMdRQnJNvsc1pJWXHd/NtNemGyXjxYKAy59hhwSVvlQFKx8jweDekQpmS
-          HYOrnUEVH5ZgS1lPOZOc7meKQxIKPDKMD5j9pKlDIQk3jDiz5baHg1/jMDxfwU9yQlkm5rhPGod7
-          liwPjfbkmdGeKnjvNZMU9ZUYqn35fXLCuY2HOueyacs90t7rXt88z0gm9KauveScJG810lNoDG7c
-          fZZRojpSUS1uckwfN7wHuUfa6bYPz4x+Rq1LzD1rt8x+4yijxSTF7RNGRsKFHhzc9NoLbFALi1At
-          rpccZcnhIYfAwuWpGMEDYwkmxaLGQswZkCD+JDPGT+S/v/kDub35h3rS8wr25wf491ijBZFH6hHD
-          z34aiAAwuaXHxmtlC7UN2f2oy4OsIdfpJlaB5h7rVPMpRDOlN+1V47Arj3AqapukQmyaTiqrAKVg
-          7sLWa1+0jjOYJPB95WYDUWUxNI3W6YVxag4ax4hgDqeTr/ZzAyVV+PAeS4GCNRAQe0cigNYhaOFZ
-          iOyFXFkS5FdxCKtoGoP+6478nEltIL1XK8gSKSnaC2sowi9IImMxiShiu9ES4x6cNL5BYWRASxuJ
-          rFVlbWkp1o+ajc5h2+geD16aZqfAe45EmXFA5O9NL6HNRvMJiwz1ztpfD3oXp6dmD02uJ00kP+VR
-          vURaBSSegF3no4qeIoK44qnvbtertRGlOzs7Q9ve+pSKZ4HEY8qdBSSy1tmtVjbqUOzANdta54CL
-          B+mQhMLsPlxAA/UBAw/kfkICkz+JHIm3uMVxAOAq9WOL3qWhtCGKtU7aLAwAtkLufjcIp9AAB7PK
-          Qjyj9zlA/kQEVyljrqYnH2nA4gpbLGrR2WNTdfiwQNfxmK1BteDRZFea5t26PIPp6gz2FBat9gBz
-          R7Jr8w2UtawC8FuvDDdl8geQvPjTb1aawuUsiI+V8iuWO5nFbZnsgX5+Nn79CaI2mnmZJUfAi8E2
-          oNYYz1jl5szCW/zlda7WPIjiQFg6I97WKRMuntumCGNcfuANIVlXymuC0hmxBRWmHLb7Z2XgQy8a
-          63esFTsCMDGytPW8vwNhyEtsNvsbe2EkZRlS/BhN0yl07nHYXlhFIYXF0T42i+InV8UYXrDJ3Ldd
-          d6ze9SL5QV+G70xWuccUBjizTMjFscJhQWKZyqvLNyihg0NT11b+B5UC5+1vMQAA
+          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
           B64
           if ! git apply --reverse --check /tmp/fix.patch 2>/dev/null; then
             git apply /tmp/fix.patch
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git add app
-            git commit -m "Keyboard fixes"
+            git commit -m "Show small letters until shift is on"
             git push
           fi
       - name: Signing key and version
