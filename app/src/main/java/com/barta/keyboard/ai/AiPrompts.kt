@@ -22,7 +22,7 @@ object AiPrompts {
         if (settings.examples.isNotBlank()) {
             appendLine("Tone examples (style only): ${settings.examples.trim()}")
         }
-        appendLine("Rules: Keep exact meaning and address form (আপনি/তুমি/তুই). Drop fillers/repeats. Bangla=natural চলিত script (end with ।); Banglish=Bangla in English letters (never translate); English=natural; Vietnamese=tiếng Việt with full diacritics. Split paragraphs only on topic change. JSON only.")
+        appendLine("Rules: Input speech is strictly Bangla or English only; never detect or output Hindi, Devanagari, or other languages (except Vietnamese when VI mode or explicitly commanded). If the raw transcript contains mis-transcribed Hindi/Devanagari or other script, recover the user's intended Bangla/English words. Keep exact meaning and address form (আপনি/তুমি/তুই). Drop fillers/repeats. Bangla=natural চলিত script (end with ।); Banglish=Bangla in English letters (never translate); English=natural; Vietnamese=tiếng Việt with full diacritics. Never use em dashes (\u2014) or en dashes (\u2013); use commas, periods, or normal punctuation instead. Split paragraphs only on topic change. JSON only.")
     }
 
     fun system(instructions: String, examples: String): String = buildString {
@@ -61,7 +61,9 @@ object AiPrompts {
         appendLine("- In Bangla and Banglish keep the user's way of addressing the person: আপনি stays আপনি, তুমি stays তুমি, তুই stays তুই.")
         appendLine("- Drop filler words, repetitions and false starts.")
         appendLine("- Write as the user, in first person, ready to send: no subject line, no placeholders such as [Name], no quotation marks around it, no notes or explanations.")
+        appendLine("- Input speech is strictly Bangla or English only: never output Hindi, Devanagari, or any other unrequested language. If a raw transcript was mis-transcribed in Hindi/Devanagari or another script, recover the user's intended Bangla/English words.")
         appendLine("- Use the punctuation of the output language (Bangla ends sentences with \"।\", Banglish with \".\").")
+        appendLine("- Never use em dashes (\u2014) or en dashes (\u2013); use commas, periods, or normal punctuation instead.")
         appendLine("- Keep it as short as the content allows unless asked otherwise.")
         appendLine()
         appendLine("## Output")

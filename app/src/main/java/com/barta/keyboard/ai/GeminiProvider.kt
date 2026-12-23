@@ -263,13 +263,14 @@ class GeminiProvider(
         val json = try {
             JSONObject(raw.removePrefix("```json").removePrefix("```").removeSuffix("```").trim())
         } catch (e: JSONException) {
-            return AiResult(raw)
+            return AiResult(stripDashes(raw))
         }
+        val msg = json.optJSONArray("paragraphs")?.let { list ->
+            (0 until list.length()).map { stripDashes(list.optString(it)) }.filter { it.isNotEmpty() }.joinToString("\n\n")
+        } ?: stripDashes(json.optString("message"))
         return AiResult(
-            message = json.optJSONArray("paragraphs")?.let { list ->
-                (0 until list.length()).map { list.optString(it).trim() }.filter { it.isNotEmpty() }.joinToString("\n\n")
-            } ?: json.optString("message").trim(),
-            meaningBn = json.optString("meaning_bn").trim(),
+            message = msg,
+            meaningBn = stripDashes(json.optString("meaning_bn")),
             language = json.optString("language").trim(),
         )
     }
@@ -293,6 +294,17 @@ class GeminiProvider(
     }
 
     companion object {
+        private val EDGE_DASH_START = Regex("(^|[\\n,.:;!?।])\\s*[\\u2014\\u2013]\\s*")
+        private val EDGE_DASH_END = Regex("\\s*[\\u2014\\u2013]\\s*($|\\n)")
+        private val MID_DASH = Regex("\\s*[\\u2014\\u2013]\\s*")
+
+        /** Never allow em dashes or en dashes in any AI output. */
+        internal fun stripDashes(s: String): String = s
+            .replace(EDGE_DASH_START) { it.groupValues[1] }
+            .replace(EDGE_DASH_END) { it.groupValues[1] }
+            .replace(MID_DASH, ", ")
+            .trim()
+
         /** Which limit a 429 is about, a name like "GenerateRequestsPerDayPerProjectPerModel-FreeTier". */
         private val QUOTA = Regex("\"quotaId\"\\s*:\\s*\"([\\w-]+)\"")
         /**

@@ -23,6 +23,7 @@ import com.barta.keyboard.ai.AiRunner
 import com.barta.keyboard.ai.AiSettings
 import com.barta.keyboard.ai.AudioRecorder
 import com.barta.keyboard.ai.BanglishCheck
+import com.barta.keyboard.ai.GeminiProvider
 import com.barta.keyboard.ai.LiveTranscript
 import com.barta.keyboard.ai.PhoneSpeech
 import com.barta.keyboard.ai.RefineAction
@@ -371,8 +372,8 @@ class VoicePanelView(
                 stream.close()
             }
             val streamMs = SystemClock.uptimeMillis() - stoppedAt
-            if (!transcript.isNullOrBlank() && settings.instantVoice && (mode == VoiceMode.BN || mode == VoiceMode.EN)) {
-                return@run Finished(AiResult(message = transcript.trim(), language = mode.language), null, false)
+            if (!transcript.isNullOrBlank() && settings.instantVoice && (mode == VoiceMode.BN || mode == VoiceMode.EN) && isBanglaOrEnglishOnly(transcript)) {
+                return@run Finished(AiResult(message = GeminiProvider.stripDashes(transcript), language = mode.language), null, false)
             }
             val provider = AiProvider.create(appContext)
             val system = AiPrompts.voiceSystem(settings)
@@ -411,9 +412,9 @@ class VoicePanelView(
     private fun phoneDone(text: String, error: Int?) {
         if (text.isNotBlank()) {
             val mode = settings.voiceMode
-            if (settings.instantVoice && (mode == VoiceMode.BN || mode == VoiceMode.EN)) {
+            if (settings.instantVoice && (mode == VoiceMode.BN || mode == VoiceMode.EN) && isBanglaOrEnglishOnly(text)) {
                 pendingText.delete()
-                actions.insertDictation(text.trim())
+                actions.insertDictation(GeminiProvider.stripDashes(text))
                 actions.closePanel()
                 return
             }
@@ -697,6 +698,11 @@ class VoicePanelView(
     companion object {
         private const val TAG = "BartaAi"
         private const val PENDING_KEEP_MS = 30 * 60 * 1000L
+
+        /** Blocks instant insert if speech recognition produced non-Bangla/English script (e.g. Hindi/Devanagari). */
+        private fun isBanglaOrEnglishOnly(text: String): Boolean = text.none { c ->
+            c.isLetter() && c !in '\u0980'..'\u09FF' && c !in 'A'..'Z' && c !in 'a'..'z'
+        }
 
         private fun isVietnamese(r: AiResult) =
             r.language.contains("viet", ignoreCase = true) && VietnameseCheck.looksVietnamese(r.message)

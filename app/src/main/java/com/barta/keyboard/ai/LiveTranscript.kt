@@ -72,8 +72,11 @@ class LiveTranscript(private val key: String) {
         JSONObject()
             .put("model", "models/$model")
             .put("generationConfig", JSONObject().put("responseModalities", JSONArray().put("TEXT")))
-            // No language codes: automatic detection handles Bangla mixed with English.
-            .put("inputAudioTranscription", JSONObject().put("languageCodes", JSONArray())),
+            // Restrict live transcription strictly to Bangla and English (block Hindi/other languages).
+            .put(
+                "inputAudioTranscription",
+                JSONObject().put("languageCodes", JSONArray().put("bn-BD").put("en-US")),
+            ),
     ).toString()
 
     /** One frame of 16 kHz mono 16-bit little-endian PCM. Safe to call from any thread. */
