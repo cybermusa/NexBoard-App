@@ -10,7 +10,7 @@ android {
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.barta.keyboard"
+        applicationId = "com.cybermusa.nexboard"
         minSdk = 29
         targetSdk = 35
         versionCode = 35

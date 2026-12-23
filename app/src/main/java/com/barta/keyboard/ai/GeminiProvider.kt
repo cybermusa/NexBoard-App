@@ -54,7 +54,7 @@ class GeminiProvider(
 
     private fun generate(system: String, parts: JSONArray, startsMs: List<Long>, totalMs: Long, reply: Reply): AiResult {
         val key = secrets.get(SecureStore.Secret.GEMINI_KEY)
-        if (key.isBlank()) throw AiException("Add your Gemini API key in Barta settings (Voice & AI).")
+        if (key.isBlank()) throw AiException("Add your Gemini API key in NexBoard settings (Voice & AI).")
 
         val body = JSONObject()
             .put("system_instruction", JSONObject().put("parts", JSONArray().put(JSONObject().put("text", system))))

@@ -1,18 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="108dp"
-    android:height="108dp"
-    android:viewportWidth="108"
-    android:viewportHeight="108">
-    <!-- Keyboard body -->
-    <path
-        android:fillColor="#FF191B28"
-        android:pathData="M28,38h52a6,6 0,0 1,6 6v22a6,6 0,0 1,-6 6h-52a6,6 0,0 1,-6 -6v-22a6,6 0,0 1,6 -6z" />
-    <!-- Keys -->
-    <path
-        android:fillColor="#FFEDEDF0"
-        android:pathData="M30,44h6v6h-6zM40,44h6v6h-6zM50,44h6v6h-6zM60,44h6v6h-6zM70,44h8v6h-8zM33,54h6v6h-6zM43,54h6v6h-6zM53,54h6v6h-6zM63,54h6v6h-6zM38,64h32v4h-32z" />
-    <path
-        android:fillColor="#FF80CBC4"
-        android:pathData="M73,54h5v6h-5z" />
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <group android:scaleX="0.72" android:scaleY="0.72" android:translateX="18" android:translateY="18">
+        <path android:pathData="M26,20L48,40L26,60" android:strokeColor="#FFFFFFFF" android:strokeWidth="10" android:strokeLineCap="round" android:strokeLineJoin="round" />
+        <path android:pathData="M52,20L74,40L52,60" android:strokeColor="#FFFFFFFF" android:strokeWidth="10" android:strokeLineCap="round" android:strokeLineJoin="round" />
+        <path android:pathData="M28,78L72,78" android:strokeColor="#FFA7F3D0" android:strokeWidth="8" android:strokeLineCap="round" android:strokeLineJoin="round" />
+    </group>
 </vector>

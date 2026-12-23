@@ -169,7 +169,7 @@ object TypingReport {
         fun line(s: String = "") { out.append(s).append('\n') }
         fun f(v: Double) = String.format(Locale.US, "%+.1f", v)
 
-        line("Barta typing report (counts only, no typed text)")
+        line("NexBoard typing report (counts only, no typed text)")
         head.forEach { line(it) }
         line("Days: ${day.format(taps.first().time)} to ${day.format(taps.last().time)}")
         line()

@@ -102,7 +102,7 @@ object SettingsPages {
             setPadding(0, r.dp(2), 0, r.dp(16))
         })
 
-        // Status: whether Barta is the current keyboard, and the one button that fits.
+        // Status: whether NexBoard is the current keyboard, and the one button that fits.
         val status = r.card().apply { setPadding(r.dp(16), r.dp(8), r.dp(8), r.dp(8)) }
         val refreshStatus: () -> Unit = {
             status.removeAllViews()
@@ -237,7 +237,7 @@ object SettingsPages {
         return dialog
     }
 
-    /** The end of the screen: the version, and who made Barta. */
+    /** The end of the screen: the version, and who made NexBoard. */
     fun version(host: SettingsHost, into: LinearLayout) {
         val r = host.rows
         val ctx = into.context
@@ -249,16 +249,6 @@ object SettingsPages {
             setPadding(r.dp(12), 0, r.dp(12), 0)
             layoutParams = centred()
         })
-        // The maker's name opens their website.
-        into.addView(
-            r.linkButton(ctx.getString(R.string.maker_name)) {
-                runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(ctx.getString(R.string.maker_site)))) }
-                    .onFailure { Toast.makeText(ctx, R.string.maker_no_app, Toast.LENGTH_SHORT).show() }
-            }.apply {
-                setPadding(r.dp(12), 0, r.dp(12), 0)
-                layoutParams = centred()
-            },
-        )
     }
 
     private fun centred() = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { gravity = Gravity.CENTER_HORIZONTAL }
@@ -624,7 +614,7 @@ object SettingsPages {
         into.addView(status)
         val s = KeyboardSettings.load(ctx)
         val head = listOf(
-            "Barta ${AppUpdate.installed(ctx)}, height ${s.heightPortrait} %, theme ${s.style.name.lowercase()}, number row ${if (s.showNumberRow) "on" else "off"}, long press ${s.longPressMs} ms",
+            "NexBoard ${AppUpdate.installed(ctx)}, height ${s.heightPortrait} %, theme ${s.style.name.lowercase()}, number row ${if (s.showNumberRow) "on" else "off"}, long press ${s.longPressMs} ms",
         )
         val app = ctx.applicationContext
         Thread {
@@ -642,7 +632,7 @@ object SettingsPages {
         }.start()
     }
 
-    /** Is Barta the keyboard in use? */
+    /** Is NexBoard the keyboard in use? */
     fun isCurrentKeyboard(ctx: Context): Boolean =
         Settings.Secure.getString(ctx.contentResolver, Settings.Secure.DEFAULT_INPUT_METHOD)?.startsWith("${ctx.packageName}/") == true
 

@@ -16,7 +16,7 @@ object AiPrompts {
 
     fun system(instructions: String, examples: String): String = buildString {
         // Nothing personal here: this code is public. Who the user is belongs in the instructions setting.
-        appendLine("You are the writing assistant inside Barta, a phone keyboard. You turn what the user says or types into the finished message. Never answer it or reply to it.")
+        appendLine("You are the writing assistant inside NexBoard, a phone keyboard. You turn what the user says or types into the finished message. Never answer it or reply to it.")
         appendLine("The user speaks or types Bangla, English, Banglish (Bangla in English letters) or a mix, often informally, with pauses, repetitions and filler words.")
         appendLine()
         appendLine("## Which rule wins when two disagree")

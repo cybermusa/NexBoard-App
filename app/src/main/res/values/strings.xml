@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Barta</string>
-    <string name="ime_name">Barta</string>
+    <string name="app_name">NexBoard</string>
+    <string name="ime_name">NexBoard</string>
     <string name="subtype_english">English</string>
 
     <!-- Keyboard -->
@@ -26,7 +26,7 @@
     <string name="voice_speak_again">Speak again</string>
     <string name="voice_listen_again">Listen again</string>
     <string name="voice_meaning_title">Meaning in Bangla</string>
-    <string name="voice_need_mic">Barta needs the microphone. Allow it in Barta settings.</string>
+    <string name="voice_need_mic">NexBoard needs the microphone. Allow it in NexBoard settings.</string>
     <string name="voice_open_settings">Open settings</string>
     <string name="voice_mic_busy">The microphone could not start. Another app may be using it.</string>
     <string name="voice_too_short">The recording was too short.</string>
@@ -93,11 +93,11 @@
     <!-- Settings: header and setup -->
     <string name="settings_subtitle">Your Bangla and English keyboard</string>
     <string name="setup_title">Set up</string>
-    <string name="setup_enable">1. Enable Barta</string>
-    <string name="setup_switch">2. Switch to Barta</string>
-    <string name="setup_status_disabled">Barta is not enabled yet. Tap "Enable Barta" and turn it on.</string>
-    <string name="setup_status_enabled">Barta is enabled. Tap "Switch to Barta" to start using it.</string>
-    <string name="setup_status_ready">Barta is your current keyboard.</string>
+    <string name="setup_enable">1. Enable NexBoard</string>
+    <string name="setup_switch">2. Switch to NexBoard</string>
+    <string name="setup_status_disabled">NexBoard is not enabled yet. Tap "Enable NexBoard" and turn it on.</string>
+    <string name="setup_status_enabled">NexBoard is enabled. Tap "Switch to NexBoard" to start using it.</string>
+    <string name="setup_status_ready">NexBoard is your current keyboard.</string>
     <string name="test_field_hint">Type here to test the keyboard</string>
 
     <!-- Settings: appearance and layout -->
@@ -154,11 +154,8 @@
     <string name="version_footer">Version %1$s</string>
 
     <!-- New versions, from Barta's GitHub page -->
-    <!-- Who made Barta, at the end of the settings; a tap on the name opens the website. -->
-    <string name="maker_name" translatable="false">Mehedi Hasan</string>
-    <string name="maker_site" translatable="false">https://mehedi.help/</string>
     <string name="maker_no_app">No app on this phone can open it</string>
-    <string name="update_title">Update available: Barta %1$s</string>
+    <string name="update_title">Update available: NexBoard %1$s</string>
     <string name="update_summary">You have %1$s. Download: %2$s. Your words and settings stay.</string>
     <string name="update_downloading">Downloading… %1$d%%</string>
     <string name="update_failed">The update could not be downloaded. Check the internet and try again.</string>
@@ -166,7 +163,7 @@
     <string name="update_close">Close</string>
     <string name="update_page">What\'s new</string>
     <string name="update_check">Check for updates</string>
-    <string name="update_none">You have the newest Barta</string>
+    <string name="update_none">You have the newest NexBoard</string>
     <string name="update_found">There is a new version. See the top of this screen.</string>
     <string name="update_check_failed">Could not check. Is the phone online?</string>
 
@@ -212,7 +209,7 @@
     <string name="pref_pause_learning_summary">Stop saving new words for now. Password fields are never learned.</string>
     <string name="pref_dictionary_size">Learned words: %1$d</string>
     <string name="pref_clear_dictionary">Clear dictionary</string>
-    <string name="pref_clear_dictionary_confirm">Delete every word Barta learned from your typing? This cannot be undone.</string>
+    <string name="pref_clear_dictionary_confirm">Delete every word NexBoard learned from your typing? This cannot be undone.</string>
     <string name="pref_clear_dictionary_yes">Delete</string>
     <string name="section_advanced">Advanced</string>
     <string name="pref_log_taps">Log taps</string>
@@ -311,7 +308,7 @@
     <string name="backup_lock_summary">On: only your password opens the backup, and the Gemini key is saved too. Off: anyone who gets the file can read it, and the key is left out.</string>
     <string name="backup_password">Backup password</string>
     <string name="backup_password_set">Set. Tap to change it</string>
-    <string name="backup_password_none">Not set. Barta asks for it at your first backup</string>
+    <string name="backup_password_none">Not set. NexBoard asks for it at your first backup</string>
     <string name="backup_why">When do I need the password?</string>
     <string name="backup_why_text">You need it when the file leaves this phone: Google Drive, email, or another phone. The backup holds the words you typed, such as names and private words, and your Gemini key. Without a password, anyone who gets the file can read them.\n\nYou do not need it for a quick test file that stays on this phone.\n\nThe password is not in the file and cannot be recovered. If you forget it, that backup cannot be opened. The words on your phone are not affected.</string>
     <string name="backup_what">What is in a backup?</string>
@@ -323,13 +320,13 @@
     <string name="backup_restore_summary">Adds its words to yours and takes its settings</string>
     <string name="sub_backup_drive">Google Drive</string>
     <string name="sync_connect">Connect Google Drive</string>
-    <string name="sync_connect_summary">Pick your Gmail and tap Allow. Use the same Gmail on every phone. Barta sees only its own hidden folder, nothing else in your Drive.</string>
+    <string name="sync_connect_summary">Pick your Gmail and tap Allow. Use the same Gmail on every phone. NexBoard sees only its own hidden folder, nothing else in your Drive.</string>
     <string name="sync_account">Google account</string>
     <string name="sync_now">Sync now</string>
     <string name="sync_daily">Sync once a day</string>
     <string name="sync_daily_summary">By itself, when the phone is online</string>
     <string name="sync_stop">Stop sync on this phone</string>
-    <string name="sync_stop_confirm">Your words stay on this phone. The copy in Google Drive stays too, and other phones keep using it.\n\nTo delete that copy: drive.google.com → Settings → Manage apps → Barta → Delete hidden app data.</string>
+    <string name="sync_stop_confirm">Your words stay on this phone. The copy in Google Drive stays too, and other phones keep using it.\n\nTo delete that copy: drive.google.com → Settings → Manage apps → NexBoard → Delete hidden app data.</string>
     <string name="sync_stop_yes">Stop</string>
     <string name="sync_working">Working…</string>
     <string name="sync_busy">Still working. Try again in a moment</string>
@@ -359,11 +356,11 @@
     <string name="problem_password">Password needed: the backup is locked with another password. Tap to type it.</string>
     <string name="problem_access">The file cannot be opened</string>
     <string name="problem_offline">No connection to Google. Check the internet and try again.</string>
-    <string name="problem_need_google">Google needs your permission again. Tap to pick your Gmail and allow Barta.</string>
-    <string name="problem_not_registered">Google does not know this copy of Barta, so it cannot connect. Install Barta from its GitHub page.</string>
+    <string name="problem_need_google">Google needs your permission again. Tap to pick your Gmail and allow NexBoard.</string>
+    <string name="problem_not_registered">Google does not know this copy of NexBoard, so it cannot connect. Install NexBoard from its GitHub page.</string>
     <string name="problem_no_google">This needs Google Play services, and they are missing or too old on this phone. You can still save to a file.</string>
     <string name="problem_drive_full">Your Google Drive is full. Free some space and sync again.</string>
-    <string name="problem_bad_file">This is not a Barta backup, or it is damaged</string>
+    <string name="problem_bad_file">This is not a NexBoard backup, or it is damaged</string>
     <string name="problem_failed">It did not work. Try again.</string>
-    <string name="pref_clear_dictionary_confirm_sync">Delete every word Barta learned from your typing? The next sync also deletes them from Google Drive and your other phones. This cannot be undone.</string>
+    <string name="pref_clear_dictionary_confirm_sync">Delete every word NexBoard learned from your typing? The next sync also deletes them from Google Drive and your other phones. This cannot be undone.</string>
 </resources>

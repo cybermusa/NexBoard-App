@@ -22,8 +22,8 @@ data class Release(val version: String, val apk: String, val sha256: String, val
  */
 object AppUpdate {
 
-    private const val PAGE = "https://github.com/withmehedi007/Barta-Keyboard/releases/"
-    private const val LATEST = "https://api.github.com/repos/withmehedi007/Barta-Keyboard/releases/latest"
+    private const val PAGE = "https://github.com/cybermusa/NexBoard-App/releases/"
+    private const val LATEST = "https://api.github.com/repos/cybermusa/NexBoard-App/releases/latest"
     private const val FOLDER = "update"
     private const val K_LATEST = "latest"
 
@@ -86,7 +86,7 @@ object AppUpdate {
     /** Downloads the APK of [release], or takes the one already here, and checks it. Blocks. */
     fun download(context: Context, release: Release, onPercent: (Int) -> Unit): File {
         val folder = File(context.cacheDir, FOLDER)
-        val file = File(folder, "Barta-${release.version}.apk")
+        val file = File(folder, "NexBoard-${release.version}.apk")
         if (file.length() == release.size && sha256(file) == release.sha256) return file
         folder.deleteRecursively()
         folder.mkdirs()
