@@ -1036,8 +1036,19 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
         val nextWord = settings.nextWordSuggestions
         val byLetters = activeLanguage.phonetic
         val fix = phonetic.letters.takeIf { it.isNotEmpty() && settings.phoneticFix }
+        // While Bangla is typed with English letters, the strip is: letters | Bangla | another word.
+        val english = phonetic.letters
         suggestThread.execute {
-            val list = runCatching { suggester.suggest(ctx, lang, personalized, nextWord, byLetters, fix) }
+            val list = runCatching {
+                val found = suggester.suggest(ctx, lang, personalized, nextWord, byLetters, fix)
+                if (english.isEmpty() || ctx.prefix.isEmpty()) {
+                    found
+                } else {
+                    // The middle one is what a space puts in; the left one is the letters as typed.
+                    val main = fix?.let { suggester.soundFix(ctx.prefix, it) } ?: ctx.prefix
+                    listOf(main, english) + found.filter { it != main && it != english }
+                }
+            }
                 .onFailure { Log.w(KEYS_TAG, "suggest failed", it) }
                 .getOrDefault(emptyList())
             mainHandler.post {
