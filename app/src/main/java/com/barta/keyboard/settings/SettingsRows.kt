@@ -283,7 +283,7 @@ class SettingsRows(private val activity: AppCompatActivity, private val prefs: S
     ): ExpressiveItem {
         val outer = dp(20).toFloat()
         val inner = dp(4).toFloat()
-        val shape = GradientDrawable().apply {
+        val cardShape = GradientDrawable().apply {
             setColor(cardColor)
             cornerRadii = floatArrayOf(inner, inner, inner, inner, inner, inner, inner, inner)
         }
@@ -292,7 +292,7 @@ class SettingsRows(private val activity: AppCompatActivity, private val prefs: S
             gravity = Gravity.CENTER_VERTICAL
             minimumHeight = dp(68)
             setPadding(dp(16), dp(14), dp(16), dp(14))
-            background = shape
+            background = cardShape
             clipToOutline = true
             foregroundRipple(this)
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
@@ -302,7 +302,7 @@ class SettingsRows(private val activity: AppCompatActivity, private val prefs: S
         }
         val badge = FrameLayout(activity).apply {
             background = GradientDrawable().apply {
-                shape = GradientDrawable.OVAL
+                this.shape = GradientDrawable.OVAL
                 setColor(raisedColor)
             }
         }
@@ -323,7 +323,7 @@ class SettingsRows(private val activity: AppCompatActivity, private val prefs: S
             show(str(summary))
         }
         row.addView(col, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        return ExpressiveItem(row, shape, outer, inner)
+        return ExpressiveItem(row, cardShape, outer, inner)
     }
 
     /** One of a few choices: the current one as the summary; tap opens the choices under the row. */
