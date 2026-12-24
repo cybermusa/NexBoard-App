@@ -17,35 +17,80 @@ jobs:
       - name: Apply latest changes
         run: |
           base64 -d <<'B64' | gunzip > /tmp/fix.patch
-          H4sIAOoKLGsC/61W3XLiNhS+5ym0e7FjD2BwACebadolDNsyZZMM0OQyI2zZaCMkV5JJaCeP0bs+
-          XZ+kR/6JbRLYTVMPMxbS+T/f+ayAhiFqtyOqEe7gOO4o6XfWmPLOV7zBHV+sO0ssNe7cke1SYBl0
-          6Jp0zs3WZE3mRG6oT5w7jZZv0W5QHpAH1O+6/fDoxHFO3GXgdQfI7Xa9fr/RbrffFl2j2Wy+McJP
-          n1C71z1peahpXm4PwY7PsFJoRxqdogmPE/2F6JUI8k3LbqFfcxfXlNw7U6o04US20BXmhA19TQVv
-          oOK5gYqI+5FYx1g7EdETrohWI8G1FIwRad230L0TEF9IY852qBrGMcESc59MabTSF3hDI2ysQnwK
-          nSG9ImviMHOW+XlsoEbTLMSGSEkDgsKEI8HnK3GfZjAjvycEwgyskOFImbx0C/mChzQarTCPyCk6
-          F4IRzO2nFfozM2oeGiKLrMVXOofI/BV6d4Z4whj68AG9q5qxq0rmIQ9Uj0vFhShqZ9ml4GO5lEQn
-          kiOVxEQ6+zOoB5+bAjNZPXbK8JlyqlapGVNiK0z/Ux6lW2XmEPtT3HeVFv/k+KYZbMjYlaBcE6kg
-          +jJFHowSqYT8IgKARyN49STGBjidtEwphlJcff8o7lHPZ9Fb9v1j33Ocpds79gbuf5jFfQ5eMYz7
-          TJhpHHgfzTSa13E5jBXUAO6tBrJhHqeUw84Ub0WiLYCAJg867VvWjljSDdYEbTBDgBe5PUULkDDO
-          MohUBQAB6UlF5pkRP23sKdpzCrCR55ofsiCJSphW9dDTtD2313IHqOm5/dZR/0Di1YdynyUB+Qyp
-          X+EgABADIYSYKVKX09uYhBg47MywlRFXjiRRwsBiUbe6BtCSyWIkmJBWTjF4SZjdaO+I/QKF2xU1
-          xdyRNFvgPvdmuG+uJQRszRyVLpyUUW5VmuptZqEW0ho/mKoZznPrtAInNzTQKzgJYuvj0Y4iYYzG
-          iv5h0jeR/qYpU85CJtyHvgy1M18MZ4u6TiSBZ/UWNH7OVs5ofLEYz26vx7PFZDSc1iPYUEWXlOUa
-          lxfj0tpjuczwAxIp8RSFd2Bk2LZKN3llz7F/F0mRAKNUaot9n9RqU+HLAsR5oi+7qQVujuZZadxB
-          WD87gK7mq9HV/Aa6soa/JHUQIc3vQ8gr2lntVz7RB8uJdssJ0u//+fuv989PikL3wmzke55hOq/v
-          HWS6FwKLKWMOtCSNKKW2Fsq45AquCmtlVf84N7Ph1e3oEvK9WNTlake2vcdBBtsdDzBoR3D5gZd7
-          Yj9VA1ogI8rnGvg+m0bXRo+VNtUMF3D9P4LfH8FRGsHLqdVauhNGt4Vc+IX765LD44XK9LPSwLuq
-          XSgaK8+V3J6XafVSrRQhg6PWCSDEg2+D+w2IPBafPXPNUXBTskxSpyij2RYKDZGYD4/SP6QGfqxd
-          z9JvIFaLDMApR1N1IeC6Futt9YKTws3RpVzJ80VBnBodmtviM3s2up7MJ+fTMbCzIhllNusunhnJ
-          wzuoWkDqgLZRyFRzO6X2/gQO+EblbXUNd80RZmwJzK2sJaP8zt6l/0tDJ1omZPeg7rSI7V8qQXus
-          yg0AAA==
+          H4sIAHeELGsC/70aa3PbuPG7fwWSmbshLQp6WQ+7sVPFcS5q/RrbvVz7RQOJoMUzRbIgJdnNpb+9
+          uwAhghTl+HGpJxORwGJ3sdg36PqeR+r1Wz8lrMHiuJGIaWPO/LDxO1uyxjSaNyZMpKxxxx8mERNu
+          w5/zxgccGs35NRdLf8rpXUomr1m944cuvyeD1sTtNbuUtluDbn/SIa1ms7e3t1Ov11/H3U6tVnsl
+          h3/9K6kPek6P1OD/PoHXacCShJRAyQEZhfEiPePpLHKzQct2yN8z/L/6fEVP/STlIRcOuWQhD4bT
+          1I/CHYJ/sfCXLOUkgP/8EI5lyQRJZ3zOD9Y4bvD1EXCPc3fCpndyxafsZYfs1MwVCOgjq1dRlGZc
+          4yMy+J4cknARBEUauOLO2MZBYVOPrhkKziQ4Ppyyh2iRbodPoxikekA+CTbnJWA8hnan47SapNbu
+          7Dmt9o87CvxrNMgwCEjyAFBzAqqSOCSMUhKFwQMJ2dK/ZbgASCeWfYAHhUBkGLoi8l3iCrZKQMyJ
+          73I5qeVXoLAC9Y9WxJohFAtdkqz8dDqra2AyWaRpFCY2mbKQTDgRPI5Eyl3CEsJgMEYekDAl15wX
+          z5LmpPD1OJrHLKUJTy/CYRwHD18k8VEII4kWhiVgsU2+krGDzMMMqR/t1InxhxAUKMqFcDoKjN7y
+          VKGyTLwZ0ZuHmFMlSiUwEgmyDc71kzhgD8eLFM7fsm06iUAIc6XE+m/J4GyYx/8fDBQpy/3Dkmug
+          nhFERmjAvdSRPFHh3870s2Le3jFRZCznY9+0jarJ7BBhb0gsBzNtECbvloUptDAYZfCTjyuTgmF4
+          kDbU6fTRl3X2ms7gx1pQsoi5oFF4HIWef7sQ0l6OZyy85a4VokLiuCGZReyCJ5A+zjKGGSrrNU9T
+          P7xNbiIkbRlnIvhk4QeuchfmxFqO76ng/17wJJVqn51ZRgAlLx+iJRcCzdBbhGDk1zOQo3spuMcF
+          D6dc8x3DSHJAytPJewePACZSAWy+BxNS0u41pcfq9LpOu/9j5X23RLWUUoLz1o+F+SC6vWGxOb0e
+          +vln8oa7fhoJ6ieXwOMqMp0VLEYJgVm8pyz052cFJHEUL+KhHM6dBZpoAE4tATeFdip4Ei0EyIpO
+          TY2gkfB5mMpncnhICupCL65GJ+c3w5vRxfn4dHj+8fp4eHmSnzHSmHq327EXQd15ATIzdJC68KdJ
+          EdTkHCi8mstkKjgPP7sxeiyPWIgzG+PoLj7G5Ig0bbI5TtPoUxAx0G3Cg4TDJuhMTl369zBAGjji
+          cgg16UORpp98AY2+EJ+iwM22kcxZEIApXEsSMJ3OkPIh6TWb5I8/TL5Kk6gga6EY5omEJizhH/XO
+          ciCylsX46uLL+OOl2sDlxdXN1XB0kw0WNQZ8xhQEvYlrrWxq86fr85E4S7OXECUF89McNyiwiFZK
+          ppf3gD7jeVflWDSZAS4EuZ6ygMOwZqSByagHA9v0plr2+T6sP2MjNqg1YhyFVrfpkFanaRfpQb5x
+          Fa3kITxvZzkaSEjQz2CGUWcrcHBE8YA+ax4fEMiZPZhjE8ACoXE6IykTt5gjgE1MMYBO0wZIxk8b
+          HmichFOqlBSIQI4zA19N+P0UUlTYrIrkCpQk6FrBeZM42zqx/rvX/klG7NwoYWzwk02LMuCex8Ep
+          LjlIIsk0aC3PZBatzhfzCRcwa5M92u14SuR71JQCIpqze+nhN7WwSfcG2TJ4bJfWLTPxnbF7fRiW
+          lVv+7hqxTeqF00mjKICcSqmnPuthespZklqt9sCz4bQK2ysx7IeaYInhTjtjt9MrMQt8uAajqxkI
+          /2sx18nlXT8i3T2vOFtwLwDQKwNIujgxMCa+lbw36hZ3NRdajXN111tzcJMXnmWy7WxIvCw7vdrM
+          4jZcQYGHXdOdmvHPD4FfH1MUM3nAKN/fb8koP2h1fnhdEsD0hXcepedQFVkYsS+Z6wBBP5Y45CKH
+          8Hn0u589LyOgkz0zPTiPhB6b83AhH20K9n3CwLC/kiUm/sWkFRRrSd5A8EOhYzxY0hh0GTzJG1Wk
+          2TL5hGxrDrmCzNOWtpnkFh29Nu+nZQZvfmxmYHBTjvYvoQx2LiWauYDnBXxlN709mNxVDscGBzEK
+          IQMoaXe73TQTZRQ+KLykrJDldl2o4da7hUOMMZ2RS+jJ2cXfRmiwbmzJ5/Hl8PzkdHw2Ooc4bW/H
+          YRlIfr0YHZ9gKmGMDUd2hnZYxll7Jl/KCWxy5xgytx9B+3RWFaXho2RIlbtrFgo7Uy1WLPnsu+Bc
+          ZPVGl37iT3yIlw+oZNL6fx1djz6cnuy4L2rPFev/5zXnymuz1pzn9QZue0Kpt99tuy3vha25DezP
+          bMxtrEe/2+o7rQ6pwU+7m3vdAqgFNp/y+/QAbRgfbFLoL+l5LNiykGf00+RkCIsRVcV8VhLpeWUg
+          jd1dkllf5Mnej9FEIixVvSLZFnCwj4Ov8SwKdXcnIX5KyW5D6TBiw1aDbsd4IpoXEYYuyRJSMpUt
+          iwQSANmMyPoQWQsix4msI4Ru4TRzc9HtOJjIYSWe7wATDWy0hgxDgAELLGDB14LWf57PZXUiZ4tT
+          d5zHxwFnwrIreiVYqBf7MLgnjLF669mz2r98sc0MR2ZKuRgOpUzQR5j7PVRvOJzv7FDLFI4sXQgj
+          lphixeeSwzaz9oJU5csjwIZUFelHYE2x1bKUS8kPlenkHnwhNpbmhE1AgUsain0/8H5/QdGSyYOc
+          VZkqqs/6lHG9DG4tyIGrTxktdK/v9Emtu+/s/1n2mZec2NUCZww+WgvHyfbxQXVNlRFappvGri6k
+          UGkKpckWEai10jIjGM873wkcKFtyWuJDnkaWdyNTMqjjQ41YmZS+XzuuA3xWWuShVqJVNCBGxMzF
+          gulDpn2w50s1YkFRqP7phuMWNc+RnKK2Q/Az9DCfvJJKD7NbaZdKBYOVNTHJT46+grdvpS4cKOgL
+          Qt/6oZBIPz38bVufhcAen+x57RalrfakP+hPXhACt1J4RhjcikNejbRb2NbFH7MCMUErTc2c2LCx
+          6UII1cMIpDGS9wfa4RXggGE/kOU+JLsrbBtBeWtqWb2gVnbe0dopVBc5nncQPLxN7ypzqKwtdWiQ
+          bZDKHsy6YP78C9tW4mp070hnr+lh+mbNEHo32wlMNeSUXU6+IUVs065XTjb1qiPsmkmEkEhqnC3a
+          7noOZpeDjYU6fUTQDQtZdxjUTgBBdjhUjrw/KLQTcKzQohPkgawt+CaKq05AI4TaONGF4AgNgLtQ
+          Dwq8KYEXB5+wNlQXci307+1O37xMeLnSybAeCWKBrmMcAlIUHpMNIC2OO3kPwh+o0rpdsoDUbBMU
+          lesNgvnJdcymXNjliqjQSgOlAbRX8PPJugc/Lg+vQdoOSLGmjkC+4RxwUC8BCFR/DVU6ZJPOLYt/
+          wxgG6lHQVAeRYuXXBq3bvnyDTYnvMTaLACU2q8gQCFVTOP4aVEfyCY4Wz8aRxJ21UlSs/rY5dI94
+          7lbqYqTbApWpdboDMzV4neYYd2EU/AIPrv3/cEzWTvULPTv5OPrHmTZKswskK+0m2KbIOq+Wqr4H
+          6Id2IfSnKRdJNUFtuUV8suqfQ34sfBZg57DT6q9bh9jSqxJarVJ1/eR8MQfr/ehDVISwL/clt4CP
+          Gzz3e1XIpUguIcKkFMWnhCNxbZpC1sP4gpmpsi0tjq63yeN26J5XbbcrGVPW/MzBoS4EvwG2LHm0
+          1Sa8Aqcq6UAyjs94NFIWu4dqvEFWz9q3TFHBh7VapLbX2Xfarw6duiTC4gS/AZDuxpqycMkSWC1/
+          4bwOlNluRtwoiIS+IVqIJBJnkcuH0jXYmYtnU9m9l4qkRmawt52q/Wp08jc/5WqJVGivQm/qcBuO
+          VOtwpy1N4wMLbwP2CQRB5VWtlolj0IHMHAXxgYlzSO1xJvVDXGLJCymg7jFAatvlSzhAgOEOJImB
+          XiqIiakALxSR69w6yjf3L9igU8JRtLRuzzMAfqA0tiix3u/m9QXObBpkf1C6BEgesUQ5XCokkswG
+          M/xgiIm2xHJBsD4LZZ3ZigYsKF8yPHFrpVTImxdZ90CA+iq3aFQPUg5oNVz8s5x0vtm0s1JuoKyX
+          ohJKuWzXRmdN5jfs6wPhOrG8OWWJNNka8AwVn3zBC522Z2pFKdSXqUrAVxKois5QEp9l+k/wjkw1
+          pJjANFB97bSa+YGqkZWoCLb3E1oUY9GS5G3xpmCzfP75FZ6+xWvo70Au2S2w8PQSbyuCrMbr9/sT
+          192jtM8H/XbTfUGNt53EM4q87Uhkvr0/kFUe/KiOZzT5HbPAAnA5LQIXVniXJ4VXiKXxifRcG/5u
+          OsPrI4C3NgP/FU3k9y4UP4sZK884hmcs9jeh1dWV1RuQNMqXZquy+2OHDJpV02EkwDU6ZL9XNcux
+          pzVOwXfaFXRvZdvs6/ZMegbTOtxf5x/GMNcCq4mojvHlbwsq8VXVmObfDGvbfkddiz4GdnRI9psI
+          tt/bDqYzz0GzGqYiofxWISHVWPxK1NFhdVeJbRYlqTzqhOLFo2VvZ4zGixQbWhti/Xwy+uXzzVh/
+          A+JkNF+Ban0F9xRcKiZvgRAU9gYoZpDpG1ehuNOnSLJsaILKXiiaTrWhZIrkyMtTh3xfVm5JBR2S
+          fQwC/zm5VUiy4+wzj+dytb7z/x5bhtzd8rcsfypjqvYaq1Jn69Q4WcznTDxUMHx6cnNzcjW+Hv1L
+          8qoWXUt0g6ewuT1egbI0JHTSUGsTej8Pys6+GiqLPPudLp/2BpROmk23xR+LPFvwVISXLZDy0qzd
+          xhiCP60mxBB1CO8UGAkhjTl8q2SLH/eMQ/nJzBiygbdHpzhC1Ahm0+8y5EdbceCHzWMsT5K3R5/x
+          68ogCm/raKYJkcPPQaFPWKFSeYpKmKczJiB4gNli1yj73BqqHhHCUE5iba1VZMzgBRTUBZ56LWEo
+          ri7Gr7dHx+rhKWtUUHt7dC5/n7IiD3Rvj9RFzg08P0GIRY/z9kjbiP7Ey9JT9pORrR1FBbb8A6Tv
+          ozNsGFRMvsjqPF/5P+JQl2KsMgAA
           B64
           if ! git apply --reverse --check /tmp/fix.patch 2>/dev/null; then
             git apply /tmp/fix.patch
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git add app
-            git commit -m "Fix emoji search cursor alignment and auto-exit on chat input tap"
+            git commit -m "Make keyboard layout fully responsive across screens, cutouts, orientations, and height presets"
             git push
           fi
       - name: Signing key and version
