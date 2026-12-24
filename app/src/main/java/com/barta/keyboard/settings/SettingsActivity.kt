@@ -11,7 +11,6 @@ import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Bundle
 import android.provider.OpenableColumns
-import android.text.InputType
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -44,8 +43,7 @@ import java.util.Locale
 
 /**
  * Pixel Expressive (Android 16) settings screen: a clean home page with segmented category cards
- * and live search, dedicated slide-in sub-pages for each settings group, and a live test field
- * pinned at the bottom so keyboard changes can be tried immediately from any page.
+ * and live search, plus dedicated slide-in sub-pages for each settings group.
  */
 class SettingsActivity : AppCompatActivity(), SettingsHost {
 
@@ -64,17 +62,13 @@ class SettingsActivity : AppCompatActivity(), SettingsHost {
     private lateinit var subTitle: TextView
     private lateinit var subScroll: ScrollView
     private lateinit var subContent: LinearLayout
-    private lateinit var testField: EditText
 
     private val groupItems = LinkedHashMap<SettingsGroup, SettingsRows.ExpressiveItem>()
     private var subRefreshers: List<() -> Unit> = emptyList()
     private var open: SettingsGroup? = null
     private var searchOpen = false
-    private var keyboardUp = false
     /** This screen was only built again (phone turned, dark mode). */
     private var turned = false
-    /** The keyboard was up when a dialog took the focus: bring it back afterwards. */
-    private var keyboardWasUp = false
     private var reportText: String? = null
     /** Barta itself opened what covers this screen (file picker, installer, browser): coming back is no new visit. */
     private var ownTrip = false
@@ -130,7 +124,6 @@ class SettingsActivity : AppCompatActivity(), SettingsHost {
         pageContainer.addView(subPage, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
 
         root.addView(pageContainer, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
-        root.addView(testBar())
         setContentView(root)
 
         ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
@@ -143,7 +136,6 @@ class SettingsActivity : AppCompatActivity(), SettingsHost {
                 // Only after the new padding is laid out is the row known to be covered.
                 v.doOnNextLayout { v.post { row.requestRectangleOnScreen(Rect(0, 0, row.width, row.height), true) } }
             }
-            keyboardUp = insets.isVisible(WindowInsetsCompat.Type.ime())
             insets
         }
         onBackPressedDispatcher.addCallback(this, back)
@@ -283,39 +275,6 @@ class SettingsActivity : AppCompatActivity(), SettingsHost {
         }
         page.addView(subScroll, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
         return page
-    }
-
-    /** The test field, styled as a Material 3 pill right above the keyboard. */
-    private fun testBar(): LinearLayout {
-        testField = EditText(this).apply {
-            id = R.id.settings_test_field
-            hint = getString(R.string.test_field_hint)
-            // Like a chat box: sentence capitals and new lines, so auto-caps can be tried here.
-            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES or InputType.TYPE_TEXT_FLAG_MULTI_LINE
-            setTextColor(rows.textColor)
-            setHintTextColor(rows.subColor)
-            textSize = 15f
-            maxLines = 3
-            background = GradientDrawable().apply {
-                cornerRadius = rows.dp(24).toFloat()
-                setColor(ContextCompat.getColor(this@SettingsActivity, R.color.settings_raised))
-            }
-            setPadding(rows.dp(18), rows.dp(11), rows.dp(18), rows.dp(11))
-        }
-        val wrap = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setBackgroundColor(ContextCompat.getColor(this@SettingsActivity, R.color.settings_background))
-        }
-        wrap.addView(
-            View(this).apply { setBackgroundColor(ContextCompat.getColor(this@SettingsActivity, R.color.settings_divider)) },
-            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, rows.dp(1)),
-        )
-        val inner = LinearLayout(this).apply {
-            setPadding(rows.dp(14), rows.dp(8), rows.dp(14), rows.dp(10))
-            addView(testField, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-        }
-        wrap.addView(inner)
-        return wrap
     }
 
     private fun openSearch() {
@@ -458,11 +417,6 @@ class SettingsActivity : AppCompatActivity(), SettingsHost {
             .start()
     }
 
-    /** Brings the keyboard back on the test field after a dialog closed it. */
-    private fun showKeyboard() {
-        if (!keyboardUp) WindowCompat.getInsetsController(window, testField).show(WindowInsetsCompat.Type.ime())
-    }
-
     /** Every visit to the settings looks for a new Barta; turning the phone is no new visit. */
     override fun onStart() {
         super.onStart()
@@ -519,10 +473,6 @@ class SettingsActivity : AppCompatActivity(), SettingsHost {
         if (hasFocus) {
             // The keyboard picker is a dialog: refresh when it closes.
             refresh()
-            if (keyboardWasUp && testField.hasFocus()) root.post { showKeyboard() }
-            keyboardWasUp = false
-        } else {
-            keyboardWasUp = keyboardUp
         }
     }
 
