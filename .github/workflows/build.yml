@@ -17,21 +17,45 @@ jobs:
       - name: Apply latest changes
         run: |
           base64 -d <<'B64' | gunzip > /tmp/fix.patch
-          H4sIAIV0LWsC/7VRXWsUMRR9z6+49GVnmEmya2u1BbUqCosKq0KfhJJJ7tjrZjJDkp1t8aW/pT/N
-          X2KyHxaKb0svgVzuPbnn3BNDbQuc/6QISqphkMFr2Sly8pcaldR9Jxvlo5JLvG165Y2kDuW7XJp3
-          +B39SBrFMkJzyGtGzuANnDZnxwYbIaYzPG6TsNl0enpywjjnh6ljVVUdqPDiAvjs2dnz+iVUm/sF
-          pJK2KgR4BIdzmLthFb9gvO7NrliUNXzacVwSrsVnChEd+hoWyqF9qyP1jgGDHIOnUUWEduUgXPfr
-          hUrgBVlbaEvDOSTdYqNb7HWL3Nhm71NWwu/tpBx926JHk+tzA68gQwUZxveAUdlEiWPSldrUwoZG
-          BHSBIo1YwtGfu/v/niNAG3A7MuJNFB4Hq9K+E8YnNUxgUoroqStKVj0p3Q/3iO7f+plgRycofOiG
-          eFuUJXiMK+8eYLHvbfL0jciGf12RXm4M/yaMV2vVWBSkrzLx1ZB/o96vkKyGEfjrh0k50r98RDSN
-          0stiLNlfX+Ygk2gDAAA=
+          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
+          Nbbh9Wxa7uppGf3XGl6Mf9WNxt/37kmufhMAAA==
           B64
           if ! git apply --reverse --check /tmp/fix.patch 2>/dev/null; then
             git apply /tmp/fix.patch
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git add app
-            git commit -m "Fix newline char literal in BartaImeService quick-paste pill"
+            git commit -m "Keep total keyboard height constant across AI, Voice, Clipboard, and Emoji panels"
             git push
           fi
       - name: Signing key and version
