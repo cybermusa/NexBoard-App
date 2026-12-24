@@ -79,6 +79,25 @@
     <string name="clip_empty">Text you copy shows up here</string>
     <string name="clip_pin">Pin</string>
     <string name="clip_delete">Remove</string>
+    <string name="clip_title">Clipboard</string>
+    <string name="clip_pinned">Pinned</string>
+    <string name="clip_paste">Paste</string>
+    <string name="clip_unpin">Unpin</string>
+    <string name="clip_edit">Edit</string>
+    <string name="clip_delete_short">Delete</string>
+    <string name="clip_undo">Undo</string>
+    <string name="clip_deleted_one">1 item deleted</string>
+    <string name="clip_deleted_many">%1$d items deleted</string>
+    <string name="clip_off_notice">Clipboard is turned off</string>
+    <string name="clip_select_items">Select items</string>
+    <string name="clip_selected_count">%1$d selected</string>
+    <string name="clip_type_url">URL</string>
+    <string name="clip_type_phone">Phone</string>
+    <string name="clip_type_email">Email</string>
+    <string name="clip_edit_title">Edit clip</string>
+    <string name="clip_edit_hint">Edit copied text</string>
+    <string name="clip_save">Save</string>
+    <string name="clip_cancel">Cancel</string>
 
     <string name="emoji_tab_search">Search emoji</string>
     <string name="emoji_search_short">Search</string>

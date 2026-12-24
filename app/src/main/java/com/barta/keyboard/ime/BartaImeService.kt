@@ -850,7 +850,7 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
         val portrait = cfg.orientation != Configuration.ORIENTATION_LANDSCAPE
         val maxPanelDp = ((if (cfg.screenHeightDp > 0) cfg.screenHeightDp else 640) * 0.48f).toInt().coerceAtLeast(220)
         area.minPanelHeight = when {
-            portrait && p == Panel.EMOJI -> dp(minOf(EMOJI_PANEL_MIN_DP, maxPanelDp))
+            portrait && (p == Panel.EMOJI || p == Panel.CLIPBOARD) -> dp(minOf(EMOJI_PANEL_MIN_DP, maxPanelDp))
             portrait && (p == Panel.VOICE || p == Panel.AI) -> dp(minOf(AI_PANEL_MIN_DP, maxPanelDp))
             else -> 0
         }
@@ -863,7 +863,7 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
         if (view == null && wasHidden) fadeIn(kv)
         if (p == Panel.CLIPBOARD) clipboardPanel?.refresh()
         if (p != Panel.MORE) scheduleRefresh()
-        topBar?.visibility = if (p == Panel.EMOJI && emojiSearch == null) View.GONE else View.VISIBLE
+        topBar?.visibility = if ((p == Panel.EMOJI && emojiSearch == null) || p == Panel.CLIPBOARD) View.GONE else View.VISIBLE
         updateToolbarActive()
     }
 
@@ -1264,6 +1264,7 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
 
     /** Saves what was just copied (the keyboard may read the clipboard while it is the active one). */
     private fun captureClip() {
+        if (!clipboard.enabled) return
         val clip = try {
             clipboardManager?.primaryClip
         } catch (_: SecurityException) {

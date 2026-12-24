@@ -21,6 +21,7 @@ data class Clip(
  * Local clipboard history. Stored only in the app's private files (excluded from backup) and
  * never synced. Sensitive items are kept in memory only and deleted after [SENSITIVE_KEEP_MS];
  * other unpinned items go after the time chosen in settings; pinned items stay until removed.
+ * Always keeps each copied entry intact as a single card (never splits multi-part text).
  */
 class ClipboardHistory private constructor(context: Context) {
 
@@ -29,6 +30,15 @@ class ClipboardHistory private constructor(context: Context) {
     private val items = mutableListOf<Clip>()
     private val listeners = mutableListOf<() -> Unit>()
     private var nextId = 1L
+
+    /** Whether new clipboard copies are recorded (Gboard-style header toggle). */
+    var enabled: Boolean
+        get() = prefs.getBoolean(ENABLED_KEY, true)
+        set(value) {
+            if (enabled == value) return
+            prefs.edit().putBoolean(ENABLED_KEY, value).apply()
+            listeners.toList().forEach { it() }
+        }
 
     init {
         load()
@@ -48,7 +58,10 @@ class ClipboardHistory private constructor(context: Context) {
         return items.sortedWith(compareByDescending<Clip> { it.pinned }.thenByDescending { it.time })
     }
 
+    fun getById(id: Long): Clip? = items.firstOrNull { it.id == id }
+
     fun add(clip: ClipData?, now: Long = System.currentTimeMillis()) {
+        if (!enabled) return
         if (clip == null || clip.itemCount == 0) return
         val text = clip.getItemAt(0).text?.toString() ?: return
         if (text.isBlank()) return
@@ -74,8 +87,53 @@ class ClipboardHistory private constructor(context: Context) {
         changed()
     }
 
+    fun setPinnedMany(ids: Set<Long>, pinned: Boolean) {
+        if (ids.isEmpty()) return
+        var anyChanged = false
+        for (i in items.indices) {
+            if (items[i].id in ids && items[i].pinned != pinned) {
+                items[i] = items[i].copy(pinned = pinned)
+                anyChanged = true
+            }
+        }
+        if (anyChanged) changed()
+    }
+
+    fun update(id: Long, newText: String) {
+        if (newText.isBlank()) return
+        val i = items.indexOfFirst { it.id == id }
+        if (i < 0) return
+        items[i] = items[i].copy(text = newText)
+        changed()
+    }
+
     fun delete(id: Long) {
         if (items.removeAll { it.id == id }) changed()
+    }
+
+    /** Deletes matching clips and returns them so Undo can restore them. */
+    fun deleteAndReturn(ids: Set<Long>): List<Clip> {
+        if (ids.isEmpty()) return emptyList()
+        val removed = items.filter { it.id in ids }
+        if (removed.isNotEmpty()) {
+            items.removeAll { it.id in ids }
+            changed()
+        }
+        return removed
+    }
+
+    /** Restores previously deleted clips (for Undo snackbar). */
+    fun restoreAll(clips: List<Clip>) {
+        if (clips.isEmpty()) return
+        var added = false
+        for (c in clips) {
+            if (items.none { it.id == c.id }) {
+                items += c
+                nextId = maxOf(nextId, c.id + 1)
+                added = true
+            }
+        }
+        if (added) changed()
     }
 
     fun clearUnpinned() {
@@ -146,6 +204,7 @@ class ClipboardHistory private constructor(context: Context) {
         const val SENSITIVE_KEEP_MS = 60_000L
         private const val MAX_UNPINNED = 60
         private const val LAST_SEEN = "last_seen_hash"
+        private const val ENABLED_KEY = "clipboard_enabled"
 
         @Volatile
         private var instance: ClipboardHistory? = null
