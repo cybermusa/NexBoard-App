@@ -141,7 +141,7 @@ class ToolbarView(
             }
             val slot = TextView(context).apply {
                 gravity = Gravity.CENTER
-                setTextSize(TypedValue.COMPLEX_UNIT_DIP, if (material) 17f else 15f)
+                textSize = if (material) 17f else 15f
                 includeFontPadding = false
                 if (material) {
                     typeface = KeyFonts.regular(context)
@@ -176,7 +176,7 @@ class ToolbarView(
         }
         more = TextView(context).apply {
             text = "•••"
-            setTextSize(TypedValue.COMPLEX_UNIT_DIP, 9f)
+            textSize = 9f
             gravity = Gravity.CENTER
             setTextColor(theme.hint)
             contentDescription = context.getString(R.string.suggest_more)
@@ -219,7 +219,7 @@ class ToolbarView(
         ToolbarButton.NUMPAD -> {
             numpadLabel.apply {
                 text = "123"
-                setTextSize(TypedValue.COMPLEX_UNIT_DIP, 8.5f)
+                textSize = 8.5f
                 typeface = Typeface.DEFAULT_BOLD
                 gravity = Gravity.CENTER
                 includeFontPadding = false
@@ -449,7 +449,7 @@ class ToolbarView(
         val labels = listOf(word, context.getString(R.string.suggest_remove), context.getString(R.string.suggest_cancel))
         slots.forEachIndexed { i, slot ->
             slot.textScaleX = 1f
-            slot.setTextSize(TypedValue.COMPLEX_UNIT_DIP, if (material) 17f else 15f)
+            slot.setTextSize(TypedValue.COMPLEX_UNIT_SP, if (material) 17f else 15f)
             slot.text = labels[i]
             slot.isClickable = i > 0
             val face = if (i == 0 && BanglaFont.isBangla(word)) BanglaFont.typeface(context) else null
@@ -485,7 +485,7 @@ class ToolbarView(
             slot.isClickable = word != null
             slot.setTextColor(theme.label)
             slot.setTextSize(
-                TypedValue.COMPLEX_UNIT_DIP,
+                TypedValue.COMPLEX_UNIT_SP,
                 if (isEmoji) (if (material) 21f else 19f) else (if (material) 17f else 15f),
             )
             val face = if (word != null && BanglaFont.isBangla(word)) BanglaFont.typeface(context) else null

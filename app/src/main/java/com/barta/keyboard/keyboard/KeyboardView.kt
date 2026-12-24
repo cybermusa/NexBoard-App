@@ -200,9 +200,9 @@ class KeyboardView(context: Context) : View(context) {
     /** Material: the first and the last key keep their distance from the edges, whatever the gap between the rows. */
     private fun applySpace() {
         val shape = theme.shape
-        val gap = (layout?.vGap ?: shape.vGap).coerceAtMost(6f)
+        val gap = layout?.vGap ?: shape.vGap
         if (shape.topSpace == null || shape.bottomSpace == null) return
-        setPadding(paddingLeft, dp((shape.topSpace - gap / 2).coerceAtLeast(1f)).roundToInt(), paddingRight, dp((shape.bottomSpace - gap / 2).coerceAtLeast(2f)).roundToInt())
+        setPadding(paddingLeft, dp(shape.topSpace - gap / 2).roundToInt(), paddingRight, dp(shape.bottomSpace - gap / 2).roundToInt())
     }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
@@ -224,17 +224,12 @@ class KeyboardView(context: Context) : View(context) {
         val available = (width - paddingLeft - paddingRight).toFloat()
         if (available <= 0f) return
         val widthDp = available / density
-        val baseHGapDp = min(theme.shape.hGap, 4.2f)
-        val effectiveHGap = dp(
-            when {
-                widthDp < 360f -> (baseHGapDp * (widthDp / 360f)).coerceIn(2.2f, baseHGapDp)
-                widthDp > 600f -> (baseHGapDp * 1.25f).coerceAtMost(6f)
-                else -> baseHGapDp
-            },
-        )
-        val rawVGapDp = (current.vGap ?: theme.shape.vGap).coerceAtMost(6f)
-        val rowDp = rowHeightPx / density
-        val vGap = dp((rawVGapDp * (rowDp / 50f).coerceIn(0.65f, 1.0f)).coerceIn(3f, 6f))
+        val effectiveHGap = when {
+            widthDp < 340f -> (hGap * (widthDp / 340f)).coerceAtLeast(dp(2.5f))
+            widthDp > 600f -> min(hGap * 1.25f, dp(8f))
+            else -> hGap
+        }
+        val vGap = dp(current.vGap ?: theme.shape.vGap)
         var y = paddingTop.toFloat()
         current.rows.forEachIndexed { rowIndex, row ->
             val rh = row.heightFactor * rowHeightPx
