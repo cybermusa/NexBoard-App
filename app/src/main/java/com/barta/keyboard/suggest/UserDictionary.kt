@@ -55,6 +55,30 @@ class UserDictionary private constructor(context: Context) {
     @Synchronized
     fun entry(lang: String, key: String): Entry? = words[lang]?.get(key)?.let { Entry(it.word, it.count, it.last) }
 
+    /** Learned email addresses (most used / recent first), optionally filtered by [prefixKey]. */
+    @Synchronized
+    fun emails(prefixKey: String = "", limit: Int = 6): List<Entry> {
+        val map = words["en"] ?: return emptyList()
+        val source = if (prefixKey.isEmpty()) map.values else map.subMap(prefixKey, true, prefixKey + '\uFFFF', false).values
+        return source
+            .filter { WordText.isEmail(it.word) }
+            .sortedWith(compareByDescending<Entry> { it.count }.thenByDescending { it.last })
+            .take(limit)
+            .map { Entry(it.word, it.count, it.last) }
+    }
+
+    /** Learned phone numbers (most used / recent first), optionally filtered by [prefixKey]. */
+    @Synchronized
+    fun phoneNumbers(prefixKey: String = "", limit: Int = 6): List<Entry> {
+        val map = words["en"] ?: return emptyList()
+        val source = if (prefixKey.isEmpty()) map.values else map.subMap(prefixKey, true, prefixKey + '\uFFFF', false).values
+        return source
+            .filter { WordText.isPhoneNumber(it.word) }
+            .sortedWith(compareByDescending<Entry> { it.count }.thenByDescending { it.last })
+            .take(limit)
+            .map { Entry(it.word, it.count, it.last) }
+    }
+
     /** The user's next words after the word with key [previousKey], most used first. */
     @Synchronized
     fun next(lang: String, previousKey: String, limit: Int): List<Entry> {

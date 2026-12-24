@@ -16,6 +16,8 @@ data class EditorState(
     val isPassword: Boolean,
     val noPersonalizedLearning: Boolean,
     val isNumeric: Boolean,
+    val isEmail: Boolean = false,
+    val isPhone: Boolean = false,
     val isMultiLine: Boolean,
     val isChatField: Boolean,
     /** Editor action Enter performs, or null when Enter inserts a new line / sends a key event. */
@@ -45,8 +47,13 @@ data class EditorState(
                 InputType.TYPE_CLASS_NUMBER -> variation == InputType.TYPE_NUMBER_VARIATION_PASSWORD
                 else -> false
             }
+            val isEmail = cls == InputType.TYPE_CLASS_TEXT && (
+                variation == InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS ||
+                    variation == InputType.TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS
+                )
+            val isPhone = cls == InputType.TYPE_CLASS_PHONE
             val isNumeric = cls == InputType.TYPE_CLASS_NUMBER ||
-                cls == InputType.TYPE_CLASS_PHONE ||
+                isPhone ||
                 cls == InputType.TYPE_CLASS_DATETIME
 
             val noEnterAction = options and EditorInfo.IME_FLAG_NO_ENTER_ACTION != 0
@@ -69,19 +76,21 @@ data class EditorState(
                 isPassword = isPassword,
                 noPersonalizedLearning = options and EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING != 0,
                 isNumeric = isNumeric,
+                isEmail = isEmail,
+                isPhone = isPhone,
                 isMultiLine = cls == InputType.TYPE_CLASS_TEXT && type and InputType.TYPE_TEXT_FLAG_MULTI_LINE != 0,
                 isChatField = cls == InputType.TYPE_CLASS_TEXT && variation == InputType.TYPE_TEXT_VARIATION_SHORT_MESSAGE,
                 enterAction = enterAction,
                 enterIcon = enterIcon,
-                // Match Gboard: keep suggestion strip active even when apps set NO_SUGGESTIONS
-                // (e.g. Notes apps, WebViews, chat boxes), disabling only for passwords/emails/URLs.
-                suggestionsAllowed = cls == InputType.TYPE_CLASS_TEXT && !isPassword &&
-                    variation != InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS &&
-                    variation != InputType.TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS &&
-                    variation != InputType.TYPE_TEXT_VARIATION_URI,
+                // Match Gboard: keep suggestion strip active on text, email, phone, and login fields,
+                // disabling only for passwords, URLs, and non-text date/null fields.
+                suggestionsAllowed = !isPassword && (
+                    (cls == InputType.TYPE_CLASS_TEXT && variation != InputType.TYPE_TEXT_VARIATION_URI) ||
+                        isPhone ||
+                        cls == InputType.TYPE_CLASS_NUMBER
+                    ),
                 phoneticAllowed = cls == InputType.TYPE_CLASS_TEXT && !isPassword &&
-                    variation != InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS &&
-                    variation != InputType.TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS &&
+                    !isEmail &&
                     variation != InputType.TYPE_TEXT_VARIATION_URI,
             )
         }

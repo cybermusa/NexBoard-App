@@ -60,15 +60,33 @@ class Suggester(context: Context) {
      * sound the same count, not neighbour keys. [fix]: its letters, when a space will put it right;
      * then the first suggestion is what the space puts in ([soundFix]) and the second the word as typed.
      */
-    fun suggest(ctx: WordContext, keyboardLang: String, personalized: Boolean, nextWord: Boolean, phonetic: Boolean = false, fix: String? = null): List<String> {
+    fun suggest(
+        ctx: WordContext,
+        keyboardLang: String,
+        personalized: Boolean,
+        nextWord: Boolean,
+        phonetic: Boolean = false,
+        fix: String? = null,
+        emailField: Boolean = false,
+        phoneField: Boolean = false,
+    ): List<String> {
         val started = SystemClock.elapsedRealtimeNanos()
         val prev = ctx.previous?.let(BanglaText::normalize)
         val result = if (ctx.prefix.isEmpty()) {
-            if (!nextWord || prev == null) emptyList() else nextWords(WordText.lang(prev), BanglaText.key(prev), personalized)
+            when {
+                emailField && personalized -> user.emails(limit = MAX)
+                    .filter { !user.isBlocked("en", BanglaText.key(it.word)) }
+                    .map { it.word }
+                phoneField && personalized -> user.phoneNumbers(limit = MAX)
+                    .filter { !user.isBlocked("en", BanglaText.key(it.word)) }
+                    .map { it.word }
+                !nextWord || prev == null -> emptyList()
+                else -> nextWords(WordText.lang(prev), BanglaText.key(prev), personalized)
+            }
         } else {
             if (phonetic) prepareSounds()
             val fixed = fix?.let { soundFix(ctx.prefix, it) }
-            val found = completions(ctx.prefix, prev, personalized, phonetic, fix)
+            val found = completions(ctx.prefix, prev, personalized, phonetic, fix, emailField, phoneField)
             if (fixed == null) found else (listOf(fixed, ctx.prefix) + (found - fixed)).take(MAX)
         }
         if (Log.isLoggable(TAG, Log.DEBUG)) {
@@ -107,7 +125,15 @@ class Suggester(context: Context) {
     }
 
     /** Words starting with the typed [prefix], plus words one letter off (score ÷ 4, or ÷ 1.5 for the closest). */
-    private fun completions(prefix: String, prev: String?, personalized: Boolean, phonetic: Boolean, letters: String? = null): List<String> {
+    private fun completions(
+        prefix: String,
+        prev: String?,
+        personalized: Boolean,
+        phonetic: Boolean,
+        letters: String? = null,
+        emailField: Boolean = false,
+        phoneField: Boolean = false,
+    ): List<String> {
         val lang = WordText.lang(prefix)
         val prefixKey = BanglaText.key(prefix)
         val list = lists[lang]
@@ -127,9 +153,13 @@ class Suggester(context: Context) {
             if (personalized) {
                 val e = user.entry(lang, key)
                 if (e != null) {
-                    // A learned word not in the built-in list needs two uses: hides one-off typos.
-                    if (rank < 0 && e.count < 2) return -1.0
+                    val isEmail = WordText.isEmail(e.word)
+                    val isPhone = WordText.isPhoneNumber(e.word)
+                    // Regular unknown words need two uses to hide typos, but saved emails and phone numbers appear immediately.
+                    if (rank < 0 && !isEmail && !isPhone && e.count < 2) return -1.0
                     s += userWord(e)
+                    if (isEmail && (emailField || prefix.contains('@'))) s += 50_000.0
+                    if (isPhone && (phoneField || WordText.isPhonePrefix(prefix))) s += 50_000.0
                 } else if (rank < 0) {
                     return -1.0
                 }
@@ -208,6 +238,20 @@ class Suggester(context: Context) {
             if (word != null) consider(k, word, list?.rank(k) ?: -1, TYPO_DIVIDE)
         }
 
+        // If the user typed "name@" or "name@gm", offer a quick "@gmail.com" completion after any saved matches.
+        val atIdx = prefix.indexOf('@')
+        if (atIdx > 0 && atIdx == prefix.lastIndexOf('@')) {
+            val local = prefix.substring(0, atIdx)
+            val dom = prefix.substring(atIdx + 1).lowercase()
+            if (local.all { WordText.isEmailChar(it) && it != '@' } && "gmail.com".startsWith(dom) && dom != "gmail.com") {
+                val candidate = "${local.lowercase()}@gmail.com"
+                if (candidate !in scores && !user.isBlocked("en", candidate)) {
+                    scores[candidate] = 500.0
+                    shown[candidate] = candidate
+                }
+            }
+        }
+
         return scores.entries
             .sortedByDescending { it.value }
             .take(MAX)
@@ -241,6 +285,7 @@ class Suggester(context: Context) {
 
     /** "Hel" → "Hello", "HEL" → "HELLO"; Bangla has no case. */
     private fun matchCase(prefix: String, word: String): String = when {
+        WordText.isEmailOrPhone(word) -> word
         prefix.length > 1 && prefix.all { !it.isLetter() || it.isUpperCase() } && prefix.any { it.isLetter() } -> word.uppercase()
         prefix[0].isUpperCase() -> word.replaceFirstChar { it.uppercaseChar() }
         else -> word

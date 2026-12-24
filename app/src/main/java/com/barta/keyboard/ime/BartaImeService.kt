@@ -106,6 +106,7 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
     private val mainHandler = Handler(Looper.getMainLooper())
     private val refreshRunnable = Runnable { refreshSuggestions() }
     private var suggestions: List<String> = emptyList()
+    private var pendingEmailOrPhone: String? = null
     /** Suggestions are worked out on this thread (spec B1/D1); a newer request drops older results. */
     private val suggestThread = java.util.concurrent.Executors.newSingleThreadExecutor { r -> Thread(r, "BartaSuggest") }
     private var suggestGeneration = 0
@@ -280,8 +281,14 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
     }
 
     override fun onStartInput(attribute: EditorInfo?, restarting: Boolean) {
+        if (!restarting) flushPendingEmailOrPhone()
         super.onStartInput(attribute, restarting)
         if (!restarting) fieldToken++
+    }
+
+    override fun onFinishInput() {
+        flushPendingEmailOrPhone()
+        super.onFinishInput()
     }
 
     override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {
@@ -336,6 +343,7 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
     }
 
     override fun onFinishInputView(finishingInput: Boolean) {
+        flushPendingEmailOrPhone()
         keyboardView?.cancelAllPointers()
         endCursorMode()
         endPhonetic()
@@ -456,7 +464,7 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
             KeyCode.CHAR -> {
                 undoHistory.beforeEdit(currentInputConnection, UndoHistory.Kind.TYPING)
                 if (!typePhonetic(text)) {
-                    if (text.length == 1 && !WordText.isWordChar(text[0]) && text != "'") finishWord(text)
+                    if (text.length == 1 && shouldFinishWordBefore(text[0])) finishWord(text)
                     commitText(text)
                 }
                 if (shift == ShiftState.ON) setShift(ShiftState.OFF)
@@ -468,6 +476,7 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
             }
             KeyCode.TAB -> commitText("\t")
             KeyCode.DELETE -> {
+                pendingEmailOrPhone = null
                 undoHistory.beforeEdit(currentInputConnection, UndoHistory.Kind.DELETE)
                 if (!deletePhonetic() && !takeBackFix(fixed)) deleteBackward()
             }
@@ -1082,9 +1091,30 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
         mainHandler.postDelayed(refreshRunnable, SUGGEST_DELAY_MS)
     }
 
+    private fun shouldFinishWordBefore(ch: Char): Boolean {
+        if (WordText.isWordChar(ch) || ch == ''' || ch in '0'..'9' || ch == '@' || ch == '_' || ch == '+' || ch == '-') {
+            return false
+        }
+        if (ch == '.') {
+            val prefix = currentWordContext()?.prefix
+            if (prefix != null && prefix.contains('@')) return false
+        }
+        return true
+    }
+
+    private fun flushPendingEmailOrPhone() {
+        if (learningOn()) {
+            val live = currentWordContext()?.prefix
+            if (live != null && WordText.isEmailOrPhone(live)) pendingEmailOrPhone = live
+        }
+        val pending = pendingEmailOrPhone ?: return
+        pendingEmailOrPhone = null
+        suggester.learn(pending, null)
+    }
+
     private fun suggestionsWanted(): Boolean =
         settings.showSuggestions && editor.suggestionsAllowed && panel == Panel.NONE &&
-            emojiSearch == null && page != KeyboardPage.NUMPAD && !cursorActive && !hasSelection
+            emojiSearch == null && (page != KeyboardPage.NUMPAD || editor.isNumeric) && !cursorActive && !hasSelection
 
     /** Learning is silently off in password fields, no-learning fields and while paused. */
     private fun learningOn(): Boolean = editor.learningAllowed && editor.suggestionsAllowed && !settings.pauseLearning
@@ -1099,6 +1129,14 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
         val bar = toolbar ?: return
         if (panel == Panel.MORE) return
         val ctx = if (suggestionsWanted()) currentWordContext() else null
+        if (learningOn()) {
+            val token = ctx?.prefix
+            if (token != null && WordText.isEmailOrPhone(token)) {
+                pendingEmailOrPhone = token
+            } else if (token.isNullOrEmpty()) {
+                flushPendingEmailOrPhone()
+            }
+        }
         if (hiddenForPrefix != null && ctx?.prefix != hiddenForPrefix) hiddenForPrefix = null
         val generation = ++suggestGeneration
         if (ctx == null || hiddenForPrefix != null) {
@@ -1114,9 +1152,11 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
         val fix = phonetic.letters.takeIf { it.isNotEmpty() && settings.phoneticFix }
         // While Bangla is typed with English letters, the strip is: letters | Bangla | another word.
         val english = phonetic.letters
+        val isEmailField = editor.isEmail
+        val isPhoneField = editor.isPhone
         suggestThread.execute {
             val list = runCatching {
-                val found = suggester.suggest(ctx, lang, personalized, nextWord, byLetters, fix)
+                val found = suggester.suggest(ctx, lang, personalized, nextWord, byLetters, fix, isEmailField, isPhoneField)
                 val base = if (english.isEmpty() || ctx.prefix.isEmpty()) {
                     if (ctx.prefix.isNotEmpty() && found.isNotEmpty() && found.none { it.equals(ctx.prefix, ignoreCase = true) }) {
                         listOf(found.first(), ctx.prefix) + found.drop(1)
@@ -1156,7 +1196,10 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
     private fun learnCurrentWord() {
         if (!learningOn()) return
         val ctx = currentWordContext() ?: return
-        if (ctx.prefix.isNotEmpty()) suggester.learn(ctx.prefix, ctx.previous)
+        if (ctx.prefix.isNotEmpty()) {
+            suggester.learn(ctx.prefix, ctx.previous)
+            if (ctx.prefix == pendingEmailOrPhone) pendingEmailOrPhone = null
+        }
     }
 
     private fun onSuggestionTap(word: String, view: View) {
@@ -1186,8 +1229,10 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
             ic.deleteSurroundingText(prefix.length, 0)
             textCache.deleted(prefix.length)
         }
-        ic.commitText("$word ", 1)
-        textCache.committed("$word ")
+        val committed = if (WordText.isEmailOrPhone(word)) word else "$word "
+        ic.commitText(committed, 1)
+        textCache.committed(committed)
+        if (WordText.isEmailOrPhone(word)) pendingEmailOrPhone = null
         ic.endBatchEdit()
         afterEdit()
         if (EmojiData.isEmoji(word)) {
