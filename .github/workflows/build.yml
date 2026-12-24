@@ -17,48 +17,45 @@ jobs:
       - name: Apply latest changes
         run: |
           base64 -d <<'B64' | gunzip > /tmp/fix.patch
-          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
+          H4sIAAAAAAACA61YbVPbOBD+nl+h64eeDYkcO2/AlLa8tsxBy0Da6czNDaPYcqLi2B5ZSeBaZu63
+          3E+7X3IryY7txAkE6gEky6vV6tlnVys85vuo0RgygYhF4thKuGuNCQut72RKLDcaWwPCBbFu6f0g
+          Ityz2Jhah3LobEyvKZ8yl+JbgQYvmV1joUfvkOv5vZbbxtgetG1KCLKbzW67XWs0Gi+zrra9vf1C
+          C9+/R412s1vvoW3Z2DaCETcgSYIWpNEeOgvjibigYhR56aBh1tEf6RJfGZ3hc5YIGlJeR5ckpMGB
+          K1gU1lDxYT4yAhJ6iUtiaiLb6fiIBglFdq/p19fKOk4zlW3ZJVmz1si6t1PMo9lHyoYjcXmH9pEh
+          CB9SAWYmxzGyEPV9CmZN6VU0S0y0hbwx9miYMHFf2860TEmAQA1MeEwBdiPKXXoWGvnsCtNb7dTy
+          tgOGr5Ns76SSnZ2ipJl3l7aoLS3tBBWEWQjbYR4R4C/94aGGat7GMTLvZC7vj+h4kzBZqSCNlNZO
+          r+O5A4zbra7f9PxnRMrqJTYIltVKZLw4jgwX9RdeAVaSRgxIX4/Ah0ZtziERxdcxcekeOg0iIt6B
+          s8JJENRziUEkRDReI2RtbaGTO8EJuDkaowEVM0pDJEYUZXYiYI8aSO4h/Ma/JygkUzYkMvgQ7A2j
+          LUtHiFwx/3YFCtNFYU17zsx1UirugEY1adivIJHKGy/gUDo/pdBOq0sd6mDcIQOfkN6voFC2wksY
+          lOlQBGo267vAINXM821R0nCjUNA7sYeOdMeE9Fv8YKIfOTsuILI5I8Ge4oDPeCLmjADVQvIEfmks
+          RxhHHiRpEkJK9zkQSkpRb0iTOpqNQNOUcjU2JHGJbJBkEkUktW7M2RSEkT8JESAS3CsGG3O7Mhol
+          MiCANkJFkHrLc7UUkMvsg5n30US8w9MP8PpuT09Tb+WcrKWN1eJZPj4QF1EijK5v1kqJVktmYYn2
+          daihnz9THYVwzD6aiFMx4WFud0LFJfE8Fg6NWLfn1Bd15MWL+hvKYgs5JqTsSej1o7NQyFMznXcl
+          c3hhYnH5FXMLB8EaO9YYkgF0ToEbhu2bj9q23riyPmdRX+HIUZ0ICMaZp6kThRcwa8KpMWOeGKUv
+          1zF1ZbkBq4/UKbc4LmmmU3G7bjsyGUPbe2ksZSSDmGYBGQSSt9ou2G4B4PxNQWQCyio7Ggtcy/W8
+          kXlzzqPSYkq/qjNycQtlx3gpVOaFx8cPKgxmIwjNH7mMfDJ1b6DigGKp8RYZIym9le5EVTDyk7no
+          OPCzgzswXq3wLeo2tcIxCzOdNobqTVFkZ2miqmFAXIrmXx7KW5rqnYACd8I5DcU8pAsJQwd2OREM
+          SKJgUMhJi4rycsk6amPgYnnWIoKwbrkWSyEtjS3A2k1hLVhQBrdbABfKQgfMqBfsNVdrzzEua1cw
+          V2S2JUUZ5vnsssxDdUGpql0y+5rh+bgz1thSLJ2LZWpO6u1qBhi5CQCoVmGhTtMvgNnEXUk4G5cx
+          bsFY1zfNYmhxdA9600DtR3FVlGb7VGebH/ET4o7OZB1BPfRDWq9e6rIHsJbvJmqfI71JrNPUKXFF
+          xMH6wr6fUSKJKApgyOrrdsMCqXp2Wh7RAdmh7RbGbtdrO93nVNgr9G9QHK3QIBO63bZlca2beTov
+          CBplJzws+yQJIlmn9iGzl7I8VmVKMddnz5BDrSskWz7oHj46+dQ/uSrnM/lIRdfsb3kwyAQ/Tgsv
+          uMX2sktsx18OSzin++lMo38fU+8rCSYUH32+uDw/+Xbz5dNZ/+b47LK+Rqm5bDYL3WDi0VPYX1oF
+          gFk+gQkVsiXFFRio3YFpvip85AEq9SaY0+EkIHyOovZST/3HQDePeKngoXHE6dM9Iz+B9Kv//vlX
+          /7wq+6Pgi90FzJ+M9+4iriupUOXPoyiIeHrwjBhUJWUptb1QHNPE5SxWd7F9lO4ZD6m4FlxWblc4
+          UR2cTIZQhYsbCZPG2bF31VVTNY/gnI4eTqBGC/GnLxeXB8fyKFhANZyMISWekwENVgdEBr3ttF6t
+          DYId/CK6y+kVxC7wsJ928fHJ6cGX8/7N4efz4w0ieJOgUf8LayvEdfMI4jLZBBLIRF5g4E712Tdm
+          EffqT3Eyp2MohM0nybryshYUTzeZ4yoOLFbX2W/xqJKDWLnNJQH9Ju/6ftmvSuIpfrt+JEttP0vr
+          Zslvvh11cZQO+JP9VSHCkqOAubdpJc+gvGouHxcp0eTiTN74muj1a3RIwmFAJElAiX5RrjXN4qeM
+          p/lFQhks74yaTDsdRSbVPOEwqzBaLop+0/fQCuGKRKQAMVfLKj8sB/Uafy8H+Do3Vp89LDkZR9+Z
+          Cb2Slx078zKkYt0z1vBgQbu51p1F7H6NU/8HibhGhFcYAAA=
           B64
           if ! git apply --reverse --check /tmp/fix.patch 2>/dev/null; then
             git apply /tmp/fix.patch
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git add app
-            git commit -m "Use system displayMetrics (210-270dp portrait, 150-190dp landscape), bottom-only portrait insets, and onComputeInsets"
+            git commit -m "Add per-row dp clamping, dp toolbar text sizes, compact proportional gaps, and flush Navy bottom"
             git push
           fi
       - name: Signing key and version
@@ -75,4 +72,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cp app/build/outputs/apk/debug/*.apk NexBoard.apk
-          gh release create "v0.8.$GITHUB_RUN_NUMBER" NexBoard.apk --title "NexBoard 0.8.$GITHUB_RUN_NUMBER" --notes "Match Gboard suggestion bar typography/dividers and tall 4-row numpad with larger crisp digits" --latest
+          gh release create "v0.8.$GITHUB_RUN_NUMBER" NexBoard.apk --title "NexBoard 0.8.$GITHUB_RUN_NUMBER" --notes "Responsive polish: per-row dp clamping (42-58dp portrait / 34-48dp landscape), system font-scale protection on toolbar, compact proportional key gaps, and flush Navy bottom" --latest
