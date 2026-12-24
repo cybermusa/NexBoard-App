@@ -5,6 +5,7 @@ import android.content.ClipboardManager
 import android.content.Intent
 import android.content.SharedPreferences
 import android.content.res.Configuration
+import android.content.res.Resources
 import android.inputmethodservice.InputMethodService
 import android.os.Handler
 import android.os.Looper
@@ -186,6 +187,7 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
     override fun onCreateInputView(): View {
         theme = KeyboardTheme.of(this, settings.style)
         val root = InputRootView(this).apply {
+            layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
             setBackgroundColor(theme.background)
             roomDp = theme.shape.navigationRoom
         }
@@ -234,8 +236,10 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
         // All system bars, not only navigationBars(): the bar Android draws inside the keyboard
         // window (hide and switch-keyboard buttons) can be reported as a caption bar. See InputRootView.
         ViewCompat.setOnApplyWindowInsetsListener(root) { _, insets ->
-            val safe = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
-            root.setSafeInsets(safe.left, safe.right, safe.bottom)
+            val bottom = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()).bottom
+            val landscape = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+            val cutout = if (landscape) insets.getInsets(WindowInsetsCompat.Type.displayCutout()) else null
+            root.setSafeInsets(cutout?.left ?: 0, cutout?.right ?: 0, bottom)
             insets
         }
 
@@ -262,6 +266,18 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
     }
 
     override fun onEvaluateFullscreenMode(): Boolean = false
+
+    override fun onComputeInsets(outInsets: Insets) {
+        super.onComputeInsets(outInsets)
+        val root = inputRoot ?: return
+        val decorH = window?.window?.decorView?.height ?: return
+        if (root.height > 0 && decorH >= root.height && !isFullscreenMode) {
+            val top = decorH - root.height
+            outInsets.contentTopInsets = top
+            outInsets.visibleTopInsets = top
+            outInsets.touchableInsets = Insets.TOUCHABLE_INSETS_VISIBLE
+        }
+    }
 
     override fun onStartInput(attribute: EditorInfo?, restarting: Boolean) {
         super.onStartInput(attribute, restarting)
@@ -366,10 +382,10 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
         kv.settings = settings
         kv.logTaps = settings.logTaps && !editor.isPassword
         kv.overlay?.animMs = settings.popupAnimMs
-        val cfg = resources.configuration
+        val sysDm = Resources.getSystem().displayMetrics
         val dm = resources.displayMetrics
-        val landscape = cfg.orientation == Configuration.ORIENTATION_LANDSCAPE
-        val screenHdp = if (cfg.screenHeightDp > 0) cfg.screenHeightDp.toFloat() else dm.heightPixels / dm.density
+        val landscape = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+        val sysHdp = sysDm.heightPixels / sysDm.density
         val percent = (if (landscape) settings.heightLandscape else settings.heightPortrait).coerceIn(50, 130)
         val userScale = percent / 80f
         val effectiveRows = when {
@@ -378,22 +394,19 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
             settings.largeNumberRow -> 4.85f
             else -> 4.60f
         }
-        val chromeDp = theme.shape.toolbarHeight + (theme.shape.topSpace ?: 0f) + (theme.shape.bottomSpace ?: 4f)
-        // Gboard-style proportional sizing: scales naturally to every phone's screen height
-        // (~33.5% with number row, ~30.5% without in portrait; ~44% in landscape) for both themes.
-        val baseTotalDp = if (landscape) {
-            (screenHdp * 0.44f).coerceIn(160f, 225f)
+        // Key-area height from system displayMetrics, clamped to ~210-270dp (Portrait) and ~150-190dp (Landscape),
+        // then scaled by user height preset/slider with safe bounds.
+        val baseKeysDp = if (landscape) {
+            (sysHdp * 0.40f).coerceIn(150f, 190f)
         } else {
-            val share = if (settings.showNumberRow) 0.335f else 0.305f
-            (screenHdp * share).coerceIn(232f, 315f)
+            val share = if (settings.showNumberRow) 0.295f else 0.265f
+            (sysHdp * share).coerceIn(210f, 270f)
         }
-        val desiredRowDp = ((baseTotalDp - chromeDp).coerceAtLeast(120f) / effectiveRows) * userScale
-        val maxShare = if (landscape) 0.50f else 0.43f
-        val viewportMaxRowDp = ((screenHdp * maxShare) - chromeDp).coerceAtLeast(120f) / effectiveRows
-        val minRowDp = if (landscape) 30f else 36f
-        val hardMaxRowDp = if (landscape) 50f else 66f
-        val clampedRowDp = desiredRowDp.coerceIn(minRowDp, minOf(hardMaxRowDp, viewportMaxRowDp).coerceAtLeast(minRowDp))
-        kv.rowHeightPx = clampedRowDp * dm.density
+        val targetKeysDp = (baseKeysDp * userScale).coerceIn(
+            if (landscape) 125f else 170f,
+            if (landscape) 220f else 310f,
+        )
+        kv.rowHeightPx = (targetKeysDp / effectiveRows) * dm.density
         kv.invalidate()
     }
 
