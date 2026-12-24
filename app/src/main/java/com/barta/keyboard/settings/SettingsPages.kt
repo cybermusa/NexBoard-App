@@ -82,25 +82,21 @@ object SettingsPages {
 
     private val d = KeyboardSettings.DEFAULT
 
-    /** Adds [items], with dividers between them, under an optional subheader. */
+    /** Adds [items], inside a Pixel Expressive card with inset dividers, under an optional subheader. */
     private fun section(host: SettingsHost, into: LinearLayout, @StringRes sub: Int?, vararg items: View) {
         val r = host.rows
         if (sub != null) into.addView(r.subheader(sub))
-        val part = LinearLayout(into.context).apply { orientation = LinearLayout.VERTICAL }
+        val part = r.card()
         items.forEach { r.add(part, it) }
         into.addView(part)
     }
 
     // ---------------------------------------------------------------- top and bottom of the screen
 
-    /** The title and the status card. */
+    /** The status and update cards at the top of the settings home screen. */
     fun top(host: SettingsHost, into: LinearLayout) {
         val r = host.rows
         val ctx = into.context
-        into.addView(r.text(ctx.getString(R.string.app_name), 28f, r.textColor, bold = true))
-        into.addView(r.text(ctx.getString(R.string.settings_subtitle), 15f, r.subColor).apply {
-            setPadding(0, r.dp(2), 0, r.dp(16))
-        })
 
         // Status: whether NexBoard is the current keyboard, and the one button that fits.
         val status = r.card().apply { setPadding(r.dp(16), r.dp(8), r.dp(8), r.dp(8)) }

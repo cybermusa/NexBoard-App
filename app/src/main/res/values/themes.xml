@@ -2,7 +2,7 @@
 <resources>
     <style name="Theme.Barta" parent="Theme.Material3.Dark.NoActionBar">
         <item name="colorPrimary">@color/settings_accent</item>
-        <item name="colorOnPrimary">#FF00201D</item>
+        <item name="colorOnPrimary">#FF062E6F</item>
         <item name="colorSecondary">@color/settings_accent</item>
         <item name="colorAccent">@color/settings_accent</item>
         <item name="android:colorBackground">@color/settings_background</item>

@@ -93,6 +93,8 @@
 
     <!-- Settings: header and setup -->
     <string name="settings_subtitle">Your Bangla and English keyboard</string>
+    <string name="settings_search_hint">Search settings</string>
+    <string name="settings_search_empty">No matching settings</string>
     <string name="setup_title">Set up</string>
     <string name="setup_enable">1. Enable NexBoard</string>
     <string name="setup_switch">2. Switch to NexBoard</string>
