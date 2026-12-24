@@ -125,6 +125,7 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
     private val undoPrepare = Runnable { undoHistory.prepare(currentInputConnection) }
     private lateinit var clipboard: ClipboardHistory
     private var clipboardManager: ClipboardManager? = null
+    private var offeredClipId: Long = -1L
     private val clipListener = ClipboardManager.OnPrimaryClipChangedListener { captureClip() }
 
     private var language: InputLanguage = LanguageRegistry.all.first()
@@ -319,6 +320,7 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
         }
         showSearchBar()
         captureClip()
+        maybeShowRecentPastePill()
         hasSelection = info != null && info.initialSelStart != info.initialSelEnd
         textCache.reset(info?.initialSelStart ?: -1, info?.initialSelEnd ?: -1)
         hiddenForPrefix = null
@@ -460,6 +462,7 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
     }
 
     override fun onKeyTap(key: Key, text: String) {
+        toolbar?.clearQuickPill()
         if (emojiSearch != null && onSearchKey(key, text)) return
         val fixed = lastFix
         lastFix = null
@@ -789,7 +792,9 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
         when (button) {
             // From any panel (clipboard, emoji, text-edit, voice, AI…) or the numpad / symbols
             // pages, T goes back to the letter keys.
-            ToolbarButton.TOGGLE -> if (panel != Panel.NONE || page != KeyboardPage.ALPHA) {
+            ToolbarButton.TOGGLE -> if (toolbar?.showingQuickPill == true) {
+                toolbar?.clearQuickPill()
+            } else if (panel != Panel.NONE || page != KeyboardPage.ALPHA) {
                 closePanel()
             } else if (toolbar?.showingSuggestions == true) {
                 hiddenForPrefix = currentWordContext()?.prefix ?: ""
@@ -861,6 +866,7 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
         }
         kv.visibility = if (view == null) View.VISIBLE else View.INVISIBLE
         if (view == null && wasHidden) fadeIn(kv)
+        if (p != Panel.NONE) toolbar?.clearQuickPill()
         if (p == Panel.CLIPBOARD) clipboardPanel?.refresh()
         if (p != Panel.MORE) scheduleRefresh()
         topBar?.visibility = if ((p == Panel.EMOJI && emojiSearch == null) || p == Panel.CLIPBOARD) View.GONE else View.VISIBLE
@@ -897,9 +903,11 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
     }
 
     override fun insertText(text: String) {
-        val big = text.length > 8 || text.any { it.isWhitespace() }
+        val fromClipboard = panel == Panel.CLIPBOARD
+        val big = fromClipboard || text.length > 8 || text.any { it.isWhitespace() }
         undoHistory.beforeEdit(currentInputConnection, if (big) UndoHistory.Kind.BIG else UndoHistory.Kind.TYPING)
         commitText(text)
+        if (fromClipboard) showUndoPill()
     }
 
     override fun insertDictation(text: String) {
@@ -1270,8 +1278,48 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
         } catch (_: SecurityException) {
             null
         }
-        clipboard.add(clip)
+        val added = clipboard.add(clip)
         clipboard.prune(settings.clipboardKeep.millis)
+        if (added != null && panel == Panel.NONE && emojiSearch == null) {
+            showPastePill(added)
+        }
+    }
+
+    private fun maybeShowRecentPastePill() {
+        if (panel != Panel.NONE || emojiSearch != null || toolbar?.showingQuickPill == true) return
+        val latest = clipboard.latestRecent() ?: return
+        if (latest.id != offeredClipId) {
+            showPastePill(latest)
+        }
+    }
+
+    private fun showPastePill(clip: com.barta.keyboard.clipboard.Clip) {
+        offeredClipId = clip.id
+        val preview = if (clip.sensitive) "••••••••" else clip.text.replace('
+', ' ').trim()
+        if (preview.isEmpty()) return
+        toolbar?.showQuickPill(R.drawable.ic_clip_paste, preview) { v ->
+            keyFeedback(v)
+            undoHistory.beforeEdit(currentInputConnection, UndoHistory.Kind.BIG)
+            commitText(clip.text)
+            showUndoPill()
+        }
+    }
+
+    private fun showUndoPill() {
+        toolbar?.showQuickPill(R.drawable.ic_clip_undo, getString(R.string.clip_undo)) { v ->
+            keyFeedback(v)
+            undo()
+            showRedoPill()
+        }
+    }
+
+    private fun showRedoPill() {
+        toolbar?.showQuickPill(R.drawable.ic_clip_redo, getString(R.string.clip_redo)) { v ->
+            keyFeedback(v)
+            redo()
+            showUndoPill()
+        }
     }
 
     // ---------------------------------------------------------------- emoji search

@@ -60,24 +60,34 @@ class ClipboardHistory private constructor(context: Context) {
 
     fun getById(id: Long): Clip? = items.firstOrNull { it.id == id }
 
-    fun add(clip: ClipData?, now: Long = System.currentTimeMillis()) {
-        if (!enabled) return
-        if (clip == null || clip.itemCount == 0) return
-        val text = clip.getItemAt(0).text?.toString() ?: return
-        if (text.isBlank()) return
+    /** Returns the newly added clip, or null if skipped (disabled, blank, or already seen). */
+    fun add(clip: ClipData?, now: Long = System.currentTimeMillis()): Clip? {
+        if (!enabled) return null
+        if (clip == null || clip.itemCount == 0) return null
+        val text = clip.getItemAt(0).text?.toString() ?: return null
+        if (text.isBlank()) return null
         // The same clip seen again (the keyboard reads the clipboard each time it opens), also
         // after the user removed it from the history.
         val hash = text.hashCode()
-        if (prefs.getInt(LAST_SEEN, 0) == hash && prefs.contains(LAST_SEEN)) return
+        if (prefs.getInt(LAST_SEEN, 0) == hash && prefs.contains(LAST_SEEN)) return null
         prefs.edit().putInt(LAST_SEEN, hash).apply()
         val sensitive = isSensitive(clip.description)
         val old = items.firstOrNull { it.text == text }
         if (old != null) items.remove(old)
-        items += Clip(nextId++, text, now, pinned = old?.pinned == true, sensitive = sensitive)
+        val added = Clip(nextId++, text, now, pinned = old?.pinned == true, sensitive = sensitive)
+        items += added
         // Keep the list small: at most MAX_UNPINNED unpinned items.
         val unpinned = items.filter { !it.pinned }.sortedByDescending { it.time }
         if (unpinned.size > MAX_UNPINNED) items.removeAll(unpinned.drop(MAX_UNPINNED).toSet())
         changed()
+        return added
+    }
+
+    /** Most recently copied clip within [maxAgeMs], for the top-bar quick-paste pill. */
+    fun latestRecent(now: Long = System.currentTimeMillis(), maxAgeMs: Long = 3 * 60_000L): Clip? {
+        if (!enabled) return null
+        val newest = items.maxByOrNull { it.time } ?: return null
+        return if (now - newest.time <= maxAgeMs) newest else null
     }
 
     fun setPinned(id: Long, pinned: Boolean) {

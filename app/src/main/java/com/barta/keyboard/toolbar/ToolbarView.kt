@@ -73,6 +73,10 @@ class ToolbarView(
 
     /** The 3-slot suggestion strip, shown in place of [buttonArea] while typing. */
     private val strip: LinearLayout
+    private val quickPillContainer: FrameLayout
+    private val quickPillIcon: ImageView
+    private val quickPillLabel: TextView
+    private var quickPillAction: ((View) -> Unit)? = null
     private val slots = mutableListOf<TextView>()
     private val more: TextView
     private var suggestions: List<String> = emptyList()
@@ -184,6 +188,31 @@ class ToolbarView(
         }
         ((slots[1].parent) as FrameLayout).addView(more, LayoutParams(dp(36), dp(14), Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL))
         middle.addView(strip, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+        quickPillIcon = ImageView(context)
+        quickPillLabel = TextView(context).apply {
+            setTextColor(theme.label)
+            textSize = 14f
+            maxLines = 1
+            ellipsize = android.text.TextUtils.TruncateAt.END
+            maxWidth = dp(185)
+            includeFontPadding = false
+            if (material) typeface = KeyFonts.regular(context)
+        }
+        val pillBg = PanelUi.rounded(if (theme.light) theme.chip else 0xFF2E3033.toInt(), dp(18).toFloat())
+        val pillBody = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            background = PanelUi.pressable(pillBg, theme)
+            setPadding(dp(14), dp(6), dp(16), dp(6))
+            addView(quickPillIcon, LinearLayout.LayoutParams(dp(18), dp(18)).apply { marginEnd = dp(8) })
+            addView(quickPillLabel)
+            setOnClickListener { v -> quickPillAction?.invoke(v) }
+        }
+        quickPillContainer = FrameLayout(context).apply {
+            visibility = GONE
+            addView(pillBody, LayoutParams(LayoutParams.WRAP_CONTENT, dp(34), Gravity.CENTER))
+        }
+        middle.addView(quickPillContainer, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
         row.addView(middle, LinearLayout.LayoutParams(0, LayoutParams.MATCH_PARENT, 6f))
         val mic = icon(ToolbarButton.MIC, if (material) R.drawable.ic_m_mic else R.drawable.ic_tb_mic, R.string.toolbar_mic)
         if (material) {
@@ -529,15 +558,33 @@ class ToolbarView(
     }
 
     val showingSuggestions: Boolean get() = suggestions.isNotEmpty()
+    val showingQuickPill: Boolean get() = quickPillAction != null
+
+    /** Shows a Gboard-style centered quick-action pill (Paste, Undo, or Redo) in the top bar. */
+    fun showQuickPill(iconRes: Int, label: CharSequence, onClick: (View) -> Unit) {
+        quickPillIcon.setImageDrawable(PanelUi.icon(context, iconRes, theme.label))
+        quickPillLabel.text = label
+        quickPillAction = onClick
+        updateMiddle()
+    }
+
+    /** Hides the quick-action pill and restores suggestions or toolbar buttons. */
+    fun clearQuickPill() {
+        if (quickPillAction == null) return
+        quickPillAction = null
+        updateMiddle()
+    }
 
     /**
-     * Like Ridmik: the middle shows either the buttons or the 3-slot strip (empty when there is
-     * nothing to suggest). The swap is instant; only the T's arrows move.
+     * Shows the centered quick-action pill when active, otherwise the 3-slot suggestion strip
+     * or the toolbar buttons.
      */
     private fun updateMiddle() {
-        val stripOn = suggestions.isNotEmpty() || collapsed
+        val pillOn = quickPillAction != null
+        quickPillContainer.visibility = if (pillOn) VISIBLE else GONE
+        val stripOn = !pillOn && (suggestions.isNotEmpty() || collapsed)
         strip.visibility = if (stripOn) VISIBLE else GONE
-        buttonArea.visibility = if (stripOn) INVISIBLE else VISIBLE
+        buttonArea.visibility = if (pillOn || stripOn) INVISIBLE else VISIBLE
     }
 
     private fun addToArea(v: View) {

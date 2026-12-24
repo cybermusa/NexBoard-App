@@ -22,17 +22,18 @@ import com.barta.keyboard.R
 import com.barta.keyboard.clipboard.Clip
 import com.barta.keyboard.clipboard.ClipEditActivity
 import com.barta.keyboard.clipboard.ClipboardHistory
+import com.barta.keyboard.keyboard.KeyFonts
 import com.barta.keyboard.keyboard.KeyboardTheme
 import kotlin.math.abs
 
 /**
- * Gboard-style Clipboard panel:
- * - Header bar with Back arrow, "Clipboard" title, On/Off toggle switch, and Edit/Bulk-select icon.
- * - Separate "Recent" and "Pinned" sections, each laid out in a balanced 2-column card grid.
+ * Premium Gboard-style Clipboard panel:
+ * - Matching circular 38dp header buttons: Back arrow, outlined On/Off toggle, outlined Edit/Manage.
+ * - Separate "Recent" and "Pinned" sections in a crisp 2-column staggered grid (8dp rounded matte cards).
  * - Smart URL / Phone / Email icons shown only when an entire copied clip is a single entity
  *   (multi-part copied text is always kept intact as a single card).
- * - Tap a card to paste; swipe left/right to delete with a floating "Undo" pill bar.
- * - Long-press a card to open the 2-pane preview + Paste / Pin / Edit / Delete overlay menu.
+ * - Tap to paste; swipe left/right to delete with a floating "Undo" pill bar.
+ * - Long-press to open Gboard's top-aligned 2-pane preview + divider-separated Paste/Pin/Edit/Delete menu.
  */
 @SuppressLint("ViewConstructor")
 class ClipboardPanelView(
@@ -45,15 +46,25 @@ class ClipboardPanelView(
 
     private enum class ClipKind { TEXT, URL, PHONE, EMAIL }
 
+    // Gboard-matched surface palette (adapts cleanly for both dark and light themes)
+    private val panelBgColor = if (theme.light) theme.background else 0xFF1B1C1E.toInt()
+    private val circleBtnColor = if (theme.light) theme.chip else 0xFF2E3033.toInt()
+    private val cardSurfaceColor = if (theme.light) theme.key else 0xFF2D2E32.toInt()
+    private val cardBorderColor = if (theme.light) theme.line else 0xFF3A3C42.toInt()
+    private val menuSurfaceColor = if (theme.light) theme.popup else 0xFF323438.toInt()
+    private val menuDividerColor = if (theme.light) theme.line else 0xFF1F2024.toInt()
+    private val primaryTextColor = if (theme.light) theme.label else 0xFFE8EAED.toInt()
+    private val mutedTextColor = if (theme.light) theme.hint else 0xFF9AA0A6.toInt()
+
     private val uiHandler = Handler(Looper.getMainLooper())
     private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop
     private val longPressTimeout = ViewConfiguration.getLongPressTimeout().toLong()
 
     // Header views
     private val headerTitle: TextView
-    private val toggleTrack: FrameLayout
-    private val toggleTrackBg: GradientDrawable
-    private val toggleThumb: View
+    private val toggleCircleBtn: FrameLayout
+    private val togglePillOutline: GradientDrawable
+    private val toggleDot: View
     private val editHeaderBtn: ImageView
     private val bulkPinBtn: ImageView
     private val bulkDeleteBtn: ImageView
@@ -85,20 +96,20 @@ class ClipboardPanelView(
     private val listener = { refresh() }
 
     init {
-        setBackgroundColor(theme.background)
+        setBackgroundColor(panelBgColor)
 
         val mainColumn = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
         }
 
-        // ---- Header bar ----
+        // ---- Header bar (Gboard circular buttons + clean 20sp title) ----
         val header = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(8), dp(6), dp(12), dp(6))
+            setPadding(dp(10), dp(8), dp(10), dp(6))
         }
 
-        val backBtn = iconButton(R.drawable.ic_back, theme.label, R.string.ai_back) {
+        val backBtn = circleIconButton(R.drawable.ic_back, primaryTextColor, circleBtnColor, R.string.ai_back) {
             actions.keyFeedback(it)
             if (bulkSelecting) {
                 exitBulkSelect()
@@ -106,50 +117,55 @@ class ClipboardPanelView(
                 actions.closePanel()
             }
         }
-        header.addView(backBtn, LinearLayout.LayoutParams(dp(40), dp(40)))
+        header.addView(backBtn, LinearLayout.LayoutParams(dp(38), dp(38)))
 
         headerTitle = TextView(context).apply {
             setText(R.string.clip_title)
-            setTextColor(theme.label)
-            textSize = 18f
-            setTypeface(typeface, Typeface.BOLD)
-            setPadding(dp(6), 0, dp(8), 0)
+            setTextColor(primaryTextColor)
+            textSize = 20f
+            typeface = KeyFonts.regular(context)
+            setPadding(dp(14), 0, dp(8), 0)
         }
         header.addView(headerTitle, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
 
-        // Custom Gboard-style pill toggle switch (safe inside IME context without Material theme)
-        toggleTrackBg = GradientDrawable().apply {
-            cornerRadius = dp(14).toFloat()
-            setColor(theme.chip)
+        // Gboard-style circular button containing a sleek outlined toggle icon
+        togglePillOutline = GradientDrawable().apply {
+            cornerRadius = dp(7).toFloat()
+            setColor(Color.TRANSPARENT)
+            setStroke(dp(1.6f), primaryTextColor)
         }
-        toggleThumb = View(context).apply {
-            val thumbBg = GradientDrawable().apply {
+        toggleDot = View(context).apply {
+            val dotBg = GradientDrawable().apply {
                 this.shape = GradientDrawable.OVAL
-                setColor(theme.label)
+                setColor(primaryTextColor)
             }
-            background = thumbBg
+            background = dotBg
         }
-        toggleTrack = FrameLayout(context).apply {
-            background = toggleTrackBg
-            setPadding(dp(3), dp(3), dp(3), dp(3))
-            addView(toggleThumb, LayoutParams(dp(18), dp(18), Gravity.CENTER_VERTICAL or Gravity.START))
+        val togglePillBox = FrameLayout(context).apply {
+            background = togglePillOutline
+            setPadding(dp(2.5f), dp(2.5f), dp(2.5f), dp(2.5f))
+            addView(toggleDot, LayoutParams(dp(7.5f), dp(7.5f), Gravity.CENTER_VERTICAL or Gravity.END))
+        }
+        toggleCircleBtn = FrameLayout(context).apply {
+            background = PanelUi.pressable(PanelUi.rounded(circleBtnColor, dp(19).toFloat()), theme)
+            addView(togglePillBox, LayoutParams(dp(22), dp(13), Gravity.CENTER))
             setOnClickListener {
                 actions.keyFeedback(it)
                 history.enabled = !history.enabled
             }
         }
         header.addView(
-            toggleTrack,
-            LinearLayout.LayoutParams(dp(42), dp(24)).apply { marginEnd = dp(10) },
+            toggleCircleBtn,
+            LinearLayout.LayoutParams(dp(38), dp(38)).apply { marginEnd = dp(10) },
         )
 
-        editHeaderBtn = circleIconButton(R.drawable.ic_clip_edit, theme.label, theme.chip, R.string.clip_manage) {
+        editHeaderBtn = circleIconButton(R.drawable.ic_clip_edit_outline, primaryTextColor, circleBtnColor, R.string.clip_manage) {
             actions.keyFeedback(it)
             enterBulkSelect()
         }
-        header.addView(editHeaderBtn, LinearLayout.LayoutParams(dp(36), dp(36)))
+        header.addView(editHeaderBtn, LinearLayout.LayoutParams(dp(38), dp(38)))
 
-        bulkPinBtn = iconButton(R.drawable.ic_pin, theme.label, R.string.clip_pin) {
+        bulkPinBtn = circleIconButton(R.drawable.ic_pin, primaryTextColor, circleBtnColor, R.string.clip_pin) {
             actions.keyFeedback(it)
             if (selectedIds.isNotEmpty()) {
                 val clips = history.items(keepMs())
@@ -158,9 +174,12 @@ class ClipboardPanelView(
                 exitBulkSelect()
             }
         }.apply { visibility = GONE }
-        header.addView(bulkPinBtn, LinearLayout.LayoutParams(dp(40), dp(40)))
+        header.addView(
+            bulkPinBtn,
+            LinearLayout.LayoutParams(dp(38), dp(38)).apply { marginEnd = dp(10) },
+        )
 
-        bulkDeleteBtn = iconButton(R.drawable.ic_clip_delete, theme.label, R.string.clip_delete_short) {
+        bulkDeleteBtn = circleIconButton(R.drawable.ic_clip_delete_outline, primaryTextColor, circleBtnColor, R.string.clip_delete_short) {
             actions.keyFeedback(it)
             if (selectedIds.isNotEmpty()) {
                 val removed = history.deleteAndReturn(selectedIds.toSet())
@@ -168,7 +187,7 @@ class ClipboardPanelView(
                 if (removed.isNotEmpty()) showUndoBar(removed)
             }
         }.apply { visibility = GONE }
-        header.addView(bulkDeleteBtn, LinearLayout.LayoutParams(dp(40), dp(40)))
+        header.addView(bulkDeleteBtn, LinearLayout.LayoutParams(dp(38), dp(38)))
 
         mainColumn.addView(header, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
 
@@ -176,7 +195,7 @@ class ClipboardPanelView(
         val bodyFrame = FrameLayout(context)
         val bodyList = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(8), dp(2), dp(8), dp(52))
+            setPadding(dp(6), dp(2), dp(6), dp(52))
         }
 
         recentLabel = sectionLabel(R.string.clip_recent)
@@ -186,7 +205,7 @@ class ClipboardPanelView(
         bodyList.addView(recentLabel)
         bodyList.addView(recentGrid)
 
-        pinnedLabel = sectionLabel(R.string.clip_pinned).apply { setPadding(dp(6), dp(10), dp(6), dp(4)) }
+        pinnedLabel = sectionLabel(R.string.clip_pinned).apply { setPadding(dp(6), dp(12), dp(6), dp(4)) }
         pinnedLeft = column()
         pinnedRight = column()
         pinnedGrid = twoColumnRow(pinnedLeft, pinnedRight)
@@ -202,7 +221,7 @@ class ClipboardPanelView(
 
         emptyText = TextView(context).apply {
             setText(R.string.clip_empty)
-            setTextColor(theme.hint)
+            setTextColor(mutedTextColor)
             textSize = 14f
             gravity = Gravity.CENTER
             setPadding(dp(24), dp(24), dp(24), dp(24))
@@ -259,7 +278,7 @@ class ClipboardPanelView(
 
         // ---- Long-press 2-pane overlay ----
         overlayLayer = FrameLayout(context).apply {
-            setBackgroundColor(0xCC0D0E12.toInt())
+            setBackgroundColor(0xD9121315.toInt())
             visibility = GONE
             isClickable = true
             isFocusable = true
@@ -287,7 +306,6 @@ class ClipboardPanelView(
         updateHeaderMode()
 
         val allClips = history.items(keepMs())
-        // Drop any selected IDs that no longer exist
         val validIds = allClips.map { it.id }.toSet()
         selectedIds.retainAll(validIds)
         if (bulkSelecting) updateHeaderMode()
@@ -348,10 +366,10 @@ class ClipboardPanelView(
         for (clip in clips) {
             val weight = estimatedHeightScore(clip)
             if (leftScore <= rightScore) {
-                left.addView(buildCard(clip))
+                left.addView(buildCard(clip, isRightColumn = false))
                 leftScore += weight
             } else {
-                right.addView(buildCard(clip))
+                right.addView(buildCard(clip, isRightColumn = true))
                 rightScore += weight
             }
         }
@@ -364,15 +382,16 @@ class ClipboardPanelView(
     }
 
     @SuppressLint("ClickableViewAccessibility")
-    private fun buildCard(clip: Clip): View {
+    private fun buildCard(clip: Clip, isRightColumn: Boolean): View {
         val isSelected = bulkSelecting && clip.id in selectedIds
-        val strokePx = if (isSelected) dp(2) else 0
-        val cardFill = if (isSelected) theme.popupSelected else theme.popup
-        val cardBg = PanelUi.rounded(cardFill, dp(12).toFloat(), strokePx, theme.accent)
+        val strokePx = if (isSelected) dp(1.8f) else dp(0.75f).coerceAtLeast(1)
+        val strokeCol = if (isSelected) theme.accent else cardBorderColor
+        val fillCol = if (isSelected) theme.popupSelected else cardSurfaceColor
+        val cardBg = PanelUi.rounded(fillCol, dp(8).toFloat(), strokePx, strokeCol)
 
         val card = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(12), dp(10), dp(12), dp(12))
+            setPadding(dp(14), dp(12), dp(14), dp(13))
             background = PanelUi.pressable(cardBg, theme)
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
                 setMargins(dp(4), dp(4), dp(4), dp(4))
@@ -386,7 +405,7 @@ class ClipboardPanelView(
             val topRow = LinearLayout(context).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
-                setPadding(0, 0, 0, dp(6))
+                setPadding(0, 0, 0, dp(8))
             }
             if (hasTypeIcon) {
                 val iconRes = when (kind) {
@@ -396,16 +415,17 @@ class ClipboardPanelView(
                     ClipKind.TEXT -> 0
                 }
                 val typeIcon = ImageView(context).apply {
-                    setImageDrawable(PanelUi.icon(context, iconRes, theme.hint))
+                    setImageDrawable(PanelUi.icon(context, iconRes, primaryTextColor))
+                    alpha = 0.85f
                 }
-                topRow.addView(typeIcon, LinearLayout.LayoutParams(dp(16), dp(16)))
+                topRow.addView(typeIcon, LinearLayout.LayoutParams(dp(17), dp(17)))
             }
             topRow.addView(View(context), LinearLayout.LayoutParams(0, 1, 1f))
             if (bulkSelecting) {
                 val checkSize = dp(20)
                 val checkBadge = FrameLayout(context).apply {
                     val badgeFill = if (isSelected) theme.accent else Color.TRANSPARENT
-                    val badgeStroke = if (isSelected) theme.accent else theme.hint
+                    val badgeStroke = if (isSelected) theme.accent else mutedTextColor
                     background = GradientDrawable().apply {
                         this.shape = GradientDrawable.OVAL
                         setColor(badgeFill)
@@ -413,7 +433,7 @@ class ClipboardPanelView(
                     }
                     if (isSelected) {
                         val checkIcon = ImageView(context).apply {
-                            setImageDrawable(PanelUi.icon(context, R.drawable.ic_clip_check, theme.background))
+                            setImageDrawable(PanelUi.icon(context, R.drawable.ic_clip_check, panelBgColor))
                         }
                         addView(checkIcon, LayoutParams(dp(13), dp(13), Gravity.CENTER))
                     }
@@ -425,11 +445,12 @@ class ClipboardPanelView(
 
         val body = TextView(context).apply {
             text = if (clip.sensitive) "••••••••" else clip.text
-            setTextColor(theme.label)
-            textSize = 14f
+            setTextColor(primaryTextColor)
+            textSize = 15f
+            typeface = KeyFonts.regular(context)
             maxLines = 5
             ellipsize = TextUtils.TruncateAt.END
-            setLineSpacing(dp(2).toFloat(), 1f)
+            setLineSpacing(dp(3).toFloat(), 1f)
         }
         card.addView(body)
 
@@ -443,7 +464,7 @@ class ClipboardPanelView(
                 longPressed = true
                 card.isPressed = false
                 actions.keyFeedback(card)
-                showOverlay(clip)
+                showOverlay(clip, isRightColumn)
             }
         }
 
@@ -531,23 +552,24 @@ class ClipboardPanelView(
         return card
     }
 
-    // ---- Long-Press 2-Pane Overlay (Preview + Paste / Pin / Edit / Delete) ----
+    // ---- Long-Press 2-Pane Overlay (Top-aligned, divider-separated Gboard menu) ----
 
-    private fun showOverlay(clip: Clip) {
+    private fun showOverlay(clip: Clip, isRightColumn: Boolean) {
         overlayLayer.removeAllViews()
 
         val container = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(12), dp(12), dp(12), dp(12))
+            gravity = Gravity.TOP
+            setPadding(dp(10), dp(14), dp(10), dp(14))
             isClickable = false
         }
 
-        // Left pane: clip preview card
+        // Preview card
         val previewCard = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
-            background = PanelUi.rounded(theme.popup, dp(14).toFloat())
-            setPadding(dp(14), dp(12), dp(14), dp(14))
+            background = PanelUi.rounded(cardSurfaceColor, dp(10).toFloat(), dp(0.75f).coerceAtLeast(1), cardBorderColor)
+            setPadding(dp(16), dp(14), dp(16), dp(16))
+            elevation = dp(4).toFloat()
             isClickable = true
         }
         val kind = classifyClip(clip.text, clip.sensitive)
@@ -555,7 +577,7 @@ class ClipboardPanelView(
             val badgeRow = LinearLayout(context).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
-                setPadding(0, 0, 0, dp(8))
+                setPadding(0, 0, 0, dp(10))
             }
             val iconRes = when (kind) {
                 ClipKind.URL -> R.drawable.ic_clip_link
@@ -570,15 +592,15 @@ class ClipboardPanelView(
                 ClipKind.TEXT -> 0
             }
             badgeRow.addView(
-                ImageView(context).apply { setImageDrawable(PanelUi.icon(context, iconRes, theme.hint)) },
-                LinearLayout.LayoutParams(dp(15), dp(15)).apply { marginEnd = dp(6) },
+                ImageView(context).apply { setImageDrawable(PanelUi.icon(context, iconRes, mutedTextColor)) },
+                LinearLayout.LayoutParams(dp(15), dp(15)).apply { marginEnd = dp(8) },
             )
             badgeRow.addView(
                 TextView(context).apply {
                     setText(labelRes)
-                    setTextColor(theme.hint)
-                    textSize = 12f
-                    setTypeface(typeface, Typeface.BOLD)
+                    setTextColor(mutedTextColor)
+                    textSize = 13f
+                    typeface = KeyFonts.regular(context)
                 },
             )
             previewCard.addView(badgeRow)
@@ -586,55 +608,67 @@ class ClipboardPanelView(
         previewCard.addView(
             TextView(context).apply {
                 text = if (clip.sensitive) "••••••••" else clip.text
-                setTextColor(theme.label)
-                textSize = 14f
+                setTextColor(primaryTextColor)
+                textSize = 15f
+                typeface = KeyFonts.regular(context)
                 maxLines = 7
                 ellipsize = TextUtils.TruncateAt.END
-                setLineSpacing(dp(2).toFloat(), 1f)
+                setLineSpacing(dp(4).toFloat(), 1f)
             },
         )
-        container.addView(
-            previewCard,
-            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(10) },
-        )
 
-        // Right pane: 4-action vertical menu
+        // Divider-separated 4-action menu card (exact Gboard layout)
         val menuCard = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
-            background = PanelUi.rounded(theme.popup, dp(14).toFloat())
-            setPadding(0, dp(4), 0, dp(4))
+            background = PanelUi.rounded(menuSurfaceColor, dp(10).toFloat())
+            clipToOutline = true
+            elevation = dp(6).toFloat()
             isClickable = true
         }
-        menuCard.addView(
-            overlayActionRow(R.drawable.ic_clip_paste, R.string.clip_paste) {
-                hideOverlay()
-                actions.insertText(clip.text)
-            },
-        )
-        menuCard.addView(
-            overlayActionRow(R.drawable.ic_pin, if (clip.pinned) R.string.clip_unpin else R.string.clip_pin) {
-                hideOverlay()
-                history.setPinned(clip.id, !clip.pinned)
-            },
-        )
-        if (!clip.sensitive) {
-            menuCard.addView(
-                overlayActionRow(R.drawable.ic_clip_edit, R.string.clip_edit) {
-                    hideOverlay()
-                    ClipEditActivity.launch(context, clip.id)
-                },
-            )
+        val menuItems = mutableListOf<View>()
+        menuItems += overlayActionRow(R.drawable.ic_clip_paste, R.string.clip_paste) {
+            hideOverlay()
+            actions.insertText(clip.text)
         }
-        menuCard.addView(
-            overlayActionRow(R.drawable.ic_clip_delete, R.string.clip_delete_short) {
+        menuItems += overlayActionRow(R.drawable.ic_pin, if (clip.pinned) R.string.clip_unpin else R.string.clip_pin) {
+            hideOverlay()
+            history.setPinned(clip.id, !clip.pinned)
+        }
+        if (!clip.sensitive) {
+            menuItems += overlayActionRow(R.drawable.ic_clip_edit_outline, R.string.clip_edit) {
                 hideOverlay()
-                val removed = history.deleteAndReturn(setOf(clip.id))
-                if (removed.isNotEmpty()) showUndoBar(removed)
-            },
-        )
-        container.addView(menuCard, LinearLayout.LayoutParams(dp(140), ViewGroup.LayoutParams.WRAP_CONTENT))
+                ClipEditActivity.launch(context, clip.id)
+            }
+        }
+        menuItems += overlayActionRow(R.drawable.ic_clip_delete_outline, R.string.clip_delete_short) {
+            hideOverlay()
+            val removed = history.deleteAndReturn(setOf(clip.id))
+            if (removed.isNotEmpty()) showUndoBar(removed)
+        }
+        menuItems.forEachIndexed { idx, rowView ->
+            if (idx > 0) {
+                menuCard.addView(
+                    View(context).apply { setBackgroundColor(menuDividerColor) },
+                    LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1)),
+                )
+            }
+            menuCard.addView(rowView)
+        }
 
-        overlayLayer.addView(container, LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER))
+        // Smart positioning: right-column card puts Menu on LEFT & Preview on RIGHT (like Gboard)
+        val menuParams = LinearLayout.LayoutParams(dp(152), ViewGroup.LayoutParams.WRAP_CONTENT)
+        val previewParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+        if (isRightColumn) {
+            menuParams.marginEnd = dp(10)
+            container.addView(menuCard, menuParams)
+            container.addView(previewCard, previewParams)
+        } else {
+            previewParams.marginEnd = dp(10)
+            container.addView(previewCard, previewParams)
+            container.addView(menuCard, menuParams)
+        }
+
+        overlayLayer.addView(container, LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP))
         overlayLayer.alpha = 0f
         overlayLayer.visibility = VISIBLE
         overlayLayer.animate().alpha(1f).setDuration(140L).start()
@@ -651,18 +685,19 @@ class ClipboardPanelView(
         return LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            minimumHeight = dp(44)
-            setPadding(dp(14), dp(8), dp(14), dp(8))
-            background = PanelUi.pressable(PanelUi.rounded(Color.TRANSPARENT, dp(8).toFloat()), theme)
+            minimumHeight = dp(50)
+            setPadding(dp(16), dp(10), dp(16), dp(10))
+            background = PanelUi.pressable(PanelUi.rounded(Color.TRANSPARENT, 0f), theme)
             addView(
-                ImageView(context).apply { setImageDrawable(PanelUi.icon(context, iconRes, theme.label)) },
-                LinearLayout.LayoutParams(dp(20), dp(20)).apply { marginEnd = dp(12) },
+                ImageView(context).apply { setImageDrawable(PanelUi.icon(context, iconRes, primaryTextColor)) },
+                LinearLayout.LayoutParams(dp(21), dp(21)).apply { marginEnd = dp(14) },
             )
             addView(
                 TextView(context).apply {
                     setText(labelRes)
-                    setTextColor(theme.label)
-                    textSize = 14f
+                    setTextColor(primaryTextColor)
+                    textSize = 15f
+                    typeface = KeyFonts.regular(context)
                 },
             )
             setOnClickListener {
@@ -720,7 +755,7 @@ class ClipboardPanelView(
             } else {
                 context.getString(R.string.clip_selected_count, selectedIds.size)
             }
-            toggleTrack.visibility = GONE
+            toggleCircleBtn.visibility = GONE
             editHeaderBtn.visibility = GONE
             bulkPinBtn.visibility = VISIBLE
             bulkDeleteBtn.visibility = VISIBLE
@@ -729,7 +764,7 @@ class ClipboardPanelView(
             bulkDeleteBtn.alpha = activeAlpha
         } else {
             headerTitle.setText(R.string.clip_title)
-            toggleTrack.visibility = VISIBLE
+            toggleCircleBtn.visibility = VISIBLE
             editHeaderBtn.visibility = VISIBLE
             bulkPinBtn.visibility = GONE
             bulkDeleteBtn.visibility = GONE
@@ -737,12 +772,12 @@ class ClipboardPanelView(
     }
 
     private fun updateToggleVisual(on: Boolean) {
-        toggleTrackBg.setColor(if (on) theme.accent else theme.chip)
-        val lp = toggleThumb.layoutParams as LayoutParams
+        val lp = toggleDot.layoutParams as LayoutParams
         lp.gravity = Gravity.CENTER_VERTICAL or (if (on) Gravity.END else Gravity.START)
-        toggleThumb.layoutParams = lp
-        val thumbDrawable = toggleThumb.background as? GradientDrawable
-        thumbDrawable?.setColor(if (on) theme.background else theme.label)
+        toggleDot.layoutParams = lp
+        val tintCol = if (on) primaryTextColor else mutedTextColor
+        togglePillOutline.setStroke(dp(1.6f), tintCol)
+        (toggleDot.background as? GradientDrawable)?.setColor(tintCol)
     }
 
     // ---- Smart Type Detection (strictly whole-clip only, never splits) ----
@@ -765,9 +800,9 @@ class ClipboardPanelView(
 
     private fun sectionLabel(res: Int) = TextView(context).apply {
         setText(res)
-        setTextColor(theme.hint)
+        setTextColor(mutedTextColor)
         textSize = 13f
-        setTypeface(typeface, Typeface.BOLD)
+        typeface = KeyFonts.regular(context)
         setPadding(dp(6), dp(4), dp(6), dp(4))
     }
 
@@ -779,19 +814,11 @@ class ClipboardPanelView(
         addView(right, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
     }
 
-    private fun iconButton(res: Int, tint: Int, descRes: Int, onClick: (View) -> Unit) = ImageView(context).apply {
-        setImageDrawable(PanelUi.icon(context, res, tint))
-        scaleType = ImageView.ScaleType.CENTER
-        contentDescription = context.getString(descRes)
-        background = PanelUi.pressable(PanelUi.rounded(Color.TRANSPARENT, dp(20).toFloat()), theme)
-        setOnClickListener(onClick)
-    }
-
     private fun circleIconButton(res: Int, tint: Int, fill: Int, descRes: Int, onClick: (View) -> Unit) = ImageView(context).apply {
         setImageDrawable(PanelUi.icon(context, res, tint))
         scaleType = ImageView.ScaleType.CENTER
         contentDescription = context.getString(descRes)
-        background = PanelUi.pressable(PanelUi.rounded(fill, dp(18).toFloat()), theme)
+        background = PanelUi.pressable(PanelUi.rounded(fill, dp(19).toFloat()), theme)
         setOnClickListener(onClick)
     }
 
