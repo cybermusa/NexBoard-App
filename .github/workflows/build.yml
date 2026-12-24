@@ -17,21 +17,26 @@ jobs:
       - name: Apply latest changes
         run: |
           base64 -d <<'B64' | gunzip > /tmp/fix.patch
-          H4sIAHI6LWsC/7WSS0+DQBDH73yKOUIQtpWKj8TERqMxMTGxiVcz+wDXAkt2t62N8bu7II2o1B4a
-          58AOy//HPLnMMoiiXFpAgnVNjGakRFmRF1wiYaokFLVFMhdrqlBzYoS1ssoNmXXOg1qZeG6B7sd7
-          suLiFdJknCYpi+MxPTyhkzGMR6N0MvGiKNo3Qy8Mw72zvLiA6Oj0IIXQPY/BvbICjYG+zq+1XKIV
-          sMQCkFm5lHZ9BtO6vlRljXbaXR1AX1hrkZkzmHnQWHNjFvRSFUrDObDm9B/i9ow32T05hRWvNvhi
-          kDFR2e3E5/cO6Idnruwd0RpJ4IU/SY3SiF3sp2ggLnet4ELvwDtVr1COVb4ba0UDUc1KWvZ875Z/
-          e29byZPKsqCdejI6dAMPk1Hyn3PflEeR58Ild62xFHe4Vgvrb34ZxG6HizW8fSGNUWTzXKtFxR13
-          o5FLN+krjSukhfC3QI2ZZ6zFABPfP07vvOiXXNi27f7fo+42ZZDsrUzwPZ93b8htOiKZqh6lWLlE
-          b0vMReMPtOQDBQqn8dIEAAA=
+          H4sIAPQ7LWsC/7VV227iMBB95yvmMSkh4aZu29VKRSy9SGxBFHUfq0nigLdJHNkOFFX99x0n0Ib0
+          sl1V9cuY8ZnxZM4cE/IoglZrwTWgh1nmKRl4CfLU+4Mr9AKReD5Kjd4d2/gCZegppjVPF8q73m5m
+          Yq3cOw3+5+IbPA3ZPXT87pHf77huv+0fYy+CTrt92O83Wq3WZytsNJvNT1d5egqt7lHP+QbN0pAj
+          iFEpqCKtTPIVagYrjAEDzVdcb05gkGVDkWSoB1uXA1VgJlmkTuC6AWbZJzC6J5dSfMUuNUvgoTww
+          y8BFrpmEHxBmVrdtu1qcxQK1Ze+jeJruUP0qqFUFqSVmjEDnEkPOUv1T4hr9mFm2S+2KN3R1s4oP
+          qEfX/46B6qKWDkUspGWCi529DwiEpFJnlI1T2sjUOZASN5PIKj7Cgf80lfyPJXHH3YK4wnwZcbu1
+          kGigZYvMzh2Oruaj2e3NaDa/HA7G+/CEpzzJkwvGF0tdEnZ4ZL/o4RTDkKq16LhzaDsG1ulv7fPv
+          Cr9m+RjcLaTI05ASF2Q/8/ni/IncGj0xz+ZikuuYp4Z3LfMaIhKSlVlmnCaAWXrJVe0LYtzQ3E5R
+          YqIoyZhyoRwXTndcObNuOFufU7Jsz+3+GsyHF7fTwYxa6cAboN+zwfR2OKFmX82fp9FMQK9dTEBp
+          vnQCHvdl6GO4MF07owJZWay1y/6GYPZIeUdle0wXU/KGMt3JDQ1dsw43LLnvx8CLK3ZilsgVe1XO
+          j3X19brFs1maL1efWoq1pbS0VJ4kKDe2/So3UqxdUpQZJCsQsfPORLY/NG8OdKKq/CTTuUxrT7lF
+          1zolT075jj89Wc0PBD4ptB68+7py4x0cwIS0KiJAiNgagqXgAaNe6SWDIJeSiAZBCFSFa9uq76Ax
+          A5GxtHRvw4Amkf5KjMd0DQ68xl9OMDU5PwgAAA==
           B64
           if ! git apply --reverse --check /tmp/fix.patch 2>/dev/null; then
             git apply /tmp/fix.patch
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git add app
-            git commit -m "Fix GradientDrawable.color shadowing compile error in SettingsRows.kt"
+            git commit -m "Fix local val shape shadowing GradientDrawable.shape in SettingsRows.kt"
             git push
           fi
       - name: Signing key and version
