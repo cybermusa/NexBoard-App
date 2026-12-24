@@ -1092,7 +1092,7 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
     }
 
     private fun shouldFinishWordBefore(ch: Char): Boolean {
-        if (WordText.isWordChar(ch) || ch == ''' || ch in '0'..'9' || ch == '@' || ch == '_' || ch == '+' || ch == '-') {
+        if (WordText.isWordChar(ch) || ch == '\'' || ch in '0'..'9' || ch == '@' || ch == '_' || ch == '+' || ch == '-') {
             return false
         }
         if (ch == '.') {

@@ -117,12 +117,12 @@ object WordText {
 
     /** Learnable entries: regular words, complete email addresses, and complete phone numbers (no OTPs). */
     fun learnable(word: String): Boolean =
-        (word.length in 1..MAX_WORD && word.all { isWordChar(it) || it == ''' } && isWordChar(word[0])) ||
+        (word.length in 1..MAX_WORD && word.all { isWordChar(it) || it == '\'' } && isWordChar(word[0])) ||
             isEmail(word) ||
             isPhoneNumber(word)
 
     private fun isInnerApostrophe(s: CharSequence, idx: Int) =
-        s[idx] == ''' && idx > 0 && idx + 1 < s.length && s[idx - 1].isLetter() && s[idx + 1].isLetter()
+        s[idx] == '\'' && idx > 0 && idx + 1 < s.length && s[idx - 1].isLetter() && s[idx + 1].isLetter()
 
     private fun isTokenGlue(c: Char) = c.isDigit() || c == '@' || c == '/' || c == '_' || c == '.' || c == '#' || c == ':' || c == '\\'
 
