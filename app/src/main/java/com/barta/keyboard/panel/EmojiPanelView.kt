@@ -411,14 +411,28 @@ class EmojiPanelView(
         val mine = IntArray(2)
         cell.getLocationInWindow(loc)
         getLocationInWindow(mine)
-        val stripWidth = size * choices.size + dp(8)
-        val x = (loc[0] - mine[0] + cell.width / 2 - stripWidth / 2).coerceIn(0, (width - stripWidth).coerceAtLeast(0))
+        val contentWidth = size * choices.size + dp(8)
+        val maxWidth = (width - dp(16)).coerceAtLeast(size + dp(8))
+        val popupWidth = contentWidth.coerceAtMost(maxWidth)
+        val popupView: View = if (contentWidth > maxWidth) {
+            HorizontalScrollView(context).apply {
+                isHorizontalScrollBarEnabled = false
+                background = PanelUi.rounded(theme.popup, dp(14).toFloat())
+                elevation = dp(6).toFloat()
+                strip.background = null
+                strip.elevation = 0f
+                addView(strip, LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, size + dp(8)))
+            }
+        } else {
+            strip
+        }
+        val x = (loc[0] - mine[0] + cell.width / 2 - popupWidth / 2).coerceIn(dp(8), (width - popupWidth - dp(8)).coerceAtLeast(0))
         val y = (loc[1] - mine[1] - size - dp(8)).coerceAtLeast(0)
-        addView(strip, LayoutParams(stripWidth, size + dp(8)).apply {
+        addView(popupView, LayoutParams(popupWidth, size + dp(8)).apply {
             leftMargin = x
             topMargin = y
         })
-        toneStrip = strip
+        toneStrip = popupView
     }
 
     private fun hideTones() {

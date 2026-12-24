@@ -48,7 +48,24 @@ object EmojiData {
         }
     }
 
-    fun inGroup(context: Context, group: String) = load(context).filter { it.group == group }
+    /**
+     * Emojis for a category grid. Collapses the 29 repetitive Unicode 15.1 monochrome "family: ..."
+     * silhouette variants into the long-press popup of the single main family emoji (👪), keeping
+     * the grid clean and colorful like Gboard while preserving all variants on long-press and search.
+     */
+    fun inGroup(context: Context, group: String): List<Emoji> {
+        val items = load(context).filter { it.group == group }
+        if (group != "smileys") return items
+        val familyVariants = items.filter { it.name.startsWith("family:") }.map { it.text }
+        if (familyVariants.isEmpty()) return items
+        return items.mapNotNull { e ->
+            when {
+                e.name.startsWith("family:") -> null
+                e.name == "family" -> Emoji(e.group, e.text, e.name, (e.skinTones + familyVariants).distinct())
+                else -> e
+            }
+        }
+    }
 
     /** Smart ranked emoji search (supports English & Bangla keywords; returns recent/popular when blank). */
     fun search(context: Context, query: String): List<Emoji> {
