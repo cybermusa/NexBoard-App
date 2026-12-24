@@ -187,7 +187,7 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
         theme = KeyboardTheme.of(this, settings.style)
         val root = InputRootView(this).apply {
             setBackgroundColor(theme.background)
-            roomDp = if (theme.material) 6f else theme.shape.navigationRoom
+            roomDp = theme.shape.navigationRoom
         }
         val column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
 
@@ -370,28 +370,29 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
         val dm = resources.displayMetrics
         val landscape = cfg.orientation == Configuration.ORIENTATION_LANDSCAPE
         val screenHdp = if (cfg.screenHeightDp > 0) cfg.screenHeightDp.toFloat() else dm.heightPixels / dm.density
-        val isWideOrFold = cfg.smallestScreenWidthDp >= 600 || (cfg.screenWidthDp >= 600 && !landscape)
-        val baseDp = if (landscape) LANDSCAPE_ROW_DP else PORTRAIT_ROW_DP
         val percent = (if (landscape) settings.heightLandscape else settings.heightPortrait).coerceIn(50, 130)
-        val themeScale = if (theme.material) 0.96f else theme.shape.rowScale
-        val rawRowDp = baseDp * themeScale * percent / 100f
-        // Viewport-aware height clamp: comfortable touch targets on compact/split/foldable screens
-        // without exceeding safe screen share in portrait (~42%) or landscape (~48%).
+        val userScale = percent / 80f
         val effectiveRows = when {
             !settings.showNumberRow -> 4.0f
             theme.material -> 4.53f
             settings.largeNumberRow -> 4.85f
             else -> 4.60f
         }
-        val maxShare = if (landscape) 0.48f else 0.42f
-        val viewportMaxRowDp = ((screenHdp * maxShare) - theme.shape.toolbarHeight).coerceAtLeast(128f) / effectiveRows
-        val minRowDp = if (landscape) 32f else 36f
-        val hardMaxRowDp = when {
-            landscape -> 54f
-            isWideOrFold -> 64f
-            else -> 68f
+        val chromeDp = theme.shape.toolbarHeight + (theme.shape.topSpace ?: 0f) + (theme.shape.bottomSpace ?: 4f)
+        // Gboard-style proportional sizing: scales naturally to every phone's screen height
+        // (~33.5% with number row, ~30.5% without in portrait; ~44% in landscape) for both themes.
+        val baseTotalDp = if (landscape) {
+            (screenHdp * 0.44f).coerceIn(160f, 225f)
+        } else {
+            val share = if (settings.showNumberRow) 0.335f else 0.305f
+            (screenHdp * share).coerceIn(232f, 315f)
         }
-        val clampedRowDp = rawRowDp.coerceIn(minRowDp, minOf(hardMaxRowDp, viewportMaxRowDp).coerceAtLeast(minRowDp))
+        val desiredRowDp = ((baseTotalDp - chromeDp).coerceAtLeast(120f) / effectiveRows) * userScale
+        val maxShare = if (landscape) 0.50f else 0.43f
+        val viewportMaxRowDp = ((screenHdp * maxShare) - chromeDp).coerceAtLeast(120f) / effectiveRows
+        val minRowDp = if (landscape) 30f else 36f
+        val hardMaxRowDp = if (landscape) 50f else 66f
+        val clampedRowDp = desiredRowDp.coerceIn(minRowDp, minOf(hardMaxRowDp, viewportMaxRowDp).coerceAtLeast(minRowDp))
         kv.rowHeightPx = clampedRowDp * dm.density
         kv.invalidate()
     }
