@@ -299,8 +299,16 @@ class EmojiPanelView(
 
         val target = if (headerPositions[startTab] >= 0) startTab else (headerPositions.indexOfFirst { it >= 0 }.takeIf { it >= 0 } ?: 1)
         highlightTab(target)
-        val pos = headerPositions[target]
-        if (pos >= 0) listView.setSelection(pos)
+        val pos = headerPositions[target].coerceAtLeast(0)
+        listView.smoothScrollBy(0, 0)
+        listView.setSelectionFromTop(pos, 0)
+        listView.post {
+            if (!showingKaomoji) {
+                listView.smoothScrollBy(0, 0)
+                listView.setSelectionFromTop(pos, 0)
+                highlightTab(target)
+            }
+        }
     }
 
     private fun jumpToTab(index: Int) {

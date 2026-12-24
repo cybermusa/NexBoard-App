@@ -129,7 +129,7 @@ data class KeyboardSettings(
                 vibration = feedback(p.getString(VIBRATION, null), d.vibration),
                 sound = feedback(p.getString(SOUND, null), d.sound),
                 languageId = p.getString(LANGUAGE_ID, d.languageId) ?: d.languageId,
-                banglaTyping = d.banglaTyping,
+                banglaTyping = BanglaTyping.entries.firstOrNull { it.name == p.getString(BANGLA_TYPING, null) } ?: d.banglaTyping,
                 phoneticFix = p.getBoolean(PHONETIC_FIX, d.phoneticFix),
                 clipboardKeep = ClipKeep.entries.firstOrNull { it.name == p.getString(CLIPBOARD_KEEP, null) } ?: d.clipboardKeep,
                 showSuggestions = p.getBoolean(SHOW_SUGGESTIONS, d.showSuggestions),

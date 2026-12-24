@@ -186,6 +186,7 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
     }
 
     override fun onCreateInputView(): View {
+        settings = KeyboardSettings.load(this)
         theme = KeyboardTheme.of(this, settings.style)
         val root = InputRootView(this).apply {
             layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
@@ -206,7 +207,7 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
             onOrderChanged = { order ->
                 val serialized = ToolbarView.serializeOrder(order)
                 settings = settings.copy(toolbarOrder = serialized)
-                KeyboardSettings.prefs(this).edit().putString(KeyboardSettings.TOOLBAR_ORDER, serialized).apply()
+                KeyboardSettings.prefs(this).edit().putString(KeyboardSettings.TOOLBAR_ORDER, serialized).commit()
             },
         )
         top.addView(bar, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
@@ -295,6 +296,7 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
         super.onStartInputView(info, restarting)
         settings = KeyboardSettings.load(this)
         updateTheme()
+        toolbar?.setOrder(ToolbarView.parseOrder(settings.toolbarOrder))
         feedback.refresh()
         editor = EditorState.from(info)
         endPhonetic()
@@ -377,6 +379,7 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
         language = next
         if (next.phonetic) suggestThread.execute { suggester.prepareSounds() }
         // A language change from our own space-bar swipe has already rebuilt the keys.
+        toolbar?.setOrder(ToolbarView.parseOrder(settings.toolbarOrder))
         if (old.copy(languageId = settings.languageId, toolbarOrder = settings.toolbarOrder) == settings) return
         if (keyboardView != null) {
             if (updateTheme()) colourNavigationBar()

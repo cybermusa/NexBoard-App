@@ -52,6 +52,7 @@ object SettingsData {
         K.PERSONALIZED_SUGGESTIONS to Bool,
         K.NEXT_WORD_SUGGESTIONS to Bool,
         K.PAUSE_LEARNING to Bool,
+        K.TOOLBAR_ORDER to Text,
     )
 
     private val ai: Map<String, Kind> = mapOf(

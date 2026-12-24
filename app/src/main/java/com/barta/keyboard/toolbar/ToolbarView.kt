@@ -204,6 +204,19 @@ class ToolbarView(
     /** Width of the first and the last button: an eighth of the bar, or as wide as in Google's keyboard. */
     private fun end() = if (material) LinearLayout.LayoutParams(dp(46), LayoutParams.MATCH_PARENT) else LinearLayout.LayoutParams(0, LayoutParams.MATCH_PARENT, 1f)
 
+    /** Updates the middle button order when settings reload or sync from backup. */
+    fun setOrder(order: List<ToolbarButton>) {
+        val normalized = normalizeOrder(order)
+        if (normalized == middleOrder) return
+        middleOrder.clear()
+        middleOrder.addAll(normalized)
+        buttonArea.removeAllViews()
+        middleOrder.forEach { button ->
+            val v = buttons[button] ?: createMiddleButton(button).also { enableDragReorder(button, it) }
+            addToArea(v)
+        }
+    }
+
     private fun addButtons() {
         middleOrder.forEach { button ->
             val v = createMiddleButton(button)
@@ -356,6 +369,7 @@ class ToolbarView(
             neighbor.translationX = -offsetX
             neighbor.animate().translationX(0f).setDuration(140L).setInterpolator(DecelerateInterpolator()).start()
         }
+        onOrderChanged(middleOrder.toList())
     }
 
     /**

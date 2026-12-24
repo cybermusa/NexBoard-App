@@ -51,11 +51,15 @@ internal object MaterialLayout {
                 )
             }
             KeyboardPage.SYMBOLS -> {
-                if (extraRow) rows += KeyRow(MORE_SYMBOLS)
+                val currency = if (language.id == "en") {
+                    sym("$", "৳", "€", "£", "¥", "₹", "¢")
+                } else {
+                    sym("৳", "$", "€", "£", "¥", "₹", "¢")
+                }
                 rows += numberRow(language)
                 rows += KeyRow(
                     listOf(
-                        sym("@"), sym("#"), sym("৳", "$", "€", "£", "¥", "₹", "¢"), sym("_"), sym("&"),
+                        sym("@"), sym("#"), currency, sym("_"), sym("&"),
                         sym("-", "–", "—", "·"), sym("+", "±"), sym("(", "<", "{", "["), sym(")", ">", "}", "]"), sym("/"),
                     ),
                 )
@@ -68,9 +72,10 @@ internal object MaterialLayout {
                     ),
                 )
                 rows += symbolsBottomRow(language, fn(","), fn("."), enter)
+                val factor = if (extraRow) 1.1325f else 1.0f
+                return KeyboardLayout(page, rows.map { KeyRow(it.keys, factor) }, if (extraRow) FIVE_ROWS_GAP else null)
             }
             KeyboardPage.SYMBOLS_2 -> {
-                if (extraRow) rows += numberRow(language)
                 rows += KeyRow(MORE_SYMBOLS)
                 rows += KeyRow("£¢€¥^°={}\\".map { sym(it.toString()) })
                 rows += KeyRow(
@@ -81,6 +86,8 @@ internal object MaterialLayout {
                     ),
                 )
                 rows += symbolsBottomRow(language, fn("<"), fn(">"), enter)
+                val factor = if (extraRow) 1.1325f else 1.0f
+                return KeyboardLayout(page, rows.map { KeyRow(it.keys, factor) }, if (extraRow) FIVE_ROWS_GAP else null)
             }
             KeyboardPage.NUMPAD -> {
                 val factor = if (extraRow) 1.1325f else 1.0f
