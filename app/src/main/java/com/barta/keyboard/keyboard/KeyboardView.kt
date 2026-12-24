@@ -112,7 +112,9 @@ class KeyboardView(context: Context) : View(context) {
             if (field != value) {
                 field = value
                 drawVersion++
+                placeKeys()
                 requestLayout()
+                invalidate()
             }
         }
 

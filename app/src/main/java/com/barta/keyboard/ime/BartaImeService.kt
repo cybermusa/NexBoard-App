@@ -187,7 +187,7 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
         theme = KeyboardTheme.of(this, settings.style)
         val root = InputRootView(this).apply {
             setBackgroundColor(theme.background)
-            roomDp = theme.shape.navigationRoom
+            roomDp = if (theme.material) 6f else theme.shape.navigationRoom
         }
         val column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
 
@@ -299,6 +299,7 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
         hiddenForPrefix = null
         scheduleRefresh()
         colourNavigationBar()
+        inputRoot?.requestApplyInsets()
         applySettingsToView()
         rebuildLayout()
         updateAutoCaps()
@@ -372,10 +373,16 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
         val isWideOrFold = cfg.smallestScreenWidthDp >= 600 || (cfg.screenWidthDp >= 600 && !landscape)
         val baseDp = if (landscape) LANDSCAPE_ROW_DP else PORTRAIT_ROW_DP
         val percent = (if (landscape) settings.heightLandscape else settings.heightPortrait).coerceIn(50, 130)
-        val rawRowDp = baseDp * theme.shape.rowScale * percent / 100f
+        val themeScale = if (theme.material) 0.96f else theme.shape.rowScale
+        val rawRowDp = baseDp * themeScale * percent / 100f
         // Viewport-aware height clamp: comfortable touch targets on compact/split/foldable screens
         // without exceeding safe screen share in portrait (~42%) or landscape (~48%).
-        val effectiveRows = if (settings.showNumberRow) 4.53f else 4.0f
+        val effectiveRows = when {
+            !settings.showNumberRow -> 4.0f
+            theme.material -> 4.53f
+            settings.largeNumberRow -> 4.85f
+            else -> 4.60f
+        }
         val maxShare = if (landscape) 0.48f else 0.42f
         val viewportMaxRowDp = ((screenHdp * maxShare) - theme.shape.toolbarHeight).coerceAtLeast(128f) / effectiveRows
         val minRowDp = if (landscape) 32f else 36f
