@@ -1295,8 +1295,7 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
 
     private fun showPastePill(clip: com.barta.keyboard.clipboard.Clip) {
         offeredClipId = clip.id
-        val preview = if (clip.sensitive) "••••••••" else clip.text.replace('
-', ' ').trim()
+        val preview = if (clip.sensitive) "••••••••" else clip.text.replace('\n', ' ').trim()
         if (preview.isEmpty()) return
         toolbar?.showQuickPill(R.drawable.ic_clip_paste, preview) { v ->
             keyFeedback(v)
