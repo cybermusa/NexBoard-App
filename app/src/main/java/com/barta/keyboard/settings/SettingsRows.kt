@@ -59,6 +59,7 @@ class SettingsRows(private val activity: AppCompatActivity, private val prefs: S
     val subColor = color(R.color.settings_subtext)
     val accent = color(R.color.settings_accent)
     private val cardColor = color(R.color.settings_card)
+    private val raisedColor = color(R.color.settings_raised)
     private val dividerColor = color(R.color.settings_divider)
     val dangerColor = color(R.color.settings_danger)
     private val switchOff = color(R.color.settings_switch_off)
@@ -302,7 +303,7 @@ class SettingsRows(private val activity: AppCompatActivity, private val prefs: S
         val badge = FrameLayout(activity).apply {
             background = GradientDrawable().apply {
                 shape = GradientDrawable.OVAL
-                setColor(color(R.color.settings_raised))
+                setColor(raisedColor)
             }
         }
         val iconView = ImageView(activity).apply {
