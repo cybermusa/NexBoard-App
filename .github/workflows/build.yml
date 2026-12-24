@@ -17,36 +17,48 @@ jobs:
       - name: Apply latest changes
         run: |
           base64 -d <<'B64' | gunzip > /tmp/fix.patch
-          H4sIACSILGsC/7VW23LaSBB95ys6D85KBiSBABNvJbvESXapJTaFqeQxNUgjmLWkUc0MYDaxv317
-          JHTFcVUqFb0Ievrefc7IZ0EA3e6aKSA2SRJbCs+OCIvtf8mO2B6P7BURith39LDiRPg2i6j9Voum
-          Eb2lYsc8at0pWP2MdYvFPr0HdzQKev4ryxrQfm88uICe44wGg1a32/257FrtdvsnM/zzT+j2xhed
-          C2hnLxR4IZESGspwCdM42aqPVG24fxQaZgf+OUb4xOjemjGpaExFB+YkpuHEU4zHLcgftaERhdeF
-          zVL/t3hgqA2THZBUKRavpSXVIaRmabcjIQjOFZqmSSzwt46X2pkWNiA8wNdSXz/o7C3x7taCb2P/
-          iodcGGl4a1VIzVa3aoERoncJxmABHHUjoqhgJDRhFAANJc1KsOSGJNSKyY6tiS4RE4pa7SedPWNQ
-          KD/US/V4uI1itJ2xmBIxIwe+VfVagQtGY5X6aihan94vltOryUy7TQfsXjid/hja6fvVrx2xzt+P
-          MCVBJd8Kj0rLZzIJyQHdCubJumpIYl962Bu08IK1VSvrNVzxOGDrrUgF1s1i+v56OVlOb66/zCbX
-          726vJvP3dX/SE5TGf/v5GLXPo4yy9UbhSN6AY8Kp3FL8Q8iJMsxs0H5kbdKjObtHAdha4tNYMnUo
-          90bHZPIz8+mN+MBD/1iGjEgYUqlu0xB4rDY68msYOQ58+1bNq3H48iW8KJpi1gOtiKTFgpZKUPTi
-          y+Lm85d386yA+c1iuZhMl0dhvU8JxdHEGlBGw1kBwqz6WTGg1GnjdM6FEoQp0/K49jiNjaHTgZ7r
-          NFJPUXDrkZB+B1+O9eopiAm+T63q3gTZL/g+bcWxJ+fVCOdFebbm2qA0tm3QS5xg2l2yJ4JCVocG
-          RJRcIvKiAM/ICr0ovvU2oIhYUyUB9xEPE+IpG7eZKTvAaad62RhlLcieIYS2Cui9R6mPDQNJglwV
-          sDSMzGJIju0D43HQPzMR1BVAoGx8ZlolrejKt5KKvI1lkWOssTZeGgQUgbmj2CaJqvsNhm0Q5IuS
-          bjd8f72NVlSgOnTfwMCqOiyYuxhXpjN0gxPKzRyGumkNj+NhQzuddXo0qkZ7qI86Ive3abtOtt6x
-          BuPjxuDPflC32x3H/JHc56tiGCU7nBeOTejWNk5xHuLdmdFCvtcTNaNEKqPXHwcmNrzW30bCLM4D
-          NhJ2+8d03VEjWczDryR6nFbtcir3Als2HAT10xoFocKoqZA3ezQO6gvlbQSP6MlNVesCtHO85ofJ
-          LSKBwh+X4GA/GscrrhSPCo1BYJYhERt/pXdJN73jIRFcTwnZXZM3+w/X5xJhggsuISYKmT/E605x
-          oDsqDpBseEx/kzmQMvDWvBuPrmsNz1IEQpyuIN7F+w48uk4u18isoO93eBwMzrSkMiykAcBCNllX
-          ZAOGmnWWXJHwqTl/rX8J1LYONxX7UbJlD3e/A/3+sNqkh2xcDT/p9VaBwtPw1bhw3WEBDNcZBs/k
-          kzqs5NPHJe2A29P5fA+SKVdSP9/WnIxLJzkEOhoMN4FRXe/OCTKbGMutTbPec59KJsqwhlEdQrdY
-          5FPIOqeQNbH0gkrrYZ4jnKFTEo7bANIPEc4PJdvI7/v84lT4pf0MvzTsiqpGTbvGpKsT+AXTLvbt
-          bqfv/Yx75vf6k6qax3n1Q6xqw2LMmfl4RxlHZw+t/wE9abZOCQ4AAA==
+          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
           B64
           if ! git apply --reverse --check /tmp/fix.patch 2>/dev/null; then
             git apply /tmp/fix.patch
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git add app
-            git commit -m "Match Gboard screen-proportional keyboard height and flush bottom fit across all phones"
+            git commit -m "Use system displayMetrics (210-270dp portrait, 150-190dp landscape), bottom-only portrait insets, and onComputeInsets"
             git push
           fi
       - name: Signing key and version
