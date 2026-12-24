@@ -17,26 +17,49 @@ jobs:
       - name: Apply latest changes
         run: |
           base64 -d <<'B64' | gunzip > /tmp/fix.patch
-          H4sIAPQ7LWsC/7VV227iMBB95yvmMSkh4aZu29VKRSy9SGxBFHUfq0nigLdJHNkOFFX99x0n0Ib0
-          sl1V9cuY8ZnxZM4cE/IoglZrwTWgh1nmKRl4CfLU+4Mr9AKReD5Kjd4d2/gCZegppjVPF8q73m5m
-          Yq3cOw3+5+IbPA3ZPXT87pHf77huv+0fYy+CTrt92O83Wq3WZytsNJvNT1d5egqt7lHP+QbN0pAj
-          iFEpqCKtTPIVagYrjAEDzVdcb05gkGVDkWSoB1uXA1VgJlmkTuC6AWbZJzC6J5dSfMUuNUvgoTww
-          y8BFrpmEHxBmVrdtu1qcxQK1Ze+jeJruUP0qqFUFqSVmjEDnEkPOUv1T4hr9mFm2S+2KN3R1s4oP
-          qEfX/46B6qKWDkUspGWCi529DwiEpFJnlI1T2sjUOZASN5PIKj7Cgf80lfyPJXHH3YK4wnwZcbu1
-          kGigZYvMzh2Oruaj2e3NaDa/HA7G+/CEpzzJkwvGF0tdEnZ4ZL/o4RTDkKq16LhzaDsG1ulv7fPv
-          Cr9m+RjcLaTI05ASF2Q/8/ni/IncGj0xz+ZikuuYp4Z3LfMaIhKSlVlmnCaAWXrJVe0LYtzQ3E5R
-          YqIoyZhyoRwXTndcObNuOFufU7Jsz+3+GsyHF7fTwYxa6cAboN+zwfR2OKFmX82fp9FMQK9dTEBp
-          vnQCHvdl6GO4MF07owJZWay1y/6GYPZIeUdle0wXU/KGMt3JDQ1dsw43LLnvx8CLK3ZilsgVe1XO
-          j3X19brFs1maL1efWoq1pbS0VJ4kKDe2/So3UqxdUpQZJCsQsfPORLY/NG8OdKKq/CTTuUxrT7lF
-          1zolT075jj89Wc0PBD4ptB68+7py4x0cwIS0KiJAiNgagqXgAaNe6SWDIJeSiAZBCFSFa9uq76Ax
-          A5GxtHRvw4Amkf5KjMd0DQ68xl9OMDU5PwgAAA==
+          H4sIAPE9LWsC/7VYW3faSBJ+51fUvsxBsRDGxpd4ZrKxGZz4DIl9DEl2nziN1KBei25NdwvM5OS/
+          T1XLQhfszMVePYDorq6ue31FJOZz6HQWwgLrsjTtGh12l0zI7v/YinVDtezOmLase8c3M8V01DXc
+          WiEXpjt+eDkPrVgJuwnuLMyez6MlZMTvgR+Fs9PXR0Fwwtl8tn8Kvf39436/1el0XkLS1t7e3otI
+          +/YtdHo9/wT28PMY8KdYpkqjOWWklYiChWZpLEITRJqt2SzhwTvNIsGl/eVhodU8IrkNPmmxs65M
+          cJHJ6JETqVYrEXEdXKdcEs+BSrKlNK1Og9DyextcyTSzk026y2cl+JrkI+0e3/yMH0/vvNMqS51N
+          +n3/FPb6h2iZ0iZk4SCzIglGKmSkRwu6r161AF7BjbjnCQzvU82NESsO7fOcO/SOPSh8ACbUnMsz
+          YBAmnEmI1ZJDyhYc1sLGSLdYoml5BCGzfKH0Bl90hIbAK1BcSIi14UyHsQ8RjwTRRWASNF9HSDDZ
+          rEPsDMyVBs7CuLx7Qdr5jg3LGVluLMwFTyJ3QSqkRGbMgo05zJS1aglGQRFKEMZMEu8QJZ/hcS2Q
+          XCyXKAeKkWxgrvEEkxunUtDae0zqNMnMPxI9IEN3W2g5Zgw0oxnO4DxNB2qZMlustT1/S/deoa5f
+          0WXk3uO+38OYPz7we4fk4OexpCfVYoX6QIIfQmI9WjFNKk2ETfgZTDBw89j7HvE41CpJziD//nP6
+          gcJYkfYMRkKidUdsozKLrnzqCPn7ktx9BsNIWBKKYrhKv2JJbu0ry5cGfibWdzx6z0z8gaU/Faq/
+          y2Op+Hmr1iYog5/Ovml7Tc5O5ls+R6qYa0NiG/tT24POG/iEMr7B6/gytRtaf+y4Sil3ajL8G8/I
+          LEkeucvFG1UUJJmzxPC6ZYimiOxP6ZbG8cGshkksinyFNTOgJAb4LBMJFo4FFlxop7GSmAWZxqzB
+          bGT6DpYq4l7gwrR5V05XlyW/h5cZRhdlKaxjvJQBplWiFmCVunMpOVdhhmabaVQf0KczFt4Bm1uu
+          11Ql3L1P6viFmaaaVTLNqcZRSKCFLd1QNy2JekGdBS82PJk7Z6A+6xjrRahW6FCUsTRZey4SLG0i
+          vOPaByGNZUlCrzONwcK1d4anlqSI0wIPSgWSr2EljLCPm1Ct5USLUgnXvQ73Xfs66Of96/mp7G7F
+          QkTZhX7GtsSiiJKxjeF7gxs+XGq25Hm6BfnXDcMl0952kdpy8OF8Mng/vTm/HX6c+PAXiDyvSEx6
+          tFJ2K0RNNL+W+v9Aln0fenO8rfPoXVQw0OltzyuFwaL8UHccCdHXhKXV3NABkl5LtHuy+YKwSK2v
+          JK4Yym4MHZ0fha+wcvGBO1gIcp+6xrvXOzx+SZ8WT7cL15TLLnFcXlHYpaizSyuDNRPbNhqM3mkb
+          AxbuJAYfZiL1PRftPAp2Wa+CSF3Lj5hEuclJuSB1chCXQPPfMjTpLQ8tdtKEX8uxy5Y2rbT3nTuI
+          bi0iG+evMReL2KJaVmfcg2/wrX7tt9J19NQqWm7VQJjPmFMIq9pVNzz4iIBUIJa85mN68sOtykXb
+          VyUvMGdvqNrz6BdhkE8Y53kywCynhG5TLfBdbnvOpwenR/7ha9g7ODl5SadqTnXV5WurELNeW0uQ
+          44Oxm4QQjsHi+gGrisYCC4dYpZIENNkZ2EwRMKrU5N2qOs8kbDOj3nxRtK07tt0WPVG0W2cWL2CU
+          E1VaZ3AivA0QkBa4Z0ospgVAqzyxkBaJF9zmpbp9Gxj3EpQnpkTk1c9h6I/EHSf4SWV7pu7PMJ8p
+          mUMMa5YKLNLGQTZKiQQVQx8iAmSZVR3cb0A/9DmivLoSBThH8bZAPZj892Y4HYzOx+PpZPifCSDA
+          a2zS8vRydP5uOji/mY6xNg0/Dobj71J++DSaXE1HVx+HdRnQfGRrHCIUFRmEJrb46e1QvkcrNagd
+          stolJiZj8Ttp1jua1/eW7J7CgADTYX2HMoAAlSTvNmen9hOhQE+oEC/oWzyQEVsnWZS2D/peYNVl
+          ohhBpJ1TrjqTJq5Gk1ouyxfFMsXf22bS+Rh2IW2XkaeZwNz2Gjd82zHfTV4224V4vVPP38ra61V/
+          NHYqrCtsCX+ucebMkec2r76XN0qTSZkVSjZOBZ+Ht5OrwfloR+yLrVdexFqlk59Qi1TadtW6NHmj
+          rar3fxAwEm7A9rCB+PXrn4kftg71vApjr+5Qmiv13/DoY3HVr0RPLZKqG739ZsRWkcxl3gSeqfET
+          RF9usW4NrqluTf5KEDibVHFX3siIJl/Eg3UETG2HQPfYDTY4Nn2tgrLKsENIobmFvarEswSxZyKh
+          dvuz0yf4fDW+uhgN8/8+jk79Xg/2+r2Tl4Zf2KVwhChGu1qrvtBu0q923nwywKy2tTb+ANy241GY
+          KEP/Q9jHO7WJ1frXB47OaFuTizm0/1UCJg9yeFTmWAGUpKV5HBHr2hH4ZWv3AmL/Z7iq7k/SdogI
+          cpOPOgQqScHtnx0Jjnv5nyDMtWE3df3o5kcCqESbT55PzkyETzXmex4ycpwbvRYvWYpxsN1yfj/q
+          vfZ7++j3k8OX9DtZOWbmkmZXrxkQCEhq828+L5JmhXvPMDPcPwb5UIz2cv42DfT9QNRsiXR5fQD+
+          4YfSe0EhFzopH3wesHojZp7A2PWJusx44Pi7WdOah8q424HYlBd/ABHUeKbaFgAA
           B64
           if ! git apply --reverse --check /tmp/fix.patch 2>/dev/null; then
             git apply /tmp/fix.patch
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git add app
-            git commit -m "Fix local val shape shadowing GradientDrawable.shape in SettingsRows.kt"
+            git commit -m "Remove bottom keyboard test bar from Settings screen"
             git push
           fi
       - name: Signing key and version
@@ -53,4 +76,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cp app/build/outputs/apk/debug/*.apk NexBoard.apk
-          gh release create "v0.8.$GITHUB_RUN_NUMBER" NexBoard.apk --title "NexBoard 0.8.$GITHUB_RUN_NUMBER" --notes "Pixel Expressive (Android 16) Settings redesign with segmented category cards, live settings search, smooth slide-in sub-pages, and Material 3 dark surface palette (Material remains the default keyboard theme)" --latest
+          gh release create "v0.8.$GITHUB_RUN_NUMBER" NexBoard.apk --title "NexBoard 0.8.$GITHUB_RUN_NUMBER" --notes "Removed bottom keyboard test field from Pixel Expressive Settings screen for a cleaner full-screen layout" --latest
