@@ -221,6 +221,12 @@ class KeyboardView(context: Context) : View(context) {
         val current = layout ?: return
         val available = (width - paddingLeft - paddingRight).toFloat()
         if (available <= 0f) return
+        val widthDp = available / density
+        val effectiveHGap = when {
+            widthDp < 340f -> (hGap * (widthDp / 340f)).coerceAtLeast(dp(2.5f))
+            widthDp > 600f -> min(hGap * 1.25f, dp(8f))
+            else -> hGap
+        }
         val vGap = dp(current.vGap ?: theme.shape.vGap)
         var y = paddingTop.toFloat()
         current.rows.forEachIndexed { rowIndex, row ->
@@ -231,7 +237,8 @@ class KeyboardView(context: Context) : View(context) {
             for (key in row.keys) {
                 val kw = key.width * unit
                 if (!key.isSpacer) {
-                    val rect = RectF(x + hGap / 2, y + vGap / 2, x + kw - hGap / 2, y + rh - vGap / 2)
+                    val gapX = min(effectiveHGap, kw * 0.20f)
+                    val rect = RectF(x + gapX / 2, y + vGap / 2, x + kw - gapX / 2, y + rh - vGap / 2)
                     placed += PlacedKey(key, rect, rowIndex)
                 }
                 x += kw
@@ -351,8 +358,9 @@ class KeyboardView(context: Context) : View(context) {
                     key.labelSize == LabelSize.MEDIUM -> min(rowHeightPx * 0.40f, r.height() * 0.80f) * letters
                     else -> rowHeightPx * (if (material) 0.317f else 0.28f)
                 }
+                if (!isNumpadDigit) size = min(size, r.height() * 0.76f)
                 labelPaint.textSize = size
-                val maxW = r.width() * 0.85f
+                val maxW = r.width() * 0.86f
                 val w = labelPaint.measureText(text)
                 if (w > maxW && w > 0f) size *= maxW / w
                 labelPaint.textSize = size
@@ -431,11 +439,22 @@ class KeyboardView(context: Context) : View(context) {
     private fun drawSpace(canvas: Canvas, r: RectF) {
         val color = if (cursorModeActive) theme.accent else theme.hint
         labelPaint.color = color
-        labelPaint.textSize = rowHeightPx * (if (theme.material) 0.286f else 0.32f) * BanglaFont.apply(context, labelPaint, spaceBarName, latinFont(small = false))
+        val label = drawableText(spaceBarName)
+        var spaceSize = min(
+            rowHeightPx * (if (theme.material) 0.286f else 0.32f),
+            r.height() * 0.56f,
+        ) * BanglaFont.apply(context, labelPaint, spaceBarName, latinFont(small = false))
+        labelPaint.textSize = spaceSize
+        val maxSpaceW = r.width() * 0.78f
+        val sw = labelPaint.measureText(label)
+        if (sw > maxSpaceW && sw > 0f) {
+            spaceSize *= maxSpaceW / sw
+            labelPaint.textSize = spaceSize
+        }
         val fm = labelPaint.fontMetrics
         val cy = r.centerY()
         if (!cursorModeActive) {
-            canvas.drawText(drawableText(spaceBarName), r.centerX(), cy - (fm.ascent + fm.descent) / 2f, labelPaint)
+            canvas.drawText(label, r.centerX(), cy - (fm.ascent + fm.descent) / 2f, labelPaint)
         }
         // Material shows the arrows only while the cursor moves.
         if (theme.material && !cursorModeActive) return

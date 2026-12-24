@@ -17,12 +17,24 @@ class InputRootView(context: Context) : FrameLayout(context) {
     lateinit var content: View
     lateinit var overlay: View
 
-    /** Height of the system bars at the bottom, as the phone reports it. */
+    /** Safe insets from system bars and display cutouts (left, right, bottom). */
+    var leftInset = 0
+        private set
+    var rightInset = 0
+        private set
     var barInset = 0
         set(value) {
             field = value
             keepClear()
         }
+
+    fun setSafeInsets(left: Int, right: Int, bottom: Int) {
+        if (leftInset == left && rightInset == right && barInset == bottom) return
+        leftInset = left.coerceAtLeast(0)
+        rightInset = right.coerceAtLeast(0)
+        barInset = bottom.coerceAtLeast(0)
+        keepClear()
+    }
 
     /** Extra room above the system bar, in dp; set by the theme. */
     var roomDp = 12f
@@ -47,7 +59,9 @@ class InputRootView(context: Context) : FrameLayout(context) {
         val bar = maxOf(barInset, systemButtonsHeight())
         // A little room above the system buttons, as other keyboards leave.
         val bottom = if (bar > 0) bar + (roomDp * resources.displayMetrics.density).toInt() else 0
-        if (bottom != paddingBottom) setPadding(0, 0, 0, bottom)
+        if (leftInset != paddingLeft || rightInset != paddingRight || bottom != paddingBottom) {
+            setPadding(leftInset, 0, rightInset, bottom)
+        }
     }
 
     /**

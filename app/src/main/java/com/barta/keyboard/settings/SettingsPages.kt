@@ -298,6 +298,25 @@ object SettingsPages {
             ),
             themeRows,
             bangla,
+            r.choiceRow(
+                R.string.pref_height_preset,
+                listOf(68 to R.string.height_compact, 80 to R.string.height_normal, 96 to R.string.height_extra_tall),
+                get = {
+                    val h = KeyboardSettings.load(into.context).heightPortrait
+                    when {
+                        h <= 73 -> 68
+                        h >= 90 -> 96
+                        else -> 80
+                    }
+                },
+                set = { preset ->
+                    host.prefs.edit()
+                        .putInt(KeyboardSettings.HEIGHT_PORTRAIT, preset)
+                        .putInt(KeyboardSettings.HEIGHT_LANDSCAPE, preset)
+                        .apply()
+                    r.refreshers.forEach { it() }
+                },
+            ),
             r.valueRow(R.string.pref_height_portrait, null, KeyboardSettings.HEIGHT_PORTRAIT, d.heightPortrait, 50, 130, 1, R.string.value_percent),
             r.valueRow(R.string.pref_height_landscape, null, KeyboardSettings.HEIGHT_LANDSCAPE, d.heightLandscape, 50, 130, 1, R.string.value_percent),
             r.valueRow(R.string.pref_letter_size, R.string.pref_letter_size_summary, KeyboardSettings.LETTER_SIZE, d.letterSize, 80, 130, 1, R.string.value_percent),

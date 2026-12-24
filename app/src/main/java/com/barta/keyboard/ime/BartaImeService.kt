@@ -86,6 +86,7 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
     private lateinit var theme: KeyboardTheme
     private lateinit var feedback: KeyFeedback
 
+    private var inputRoot: InputRootView? = null
     private var keyboardView: KeyboardView? = null
     private var keyArea: KeyAreaLayout? = null
     private var topBar: FrameLayout? = null
@@ -233,10 +234,12 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
         // All system bars, not only navigationBars(): the bar Android draws inside the keyboard
         // window (hide and switch-keyboard buttons) can be reported as a caption bar. See InputRootView.
         ViewCompat.setOnApplyWindowInsetsListener(root) { _, insets ->
-            root.barInset = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()).bottom
+            val safe = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+            root.setSafeInsets(safe.left, safe.right, safe.bottom)
             insets
         }
 
+        inputRoot = root
         keyboardView = kv
         keyArea = area
         topBar = top
@@ -337,6 +340,8 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
         super.onConfigurationChanged(newConfig)
         updateTheme()
         applySettingsToView()
+        rebuildLayout()
+        inputRoot?.requestApplyInsets()
     }
 
     override fun onSharedPreferenceChanged(prefs: SharedPreferences?, key: String?) {
@@ -360,10 +365,27 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
         kv.settings = settings
         kv.logTaps = settings.logTaps && !editor.isPassword
         kv.overlay?.animMs = settings.popupAnimMs
-        val landscape = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+        val cfg = resources.configuration
+        val dm = resources.displayMetrics
+        val landscape = cfg.orientation == Configuration.ORIENTATION_LANDSCAPE
+        val screenHdp = if (cfg.screenHeightDp > 0) cfg.screenHeightDp.toFloat() else dm.heightPixels / dm.density
+        val isWideOrFold = cfg.smallestScreenWidthDp >= 600 || (cfg.screenWidthDp >= 600 && !landscape)
         val baseDp = if (landscape) LANDSCAPE_ROW_DP else PORTRAIT_ROW_DP
-        val percent = if (landscape) settings.heightLandscape else settings.heightPortrait
-        kv.rowHeightPx = baseDp * theme.shape.rowScale * percent / 100f * resources.displayMetrics.density
+        val percent = (if (landscape) settings.heightLandscape else settings.heightPortrait).coerceIn(50, 130)
+        val rawRowDp = baseDp * theme.shape.rowScale * percent / 100f
+        // Viewport-aware height clamp: comfortable touch targets on compact/split/foldable screens
+        // without exceeding safe screen share in portrait (~42%) or landscape (~48%).
+        val effectiveRows = if (settings.showNumberRow) 4.53f else 4.0f
+        val maxShare = if (landscape) 0.48f else 0.42f
+        val viewportMaxRowDp = ((screenHdp * maxShare) - theme.shape.toolbarHeight).coerceAtLeast(128f) / effectiveRows
+        val minRowDp = if (landscape) 32f else 36f
+        val hardMaxRowDp = when {
+            landscape -> 54f
+            isWideOrFold -> 64f
+            else -> 68f
+        }
+        val clampedRowDp = rawRowDp.coerceIn(minRowDp, minOf(hardMaxRowDp, viewportMaxRowDp).coerceAtLeast(minRowDp))
+        kv.rowHeightPx = clampedRowDp * dm.density
         kv.invalidate()
     }
 
@@ -791,10 +813,12 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
         listOfNotNull(editPad, clipboardPanel, emojiPanel, voicePanel, aiPanel, morePanel, menuPanel).forEach { v ->
             if (v !== view && v.parent != null) area.removeView(v)
         }
-        val portrait = resources.configuration.orientation != Configuration.ORIENTATION_LANDSCAPE
+        val cfg = resources.configuration
+        val portrait = cfg.orientation != Configuration.ORIENTATION_LANDSCAPE
+        val maxPanelDp = ((if (cfg.screenHeightDp > 0) cfg.screenHeightDp else 640) * 0.48f).toInt().coerceAtLeast(220)
         area.minPanelHeight = when {
-            portrait && p == Panel.EMOJI -> dp(EMOJI_PANEL_MIN_DP)
-            portrait && (p == Panel.VOICE || p == Panel.AI) -> dp(AI_PANEL_MIN_DP)
+            portrait && p == Panel.EMOJI -> dp(minOf(EMOJI_PANEL_MIN_DP, maxPanelDp))
+            portrait && (p == Panel.VOICE || p == Panel.AI) -> dp(minOf(AI_PANEL_MIN_DP, maxPanelDp))
             else -> 0
         }
         val wasHidden = kv.visibility != View.VISIBLE
