@@ -17,33 +17,36 @@ jobs:
       - name: Apply latest changes
         run: |
           base64 -d <<'B64' | gunzip > /tmp/fix.patch
-          H4sIACiGLGsC/7VWUXObOBB+969QHtqBsw02dmwnM+nVTdqp59zEY2fSx46AxegCiJOE7Uzb++1d
-          AcaGJJ3rZcoLoN39drX7rVY+CwLS7a6ZItSmaWpL4dkxZYn9N91Q2+Ox7VKhqH0PDy6nwrdZDPY7
-          vTSLYQViwzyw7hVxX2LdYokPO+L0J6djd2BZg9Eo6PtnpN/rjYbDVrfbfVl0rXa7/cII374l3f5k
-          3BmTdvHCBS+iUpKGMjknsyTN1CdQIffLRcPskL9KD3cMttacSQUJiA5Z0ASiqacYT1pk/6gQYiAX
-          lc2t/rd4YKiQyQ6RoBRL1tKS6iEC82C3oRERnCs0zYNY4rf2l9uZFiYgeiBfD/r6QbB31LtfC54l
-          /iWPuDBy95ZbrZqt7rEFeoivUvRR6MmQpmAldMPWVG8Dncat9pMGLCAleEwVCEYjk4wCApGEn4FV
-          QN/rW/V4lMUJ4s5ZAlTM6QPPVH2vhAsGicqxGorW3fvl7exyOteweYGds7POiLT16zcXOGS+D8kH
-          LhYCArbDyJIsig5y6YXgZxEsIRAgQ+OoxrhpnonrKkMYHoqrfLN93f+0BPyTgVRTnYlZgnWWxzh5
-          glYlk255TpMjsQA3Y5Ff5vRIkKU+1m6aKX5JU42oMzcYO51+j7QH40GnP/q9udOVZ/Iz8+FGfOCR
-          j8nzgrUlYxpFuN2VJwASFKsQOffmgox6PfLtGzFypaeEr1+Tk4gmvvSQe41ucqmEiroHJTKfXl+t
-          LqeL91+WN5+/XC0KDi9ulrfL6ey2XKxDpSA8pCJiGQ2wqp9DYOtQzfeSArQhXXChBGXKtDyuEWeJ
-          cdrrkP6gd9Sm+UFAt0u+zYMvd/FHrckE3648GgEu70Oz9ZEbHMikYXKTQvHpBu5ZZ0/18B6+jvZs
-          UM+EUmXQtokmR4q779ItFUCKdGiixek5tkUcoIy6iKJ45oVEUbFGzhNsfBSm1FO2TCOm7ABJk+sV
-          bJA1J1uG1MwUgZ0H4GPeiaTBXpXg1tAzS0haVoEY/w6dVyYeM6QqqF6bvDKtejkgCACZvAHcvyxT
-          eTjIQ769zmIXBEpNMrROB2VKh1azIE2gbYiBfa2fuCdPI5PumwZgNW2qghY66L+uVAFGOq0NxMlp
-          QzsPPReNjr01zu+Y7lZ5Qh+1V88aTsoE4KcT1O02JRE+0d2eTIZRVOijrxm1BzZJt8ZJxXmE8/5j
-          zpx9A03VHKhURt+ZBCbyrpbfRsAs2TtsBDxwynAHo6Dl//KtqvqoHYT//V71nH15s+o77ngydi1r
-          MhiBA87/uFk96+EX7lbPYuS3q76T367wdXYYIMeahscTBTt1Ti6LDxPnybHAbN5tdJECBjgjTi50
-          ATN4pKKfQqXUeCz28dC6AyFxCrXbdZ7rJ42oBxhnbboexmg+g6sx+siaJeiV6ZHaNP9eu/e0fgBX
-          7VRDqwsAAA==
+          H4sIACSILGsC/7VW23LaSBB95ys6D85KBiSBABNvJbvESXapJTaFqeQxNUgjmLWkUc0MYDaxv317
+          JHTFcVUqFb0Ievrefc7IZ0EA3e6aKSA2SRJbCs+OCIvtf8mO2B6P7BURith39LDiRPg2i6j9Voum
+          Eb2lYsc8at0pWP2MdYvFPr0HdzQKev4ryxrQfm88uICe44wGg1a32/257FrtdvsnM/zzT+j2xhed
+          C2hnLxR4IZESGspwCdM42aqPVG24fxQaZgf+OUb4xOjemjGpaExFB+YkpuHEU4zHLcgftaERhdeF
+          zVL/t3hgqA2THZBUKRavpSXVIaRmabcjIQjOFZqmSSzwt46X2pkWNiA8wNdSXz/o7C3x7taCb2P/
+          iodcGGl4a1VIzVa3aoERoncJxmABHHUjoqhgJDRhFAANJc1KsOSGJNSKyY6tiS4RE4pa7SedPWNQ
+          KD/US/V4uI1itJ2xmBIxIwe+VfVagQtGY5X6aihan94vltOryUy7TQfsXjid/hja6fvVrx2xzt+P
+          MCVBJd8Kj0rLZzIJyQHdCubJumpIYl962Bu08IK1VSvrNVzxOGDrrUgF1s1i+v56OVlOb66/zCbX
+          726vJvP3dX/SE5TGf/v5GLXPo4yy9UbhSN6AY8Kp3FL8Q8iJMsxs0H5kbdKjObtHAdha4tNYMnUo
+          90bHZPIz8+mN+MBD/1iGjEgYUqlu0xB4rDY68msYOQ58+1bNq3H48iW8KJpi1gOtiKTFgpZKUPTi
+          y+Lm85d386yA+c1iuZhMl0dhvU8JxdHEGlBGw1kBwqz6WTGg1GnjdM6FEoQp0/K49jiNjaHTgZ7r
+          NFJPUXDrkZB+B1+O9eopiAm+T63q3gTZL/g+bcWxJ+fVCOdFebbm2qA0tm3QS5xg2l2yJ4JCVocG
+          RJRcIvKiAM/ICr0ovvU2oIhYUyUB9xEPE+IpG7eZKTvAaad62RhlLcieIYS2Cui9R6mPDQNJglwV
+          sDSMzGJIju0D43HQPzMR1BVAoGx8ZlolrejKt5KKvI1lkWOssTZeGgQUgbmj2CaJqvsNhm0Q5IuS
+          bjd8f72NVlSgOnTfwMCqOiyYuxhXpjN0gxPKzRyGumkNj+NhQzuddXo0qkZ7qI86Ive3abtOtt6x
+          BuPjxuDPflC32x3H/JHc56tiGCU7nBeOTejWNk5xHuLdmdFCvtcTNaNEKqPXHwcmNrzW30bCLM4D
+          NhJ2+8d03VEjWczDryR6nFbtcir3Als2HAT10xoFocKoqZA3ezQO6gvlbQSP6MlNVesCtHO85ofJ
+          LSKBwh+X4GA/GscrrhSPCo1BYJYhERt/pXdJN73jIRFcTwnZXZM3+w/X5xJhggsuISYKmT/E605x
+          oDsqDpBseEx/kzmQMvDWvBuPrmsNz1IEQpyuIN7F+w48uk4u18isoO93eBwMzrSkMiykAcBCNllX
+          ZAOGmnWWXJHwqTl/rX8J1LYONxX7UbJlD3e/A/3+sNqkh2xcDT/p9VaBwtPw1bhw3WEBDNcZBs/k
+          kzqs5NPHJe2A29P5fA+SKVdSP9/WnIxLJzkEOhoMN4FRXe/OCTKbGMutTbPec59KJsqwhlEdQrdY
+          5FPIOqeQNbH0gkrrYZ4jnKFTEo7bANIPEc4PJdvI7/v84lT4pf0MvzTsiqpGTbvGpKsT+AXTLvbt
+          bqfv/Yx75vf6k6qax3n1Q6xqw2LMmfl4RxlHZw+t/wE9abZOCQ4AAA==
           B64
           if ! git apply --reverse --check /tmp/fix.patch 2>/dev/null; then
             git apply /tmp/fix.patch
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git add app
-            git commit -m "Apply full responsive height scaling, bottom safe room, and immediate key relayout to Material theme"
+            git commit -m "Match Gboard screen-proportional keyboard height and flush bottom fit across all phones"
             git push
           fi
       - name: Signing key and version
