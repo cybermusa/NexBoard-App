@@ -406,7 +406,11 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
             if (landscape) 125f else 170f,
             if (landscape) 220f else 310f,
         )
-        kv.rowHeightPx = (targetKeysDp / effectiveRows) * dm.density
+        val rowDp = (targetKeysDp / effectiveRows).coerceIn(
+            if (landscape) 34f else 42f,
+            if (landscape) 48f else 58f,
+        )
+        kv.rowHeightPx = rowDp * dm.density
         kv.invalidate()
     }
 

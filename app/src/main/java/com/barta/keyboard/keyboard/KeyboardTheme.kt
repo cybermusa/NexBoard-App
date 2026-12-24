@@ -22,7 +22,7 @@ data class KeyShape(
     val topSpace: Float? = null,
     val bottomSpace: Float? = null,
     /** Extra room between the keyboard and the system's navigation bar. */
-    val navigationRoom: Float = 12f,
+    val navigationRoom: Float = 0f,
 )
 
 /**
