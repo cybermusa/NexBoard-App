@@ -54,23 +54,17 @@ class AiSource(val text: String, val isSelection: Boolean, val token: Int)
 
 /**
  * Lays out the keys (child 0) at their natural height and every other child (the open panel)
- * so the total keyboard height stays identical across all panels. When a panel hides the top
- * toolbar (Emoji, Clipboard), [extraHeight] adds the toolbar height to keep total height fixed.
+ * at exactly the same size, so opening a panel does not change the keyboard height. Only a panel
+ * that needs more ([minPanelHeight]: voice and AI over a low keyboard) makes it grow.
  */
 class KeyAreaLayout(context: Context) : FrameLayout(context) {
-    var extraHeight = 0
-        set(value) {
-            if (field != value) {
-                field = value
-                requestLayout()
-            }
-        }
+    var minPanelHeight = 0
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         val keys = getChildAt(0)
         measureChild(keys, widthMeasureSpec, MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED))
         val w = MeasureSpec.getSize(widthMeasureSpec)
-        val h = if (childCount > 1) keys.measuredHeight + extraHeight else keys.measuredHeight
+        val h = if (childCount > 1) maxOf(keys.measuredHeight, minPanelHeight) else keys.measuredHeight
         for (i in 1 until childCount) {
             getChildAt(i).measure(
                 MeasureSpec.makeMeasureSpec(w, MeasureSpec.EXACTLY),

@@ -851,6 +851,14 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
         listOfNotNull(editPad, clipboardPanel, emojiPanel, voicePanel, aiPanel, morePanel, menuPanel).forEach { v ->
             if (v !== view && v.parent != null) area.removeView(v)
         }
+        val cfg = resources.configuration
+        val portrait = cfg.orientation != Configuration.ORIENTATION_LANDSCAPE
+        val maxPanelDp = ((if (cfg.screenHeightDp > 0) cfg.screenHeightDp else 640) * 0.48f).toInt().coerceAtLeast(220)
+        area.minPanelHeight = when {
+            portrait && (p == Panel.EMOJI || p == Panel.CLIPBOARD) -> dp(minOf(EMOJI_PANEL_MIN_DP, maxPanelDp))
+            portrait && (p == Panel.VOICE || p == Panel.AI) -> dp(minOf(AI_PANEL_MIN_DP, maxPanelDp))
+            else -> 0
+        }
         val wasHidden = kv.visibility != View.VISIBLE
         if (view != null && view.parent == null) {
             area.addView(view)
@@ -861,7 +869,7 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
         if (p != Panel.NONE) toolbar?.clearQuickPill()
         if (p == Panel.CLIPBOARD) clipboardPanel?.refresh()
         if (p != Panel.MORE) scheduleRefresh()
-        syncPanelHeightAndTopBar()
+        topBar?.visibility = if ((p == Panel.EMOJI && emojiSearch == null) || p == Panel.CLIPBOARD) View.GONE else View.VISIBLE
         updateToolbarActive()
     }
 
@@ -1369,15 +1377,9 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
         return true
     }
 
-    private fun syncPanelHeightAndTopBar() {
-        val hideTopBar = (panel == Panel.EMOJI && emojiSearch == null) || panel == Panel.CLIPBOARD
-        topBar?.visibility = if (hideTopBar) View.GONE else View.VISIBLE
-        keyArea?.extraHeight = if (hideTopBar) dp(theme.shape.toolbarHeight) else 0
-    }
-
     private fun showSearchBar() {
         val q = emojiSearch
-        syncPanelHeightAndTopBar()
+        topBar?.visibility = if (panel == Panel.EMOJI && q == null) View.GONE else View.VISIBLE
         searchBar?.visibility = if (q == null) View.GONE else View.VISIBLE
         toolbar?.visibility = if (q == null) View.VISIBLE else View.INVISIBLE
         if (q != null) searchBar?.show(q, EmojiData.search(this, q))
@@ -1399,6 +1401,9 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
         private const val UNDO_PREPARE_MS = 150L
         /** Letter-row height at 100 %; the default 80 % matches Ridmik's default size. */
         private const val PORTRAIT_ROW_DP = 68f
+        /** What the voice and AI panels need to show their last button. */
+        private const val AI_PANEL_MIN_DP = 268
+        private const val EMOJI_PANEL_MIN_DP = 360
         private const val LANDSCAPE_ROW_DP = 46f
         private const val DOUBLE_TAP_MS = 350L
         private val PANEL_KEY = Key(KeyCode.CHAR, "")

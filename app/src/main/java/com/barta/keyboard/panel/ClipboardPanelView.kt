@@ -289,6 +289,7 @@ class ClipboardPanelView(
 
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
+        hideUndoBar(animate = false)
         history.addListener(listener)
         refresh()
     }
@@ -296,7 +297,7 @@ class ClipboardPanelView(
     override fun onDetachedFromWindow() {
         super.onDetachedFromWindow()
         history.removeListener(listener)
-        uiHandler.removeCallbacks(hideUndoRunnable)
+        hideUndoBar(animate = false)
         hideOverlay()
     }
 
@@ -540,6 +541,7 @@ class ClipboardPanelView(
                             if (clip.id in selectedIds) selectedIds.remove(clip.id) else selectedIds.add(clip.id)
                             refresh()
                         } else {
+                            hideUndoBar(animate = false)
                             actions.insertText(clip.text)
                         }
                     }
@@ -555,6 +557,7 @@ class ClipboardPanelView(
     // ---- Long-Press 2-Pane Overlay (Top-aligned, divider-separated Gboard menu) ----
 
     private fun showOverlay(clip: Clip, isRightColumn: Boolean) {
+        hideUndoBar(animate = false)
         overlayLayer.removeAllViews()
 
         val container = LinearLayout(context).apply {
@@ -725,18 +728,28 @@ class ClipboardPanelView(
         uiHandler.postDelayed(hideUndoRunnable, UNDO_TIMEOUT_MS)
     }
 
-    private fun hideUndoBar() {
+    private fun hideUndoBar(animate: Boolean = true) {
         uiHandler.removeCallbacks(hideUndoRunnable)
         lastDeleted = emptyList()
         if (undoBar.visibility != GONE) {
             undoBar.animate().cancel()
-            undoBar.visibility = GONE
+            if (animate) {
+                undoBar.animate()
+                    .alpha(0f)
+                    .translationY(dp(12).toFloat())
+                    .setDuration(140L)
+                    .withEndAction { undoBar.visibility = GONE }
+                    .start()
+            } else {
+                undoBar.visibility = GONE
+            }
         }
     }
 
     // ---- Bulk Selection & Header State ----
 
     private fun enterBulkSelect() {
+        hideUndoBar(animate = false)
         bulkSelecting = true
         selectedIds.clear()
         refresh()
@@ -826,7 +839,7 @@ class ClipboardPanelView(
     private fun dp(v: Float) = PanelUi.dp(context, v)
 
     companion object {
-        private const val UNDO_TIMEOUT_MS = 4500L
+        private const val UNDO_TIMEOUT_MS = 3000L
         private val URL_REGEX = Regex("^https?://\\S+$", RegexOption.IGNORE_CASE)
         private val EMAIL_REGEX = Regex("^[A-Za-z0-9._%+\\-]+@[A-Za-z0-9.\\-]+\\.[A-Za-z]{2,}$")
         private val PHONE_REGEX = Regex("^[+]?[0-9][0-9\\s\\-()]{5,22}$")
