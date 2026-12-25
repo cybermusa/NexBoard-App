@@ -58,6 +58,7 @@ import com.barta.keyboard.toolbar.ToolbarButton
 import com.barta.keyboard.toolbar.ToolbarView
 import com.barta.keyboard.update.AppUpdate
 import com.barta.keyboard.update.UpdateJob
+import java.util.Locale
 
 /**
  * The Barta keyboard.
@@ -113,6 +114,8 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
     /** The toggle hid the strip; it comes back when the typed word changes. */
     private var hiddenForPrefix: String? = null
     private var hasSelection = false
+    private var selStart = -1
+    private var selEnd = -1
     /** Changes with every new text box, so a late AI result never lands in the wrong one. */
     private var fieldToken = 0
 
@@ -317,6 +320,8 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
         showSearchBar()
         captureClip()
         maybeShowRecentPastePill()
+        selStart = info?.initialSelStart ?: -1
+        selEnd = info?.initialSelEnd ?: -1
         hasSelection = info != null && info.initialSelStart != info.initialSelEnd
         textCache.reset(info?.initialSelStart ?: -1, info?.initialSelEnd ?: -1)
         hiddenForPrefix = null
@@ -731,6 +736,7 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
     }
 
     private fun onShiftTap() {
+        if (language.hasLetterCase && cycleSelectedTextCase()) return
         val now = SystemClock.uptimeMillis()
         val doubleTap = now - lastShiftTapAt < DOUBLE_TAP_MS
         val next = when {
@@ -743,9 +749,81 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
         setShift(next)
     }
 
+    /**
+     * Cycles the capitalization of currently selected text (ALL CAPS -> lowercase -> Title Case)
+     * while keeping the text highlighted for consecutive Shift taps, matching Gboard / Ridmik.
+     */
+    private fun cycleSelectedTextCase(): Boolean {
+        val ic = currentInputConnection ?: return false
+        val selected = ic.getSelectedText(0)?.toString()
+        if (selected.isNullOrEmpty()) return false
+        if (!selected.any { it.isLetter() && it.lowercaseChar() != it.uppercaseChar() }) return false
+
+        val locale = Locale.getDefault()
+        val lower = selected.lowercase(locale)
+        val upper = selected.uppercase(locale)
+        val title = toTitleCase(selected, locale)
+
+        val (transformed, nextShift) = when (selected) {
+            upper -> lower to ShiftState.OFF
+            lower -> title to ShiftState.ON
+            title -> upper to ShiftState.LOCKED
+            else -> upper to ShiftState.LOCKED
+        }
+
+        var start = if (selStart >= 0 && selEnd >= 0) minOf(selStart, selEnd) else -1
+        val end = if (selStart >= 0 && selEnd >= 0) maxOf(selStart, selEnd) else -1
+        if (start < 0 || end - start != selected.length) {
+            val extracted = ic.getExtractedText(ExtractedTextRequest(), 0)
+            if (extracted != null && extracted.selectionStart >= 0 && extracted.selectionEnd >= 0) {
+                start = minOf(extracted.selectionStart, extracted.selectionEnd)
+            } else {
+                start = -1
+            }
+        }
+
+        undoHistory.beforeEdit(ic, UndoHistory.Kind.BIG)
+        ic.beginBatchEdit()
+        try {
+            ic.commitText(transformed, 1)
+            if (start >= 0) {
+                val newEnd = start + transformed.length
+                ic.setSelection(start, newEnd)
+                selStart = start
+                selEnd = newEnd
+                hasSelection = true
+            }
+        } finally {
+            ic.endBatchEdit()
+        }
+        textCache.invalidate()
+        lastShiftTapAt = 0L
+        setShift(nextShift)
+        return true
+    }
+
+    private fun toTitleCase(text: String, locale: Locale): String {
+        val out = StringBuilder(text.length)
+        var startOfWord = true
+        for (ch in text) {
+            if (ch.isLetter()) {
+                if (startOfWord) {
+                    out.append(ch.toString().uppercase(locale))
+                    startOfWord = false
+                } else {
+                    out.append(ch.toString().lowercase(locale))
+                }
+            } else {
+                out.append(ch)
+                startOfWord = ch != '\'' && ch != '\u2019'
+            }
+        }
+        return out.toString()
+    }
+
     /** Turns shift on at the start of a sentence, when the field asks for it. */
     private fun updateAutoCaps() {
-        if (page != KeyboardPage.ALPHA || !language.hasLetterCase || shift == ShiftState.LOCKED || cursorActive) return
+        if (page != KeyboardPage.ALPHA || !language.hasLetterCase || shift == ShiftState.LOCKED || cursorActive || hasSelection) return
         val ic = currentInputConnection ?: return
         val type = editor.inputType
         // From Barta's own copy of the text before the cursor, the same rule the app uses (spec B7).
@@ -763,6 +841,8 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
         candidatesEnd: Int,
     ) {
         super.onUpdateSelection(oldSelStart, oldSelEnd, newSelStart, newSelEnd, candidatesStart, candidatesEnd)
+        selStart = newSelStart
+        selEnd = newSelEnd
         hasSelection = newSelStart != newSelEnd
         // A change Barta did not make (a tap in the text, the app clearing the box…): the text
         // cache and the idle Undo snapshot are out of date.
