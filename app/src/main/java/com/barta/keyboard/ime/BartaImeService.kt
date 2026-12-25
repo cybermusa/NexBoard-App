@@ -776,22 +776,24 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
                 null
             }
         }
-        if (selected.isNullOrEmpty() && extracted != null && extracted.text != null) {
+        val extText = extracted?.text
+        if (selected.isNullOrEmpty() && extracted != null && extText != null) {
             val s = minOf(extracted.selectionStart, extracted.selectionEnd)
             val e = maxOf(extracted.selectionStart, extracted.selectionEnd)
-            if (s >= 0 && e > s && e <= extracted.text.length) {
-                selected = extracted.text.subSequence(s, e).toString()
+            if (s >= 0 && e > s && e <= extText.length) {
+                selected = extText.subSequence(s, e).toString()
             }
         }
-        if (selected.isNullOrEmpty()) return false
-        if (!selected.any { it.isLetter() && it.lowercaseChar() != it.uppercaseChar() }) return false
+        val sel = selected
+        if (sel.isNullOrEmpty()) return false
+        if (!sel.any { it.isLetter() && it.lowercaseChar() != it.uppercaseChar() }) return false
 
         val locale = Locale.getDefault()
-        val lower = selected.lowercase(locale)
-        val upper = selected.uppercase(locale)
-        val title = toTitleCase(selected, locale)
+        val lower = sel.lowercase(locale)
+        val upper = sel.uppercase(locale)
+        val title = toTitleCase(sel, locale)
 
-        val (transformed, nextShift) = when (selected) {
+        val (transformed, nextShift) = when (sel) {
             upper -> lower to ShiftState.OFF
             lower -> title to ShiftState.ON
             title -> upper to ShiftState.LOCKED
@@ -800,7 +802,7 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
 
         var start = if (selStart >= 0 && selEnd >= 0) minOf(selStart, selEnd) else -1
         val end = if (selStart >= 0 && selEnd >= 0) maxOf(selStart, selEnd) else -1
-        if (start < 0 || end - start != selected.length) {
+        if (start < 0 || end - start != sel.length) {
             if (extracted == null) {
                 extracted = try {
                     ic.getExtractedText(ExtractedTextRequest(), 0)
@@ -808,9 +810,10 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
                     null
                 }
             }
-            if (extracted != null && extracted.selectionStart >= 0 && extracted.selectionEnd >= 0) {
-                val base = extracted.startOffset.coerceAtLeast(0)
-                start = base + minOf(extracted.selectionStart, extracted.selectionEnd)
+            val ext = extracted
+            if (ext != null && ext.selectionStart >= 0 && ext.selectionEnd >= 0) {
+                val base = ext.startOffset.coerceAtLeast(0)
+                start = base + minOf(ext.selectionStart, ext.selectionEnd)
             } else {
                 start = -1
             }
