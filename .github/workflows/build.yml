@@ -17,48 +17,38 @@ jobs:
       - name: Apply latest changes
         run: |
           base64 -d <<'B64' | gunzip > /tmp/fix.patch
-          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
-          hXoMosi+cu79D09WmZDPFgAA
+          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
+          LxEAAA==
           B64
           if ! git apply --reverse --check /tmp/fix.patch 2>/dev/null; then
             git apply /tmp/fix.patch
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git add app
-            git commit -m "Add Shift key case cycling (ALL CAPS / lowercase / Title Case) for selected text"
+            git commit -m "Improve Shift selected-text case cycling across Compose, WebView, and slow taps"
             git push
           fi
       - name: Signing key and version
@@ -75,4 +65,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cp app/build/outputs/apk/debug/*.apk NexBoard.apk
-          gh release create "v0.8.$GITHUB_RUN_NUMBER" NexBoard.apk --title "NexBoard 0.8.$GITHUB_RUN_NUMBER" --notes "Added Shift key case cycling (ALL CAPS, lowercase, and Title Case) for selected text while keeping the selection active" --latest
+          gh release create "v0.8.$GITHUB_RUN_NUMBER" NexBoard.apk --title "NexBoard 0.8.$GITHUB_RUN_NUMBER" --notes "Fixed Shift selected-text case cycling to work reliably across Compose, WebView, all keyboard languages, and slightly longer Shift taps" --latest
