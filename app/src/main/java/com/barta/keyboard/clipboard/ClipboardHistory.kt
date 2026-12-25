@@ -70,7 +70,11 @@ class ClipboardHistory private constructor(context: Context) {
         // after the user removed it from the history.
         val hash = text.hashCode()
         if (prefs.getInt(LAST_SEEN, 0) == hash && prefs.contains(LAST_SEEN)) return null
-        prefs.edit().putInt(LAST_SEEN, hash).apply()
+        val editor = prefs.edit().putInt(LAST_SEEN, hash)
+        if (prefs.contains(LAST_CONSUMED_HASH) && prefs.getInt(LAST_CONSUMED_HASH, 0) != hash) {
+            editor.remove(LAST_CONSUMED_HASH).remove(LAST_CONSUMED_ID)
+        }
+        editor.apply()
         val sensitive = isSensitive(clip.description)
         val old = items.firstOrNull { it.text == text }
         if (old != null) items.remove(old)
@@ -83,11 +87,34 @@ class ClipboardHistory private constructor(context: Context) {
         return added
     }
 
-    /** Most recently copied clip within [maxAgeMs], for the top-bar quick-paste pill. */
+    /** Most recently copied clip within [maxAgeMs] that has not yet been used or dismissed. */
     fun latestRecent(now: Long = System.currentTimeMillis(), maxAgeMs: Long = 3 * 60_000L): Clip? {
         if (!enabled) return null
         val newest = items.maxByOrNull { it.time } ?: return null
+        if (isQuickPasteConsumed(newest)) return null
         return if (now - newest.time <= maxAgeMs) newest else null
+    }
+
+    /** Marks a clip as already offered/used so switching apps or keyboards never shows it again. */
+    fun markQuickPasteConsumed(clip: Clip) {
+        prefs.edit()
+            .putLong(LAST_CONSUMED_ID, clip.id)
+            .putInt(LAST_CONSUMED_HASH, clip.text.hashCode())
+            .apply()
+    }
+
+    /** Marks copied text as used (for example when pasted directly from the Clipboard panel). */
+    fun markQuickPasteConsumedText(text: String) {
+        if (text.isBlank()) return
+        prefs.edit()
+            .putInt(LAST_CONSUMED_HASH, text.hashCode())
+            .apply()
+    }
+
+    fun isQuickPasteConsumed(clip: Clip): Boolean {
+        if (prefs.contains(LAST_CONSUMED_ID) && prefs.getLong(LAST_CONSUMED_ID, -1L) == clip.id) return true
+        if (prefs.contains(LAST_CONSUMED_HASH) && prefs.getInt(LAST_CONSUMED_HASH, 0) == clip.text.hashCode()) return true
+        return false
     }
 
     fun setPinned(id: Long, pinned: Boolean) {
@@ -214,6 +241,8 @@ class ClipboardHistory private constructor(context: Context) {
         const val SENSITIVE_KEEP_MS = 60_000L
         private const val MAX_UNPINNED = 60
         private const val LAST_SEEN = "last_seen_hash"
+        private const val LAST_CONSUMED_ID = "last_consumed_clip_id"
+        private const val LAST_CONSUMED_HASH = "last_consumed_clip_hash"
         private const val ENABLED_KEY = "clipboard_enabled"
 
         @Volatile

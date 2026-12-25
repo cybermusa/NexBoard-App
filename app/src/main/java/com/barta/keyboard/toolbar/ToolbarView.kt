@@ -67,6 +67,7 @@ class ToolbarView(
     private val buttons = mutableMapOf<ToolbarButton, View>()
     private val numpadLabel: TextView
     private var collapsed = false
+    private var activeButton: ToolbarButton? = null
     private val middleOrder = normalizeOrder(initialOrder).toMutableList()
     private val dragHandler = Handler(Looper.getMainLooper())
     private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop
@@ -213,7 +214,7 @@ class ToolbarView(
             addView(pillBody, LayoutParams(LayoutParams.WRAP_CONTENT, dp(34), Gravity.CENTER))
         }
         middle.addView(quickPillContainer, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
-        row.addView(middle, LinearLayout.LayoutParams(0, LayoutParams.MATCH_PARENT, 6f))
+        row.addView(middle, LinearLayout.LayoutParams(0, LayoutParams.MATCH_PARENT, 5f))
         val mic = icon(ToolbarButton.MIC, if (material) R.drawable.ic_m_mic else R.drawable.ic_tb_mic, R.string.toolbar_mic)
         if (material) {
             val circle = FrameLayout(context)
@@ -230,10 +231,10 @@ class ToolbarView(
         setActive(null)
     }
 
-    /** Width of the first and the last button: an eighth of the bar, or as wide as in Google's keyboard. */
-    private fun end() = if (material) LinearLayout.LayoutParams(dp(46), LayoutParams.MATCH_PARENT) else LinearLayout.LayoutParams(0, LayoutParams.MATCH_PARENT, 1f)
+    /** Equal 1/7 slot width for Menu and Mic (matches Gboard's 7-slot toolbar spacing). */
+    private fun end() = LinearLayout.LayoutParams(0, LayoutParams.MATCH_PARENT, 1f)
 
-    /** Updates the middle button order when settings reload or sync from backup. */
+    /** Updates the middle button list/order when customized from Menu or synced from settings. */
     fun setOrder(order: List<ToolbarButton>) {
         val normalized = normalizeOrder(order)
         if (normalized == middleOrder) return
@@ -244,6 +245,7 @@ class ToolbarView(
             val v = buttons[button] ?: createMiddleButton(button).also { enableDragReorder(button, it) }
             addToArea(v)
         }
+        setActive(activeButton)
     }
 
     private fun addButtons() {
@@ -406,6 +408,7 @@ class ToolbarView(
      * the icons are filled and soft grey; the mic is a darker grey and the AI icon keeps its green.
      */
     fun setActive(active: ToolbarButton?) {
+        activeButton = active
         buttons.forEach { (b, v) ->
             val color = when {
                 b == active -> theme.accent
@@ -612,19 +615,33 @@ class ToolbarView(
         private const val REMOVE_ASK_MS = 4_000L
         private const val DRAG_HOLD_MS = 280L
 
-        val DEFAULT_ORDER = listOf(
-            ToolbarButton.EMOJI,
-            ToolbarButton.CLIPBOARD,
+        const val MAX_MIDDLE_BUTTONS = 5
+
+        /** All customizable tools that can be placed in the 5 middle slots of the 7-slot toolbar. */
+        val ALL_MIDDLE_BUTTONS = listOf(
             ToolbarButton.TEXT_EDIT,
+            ToolbarButton.CLIPBOARD,
+            ToolbarButton.NUMPAD,
+            ToolbarButton.AI,
+            ToolbarButton.SETTINGS,
+            ToolbarButton.EMOJI,
+        )
+
+        /** Default 5 middle buttons (Menu + 5 middle + Mic = 7 total; Emoji temporarily in Menu). */
+        val DEFAULT_ORDER = listOf(
+            ToolbarButton.TEXT_EDIT,
+            ToolbarButton.CLIPBOARD,
             ToolbarButton.NUMPAD,
             ToolbarButton.AI,
             ToolbarButton.SETTINGS,
         )
 
         fun parseOrder(saved: String?): List<ToolbarButton> {
-            val parsed = saved.orEmpty()
+            if (saved == null) return DEFAULT_ORDER
+            if (saved.isBlank()) return emptyList()
+            val parsed = saved
                 .split(',')
-                .mapNotNull { name -> DEFAULT_ORDER.firstOrNull { it.name == name.trim() } }
+                .mapNotNull { name -> ALL_MIDDLE_BUTTONS.firstOrNull { it.name == name.trim() } }
             return normalizeOrder(parsed)
         }
 
@@ -632,9 +649,12 @@ class ToolbarView(
             normalizeOrder(order).joinToString(",") { it.name }
 
         private fun normalizeOrder(order: List<ToolbarButton>): List<ToolbarButton> {
-            val clean = order.filter { it in DEFAULT_ORDER }.distinct().toMutableList()
-            DEFAULT_ORDER.forEach { if (it !in clean) clean += it }
-            return clean
+            val clean = order.filter { it in ALL_MIDDLE_BUTTONS }.distinct().toMutableList()
+            // Migrate legacy 6-button saved layouts cleanly to Gboard's 5 middle slots (dropping EMOJI first).
+            if (clean.size > MAX_MIDDLE_BUTTONS && ToolbarButton.EMOJI in clean) {
+                clean.remove(ToolbarButton.EMOJI)
+            }
+            return if (clean.size > MAX_MIDDLE_BUTTONS) clean.take(MAX_MIDDLE_BUTTONS) else clean
         }
     }
 }

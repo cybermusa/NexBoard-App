@@ -16,7 +16,7 @@ internal object MaterialLayout {
      * Row heights with the number row on, top to bottom: like Google's keyboard, five rows are each
      * a little lower and closer together than four (measured from a screenshot of Google's keyboard).
      */
-    private val FIVE_ROWS = listOf(0.848f, 0.905f, 0.905f, 0.905f, 0.967f)
+    private val FIVE_ROWS = listOf(0.905f, 0.905f, 0.905f, 0.905f, 0.910f)
     private const val FIVE_ROWS_GAP = 8f
     private const val BANGLA_DIGITS = "১২৩৪৫৬৭৮৯০"
     private const val LATIN_DIGITS = "1234567890"

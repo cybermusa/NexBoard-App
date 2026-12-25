@@ -205,11 +205,7 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
             ::onMoreSuggestions,
             ::removeSuggestion,
             initialOrder = ToolbarView.parseOrder(settings.toolbarOrder),
-            onOrderChanged = { order ->
-                val serialized = ToolbarView.serializeOrder(order)
-                settings = settings.copy(toolbarOrder = serialized)
-                KeyboardSettings.prefs(this).edit().putString(KeyboardSettings.TOOLBAR_ORDER, serialized).commit()
-            },
+            onOrderChanged = ::saveToolbarOrder,
         )
         top.addView(bar, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         val search = EmojiSearchBar(this, theme, onBack = ::endEmojiSearch, onPick = ::pickSearchedEmoji, feedback = ::keyFeedback, onClear = { emojiSearch = ""; showSearchBar() })
@@ -357,6 +353,7 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
         mainHandler.removeCallbacks(undoPrepare)
         suggestGeneration++
         suggestions = emptyList()
+        toolbar?.clearQuickPill()
         toolbar?.showSuggestions(suggestions)
         if (emojiSearch != null) {
             emojiSearch = null
@@ -382,6 +379,7 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
         if (next.phonetic) suggestThread.execute { suggester.prepareSounds() }
         // A language change from our own space-bar swipe has already rebuilt the keys.
         toolbar?.setOrder(ToolbarView.parseOrder(settings.toolbarOrder))
+        menuPanel?.refresh()
         if (old.copy(languageId = settings.languageId, toolbarOrder = settings.toolbarOrder) == settings) return
         if (keyboardView != null) {
             if (updateTheme()) colourNavigationBar()
@@ -839,11 +837,18 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
             Panel.EMOJI -> emojiPanel ?: EmojiPanelView(this, theme, this).also { emojiPanel = it }
             Panel.VOICE -> voicePanel ?: VoicePanelView(this, theme, this).also { voicePanel = it }
             Panel.AI -> aiPanel ?: AiPanelView(this, theme, this).also { aiPanel = it }
-            Panel.MENU -> menuPanel ?: MenuPanelView(this, theme, ::onToolbarButton) {
-                keyFeedback(it)
-                closePanel()
-                switchLanguage(neighbour(1))
-            }.also { menuPanel = it }
+            Panel.MENU -> (menuPanel ?: MenuPanelView(
+                this,
+                theme,
+                onTool = ::onToolbarButton,
+                onLanguage = {
+                    keyFeedback(it)
+                    closePanel()
+                    switchLanguage(neighbour(1))
+                },
+                activeButtons = { ToolbarView.parseOrder(settings.toolbarOrder) },
+                onToolbarOrderChanged = ::saveToolbarOrder,
+            ).also { menuPanel = it }).also { it.refresh() }
             Panel.MORE -> morePanel ?: MoreSuggestionsView(this, theme, this).also { morePanel = it }
         }
         if (p != Panel.VOICE) voicePanel?.stopAll()
@@ -907,7 +912,18 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
         val big = fromClipboard || text.length > 8 || text.any { it.isWhitespace() }
         undoHistory.beforeEdit(currentInputConnection, if (big) UndoHistory.Kind.BIG else UndoHistory.Kind.TYPING)
         commitText(text)
-        if (fromClipboard) showUndoPill()
+        if (fromClipboard) {
+            clipboard.markQuickPasteConsumedText(text)
+            showUndoPill()
+        }
+    }
+
+    private fun saveToolbarOrder(order: List<ToolbarButton>) {
+        val serialized = ToolbarView.serializeOrder(order)
+        settings = settings.copy(toolbarOrder = serialized)
+        toolbar?.setOrder(ToolbarView.parseOrder(serialized))
+        menuPanel?.refresh()
+        KeyboardSettings.prefs(this).edit().putString(KeyboardSettings.TOOLBAR_ORDER, serialized).commit()
     }
 
     override fun insertDictation(text: String) {
@@ -1288,17 +1304,19 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
     private fun maybeShowRecentPastePill() {
         if (panel != Panel.NONE || emojiSearch != null || toolbar?.showingQuickPill == true) return
         val latest = clipboard.latestRecent() ?: return
-        if (latest.id != offeredClipId) {
+        if (latest.id != offeredClipId && !clipboard.isQuickPasteConsumed(latest)) {
             showPastePill(latest)
         }
     }
 
     private fun showPastePill(clip: com.barta.keyboard.clipboard.Clip) {
         offeredClipId = clip.id
+        clipboard.markQuickPasteConsumed(clip)
         val preview = if (clip.sensitive) "••••••••" else clip.text.replace('\n', ' ').trim()
         if (preview.isEmpty()) return
         toolbar?.showQuickPill(R.drawable.ic_clip_paste, preview) { v ->
             keyFeedback(v)
+            clipboard.markQuickPasteConsumed(clip)
             undoHistory.beforeEdit(currentInputConnection, UndoHistory.Kind.BIG)
             commitText(clip.text)
             showUndoPill()

@@ -97,7 +97,7 @@ data class KeyboardSettings(
         const val PAUSE_LEARNING = "pause_learning"
         const val LOG_TAPS = "log_taps"
         const val TOOLBAR_ORDER = "toolbar_order"
-        const val DEFAULT_TOOLBAR_ORDER = "EMOJI,CLIPBOARD,TEXT_EDIT,NUMPAD,AI,SETTINGS"
+        const val DEFAULT_TOOLBAR_ORDER = "TEXT_EDIT,CLIPBOARD,NUMPAD,AI,SETTINGS"
 
         val DEFAULT = KeyboardSettings()
 
