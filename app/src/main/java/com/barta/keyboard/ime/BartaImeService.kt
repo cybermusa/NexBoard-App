@@ -7,6 +7,7 @@ import android.content.SharedPreferences
 import android.content.res.Configuration
 import android.content.res.Resources
 import android.inputmethodservice.InputMethodService
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
@@ -510,6 +511,7 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
     }
 
     override fun onShiftLongPress() {
+        if (cycleSelectedTextCase()) return
         setShift(ShiftState.LOCKED)
         lastShiftTapAt = 0L
     }
@@ -736,7 +738,7 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
     }
 
     private fun onShiftTap() {
-        if (language.hasLetterCase && cycleSelectedTextCase()) return
+        if (cycleSelectedTextCase()) return
         val now = SystemClock.uptimeMillis()
         val doubleTap = now - lastShiftTapAt < DOUBLE_TAP_MS
         val next = when {
@@ -752,10 +754,35 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
     /**
      * Cycles the capitalization of currently selected text (ALL CAPS -> lowercase -> Title Case)
      * while keeping the text highlighted for consecutive Shift taps, matching Gboard / Ridmik.
+     * Uses 3-tier selection reading so it works across EditText, Compose, WebView, and chat apps.
      */
     private fun cycleSelectedTextCase(): Boolean {
         val ic = currentInputConnection ?: return false
-        val selected = ic.getSelectedText(0)?.toString()
+        var extracted = try {
+            ic.getExtractedText(ExtractedTextRequest(), 0)
+        } catch (_: Exception) {
+            null
+        }
+
+        var selected: String? = try {
+            ic.getSelectedText(0)?.toString()
+        } catch (_: Exception) {
+            null
+        }
+        if (selected.isNullOrEmpty() && Build.VERSION.SDK_INT >= 31) {
+            selected = try {
+                ic.getSurroundingText(0, 0, 0)?.selectedText?.toString()
+            } catch (_: Exception) {
+                null
+            }
+        }
+        if (selected.isNullOrEmpty() && extracted != null && extracted.text != null) {
+            val s = minOf(extracted.selectionStart, extracted.selectionEnd)
+            val e = maxOf(extracted.selectionStart, extracted.selectionEnd)
+            if (s >= 0 && e > s && e <= extracted.text.length) {
+                selected = extracted.text.subSequence(s, e).toString()
+            }
+        }
         if (selected.isNullOrEmpty()) return false
         if (!selected.any { it.isLetter() && it.lowercaseChar() != it.uppercaseChar() }) return false
 
@@ -774,9 +801,16 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
         var start = if (selStart >= 0 && selEnd >= 0) minOf(selStart, selEnd) else -1
         val end = if (selStart >= 0 && selEnd >= 0) maxOf(selStart, selEnd) else -1
         if (start < 0 || end - start != selected.length) {
-            val extracted = ic.getExtractedText(ExtractedTextRequest(), 0)
+            if (extracted == null) {
+                extracted = try {
+                    ic.getExtractedText(ExtractedTextRequest(), 0)
+                } catch (_: Exception) {
+                    null
+                }
+            }
             if (extracted != null && extracted.selectionStart >= 0 && extracted.selectionEnd >= 0) {
-                start = minOf(extracted.selectionStart, extracted.selectionEnd)
+                val base = extracted.startOffset.coerceAtLeast(0)
+                start = base + minOf(extracted.selectionStart, extracted.selectionEnd)
             } else {
                 start = -1
             }
@@ -785,6 +819,7 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
         undoHistory.beforeEdit(ic, UndoHistory.Kind.BIG)
         ic.beginBatchEdit()
         try {
+            ic.finishComposingText()
             ic.commitText(transformed, 1)
             if (start >= 0) {
                 val newEnd = start + transformed.length
