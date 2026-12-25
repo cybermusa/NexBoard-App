@@ -34,7 +34,13 @@ object SoundFix {
             val open = same.filter { it.key.endsWith('\u09CB') && cost(it) <= 5 * cost(best) }.minByOrNull(::cost)
             if (open != null && (own < 0 || open.rank < own)) return open.word
         }
-        if (own < 0) return best.word
+        if (own < 0) {
+            val altBest = BanglaPhonetic.altBangla(letters)
+                .flatMap { sounds.same(BanglaSound.of(BanglaText.key(it))) }
+                .filter { it.key != key && it.rank <= MAX_RANK && !blocked(it.key) }
+                .minByOrNull { it.rank }
+            return if (altBest != null && altBest.rank * 2 < best.rank) altBest.word else best.word
+        }
         // A real word: kept when it was spelled with care (capitals, joined letters) …
         if (letters.any { it !in 'a'..'z' } || "rr" in letters) return null
         if (own <= RARE_RANK && '\u09CD' in key) return null
