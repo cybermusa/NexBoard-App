@@ -17,38 +17,29 @@ jobs:
       - name: Apply latest changes
         run: |
           base64 -d <<'B64' | gunzip > /tmp/fix.patch
-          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
-          LxEAAA==
+          H4sIAOa5LmsC/71WbVPaQBD+zq9YvzjJ5FXLAHbEan2ZcaTSKUy/H2EjqeFCk0Nl1P/eu0ticklA
+          Rtryhcves7vPbZ7s3jTwfbCsu4ABcchi4SSx58xJQJ1f5IE4XjR3JiRmxLnH1SQi8dQJ5uh8Fabr
+          OY4wfgg8tO8ZTHbxbgV0ik/gTz596nTQttu+2+0dEThw3U673bIsazd2LcMwdmR4egpWt9sxDw/B
+          kP9t4CYvJEkCFTh8hmu6WLJvyGbRNDNqugk3WY6fAT7agyBhSDE24TuhGJ55LIhoC6o/ugxD1fra
+          Ki2tfBn4oCUYosdwagfJLXcbxpfzBVtpOuzvAz6xmIhN2OvLoIrRZnyZ7+jw3DLyuA8kFLCx2O8X
+          Dl+kRwH7aPpxJa9yUpE74VnnAR36WkE2TcTLNWK88iY07FzSqV4PhiIYefpQMKscTB4XTvrgynPA
+          CecpF8f9SlHtEOkdm4mzWdV3mxcMak7JcjLC30ukXDgJ56TbLBqxOKB3ml4UfQsmY5WCsZnC+N3c
+          OypRhxjZMqbgkzBB1WfvzYnQFTxDwLj3ABnDONUQN4TRI8YeSfB8RoSVK4dbl4uFYn2tpFHEzLPw
+          w+a5agp+h7FRZfzXyUJLkWwYeSQUuh3IhX2H7AJ9sgyZVtJkiuTpSkcr8mtpkApeEinj35g141nA
+          JBEWjcXqXABzXxNyF2MNpQY2xho2DUSMLYgUHEAlrvFPiyZ+FM8FUco1PpoFPtN5iMcZ0kKttca3
+          jWeta6UnsU6y07MIpBNvLwzt4dWVik5BHJ2eqoK+VcEphoPTHCp4MDy/ubyQg6rnumYXjJ57yP/+
+          yZgqizSGRLROXpTsG5Kd9K0ncQNvoPJRz1p5jjGzTR2QSx+sA1X7SKfbBZUtfX1QtTXJOMc8zMuL
+          zGBl9PfKn069Y27hW3KDao8uBmB/zbQTvxIKWLxqgsiAnugDlzlYtG1NefohGnjCxNt09UwSPfOI
+          S+LANQ/c/3N1ab6+VAZHZXjUy9V4XVGHdjH+Gmd3ppKGASxENuHtQxnA8o0OfT9BZnsRb0R4xgZI
+          eDVdvWGGZ9KXYYwPX1WM2lVFvW/Vh37p4pQdfUNVmuthbK7H5koY21aiqQabLmqv6XfbIP08Q7lP
+          pPr5A8UJhRjHDAAA
           B64
           if ! git apply --reverse --check /tmp/fix.patch 2>/dev/null; then
             git apply /tmp/fix.patch
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git add app
-            git commit -m "Improve Shift selected-text case cycling across Compose, WebView, and slow taps"
+            git commit -m "Fix Kotlin smart-cast on ExtractedText.text in Shift case cycling"
             git push
           fi
       - name: Signing key and version
@@ -65,4 +56,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cp app/build/outputs/apk/debug/*.apk NexBoard.apk
-          gh release create "v0.8.$GITHUB_RUN_NUMBER" NexBoard.apk --title "NexBoard 0.8.$GITHUB_RUN_NUMBER" --notes "Fixed Shift selected-text case cycling to work reliably across Compose, WebView, all keyboard languages, and slightly longer Shift taps" --latest
+          gh release create "v0.8.$GITHUB_RUN_NUMBER" NexBoard.apk --title "NexBoard 0.8.$GITHUB_RUN_NUMBER" --notes "Fixed Shift selected-text case cycling build and improved compatibility across Compose, WebView, and all keyboard languages" --latest
