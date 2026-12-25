@@ -17,29 +17,22 @@ jobs:
       - name: Apply latest changes
         run: |
           base64 -d <<'B64' | gunzip > /tmp/fix.patch
-          H4sIAOa5LmsC/71WbVPaQBD+zq9YvzjJ5FXLAHbEan2ZcaTSKUy/H2EjqeFCk0Nl1P/eu0ticklA
-          Rtryhcves7vPbZ7s3jTwfbCsu4ABcchi4SSx58xJQJ1f5IE4XjR3JiRmxLnH1SQi8dQJ5uh8Fabr
-          OY4wfgg8tO8ZTHbxbgV0ik/gTz596nTQttu+2+0dEThw3U673bIsazd2LcMwdmR4egpWt9sxDw/B
-          kP9t4CYvJEkCFTh8hmu6WLJvyGbRNDNqugk3WY6fAT7agyBhSDE24TuhGJ55LIhoC6o/ugxD1fra
-          Ki2tfBn4oCUYosdwagfJLXcbxpfzBVtpOuzvAz6xmIhN2OvLoIrRZnyZ7+jw3DLyuA8kFLCx2O8X
-          Dl+kRwH7aPpxJa9yUpE74VnnAR36WkE2TcTLNWK88iY07FzSqV4PhiIYefpQMKscTB4XTvrgynPA
-          CecpF8f9SlHtEOkdm4mzWdV3mxcMak7JcjLC30ukXDgJ56TbLBqxOKB3ml4UfQsmY5WCsZnC+N3c
-          OypRhxjZMqbgkzBB1WfvzYnQFTxDwLj3ABnDONUQN4TRI8YeSfB8RoSVK4dbl4uFYn2tpFHEzLPw
-          w+a5agp+h7FRZfzXyUJLkWwYeSQUuh3IhX2H7AJ9sgyZVtJkiuTpSkcr8mtpkApeEinj35g141nA
-          JBEWjcXqXABzXxNyF2MNpQY2xho2DUSMLYgUHEAlrvFPiyZ+FM8FUco1PpoFPtN5iMcZ0kKttca3
-          jWeta6UnsU6y07MIpBNvLwzt4dWVik5BHJ2eqoK+VcEphoPTHCp4MDy/ubyQg6rnumYXjJ57yP/+
-          yZgqizSGRLROXpTsG5Kd9K0ncQNvoPJRz1p5jjGzTR2QSx+sA1X7SKfbBZUtfX1QtTXJOMc8zMuL
-          zGBl9PfKn069Y27hW3KDao8uBmB/zbQTvxIKWLxqgsiAnugDlzlYtG1NefohGnjCxNt09UwSPfOI
-          S+LANQ/c/3N1ab6+VAZHZXjUy9V4XVGHdjH+Gmd3ppKGASxENuHtQxnA8o0OfT9BZnsRb0R4xgZI
-          eDVdvWGGZ9KXYYwPX1WM2lVFvW/Vh37p4pQdfUNVmuthbK7H5koY21aiqQabLmqv6XfbIP08Q7lP
-          pPr5A8UJhRjHDAAA
+          H4sIAOa6LmsC/6VS0W6bQBB85yu2LxEIOEC14iSq4zSqH6y0dhWivEZnWOxr4KDH4WJV/vfeXezY
+          RlRqZYQADbszszuXsiwD318yCTSgVRXUIgkKynjwg65pkJRFsKBC0uAVN4uSijRgBQb3GpoWGKNY
+          swTJq4TFOd0W4ym2MMjC4dU1JSRKL8MsSiEKw8vBwPJ9/zx3luu6Zzq8uwN/OAy9KALXvK9AQUlO
+          6xo65XADU1418hvKVZnuQNvx4GGn8czwF/nKaokchQffKcf8cyJZyS04vniT5wdke/hkGdg15phI
+          TAmrZ6puLiZFJTe2AxcXcN+wPCXPk8d4Op+R+MvDy3T2BLcj+Bg58Nvyj0X2PDACKTbdv0YtIUuU
+          cSNE2fCU8eUTttIOPdC3MyZ7Bg2PiSxjKVSR7VjuMcua5lArjncd9/90TlezhYTKZAX2yw1M2gQr
+          vT09W5e0s8S3RZ5Im2VqYx9Gptjp82bcK+sF4/PMlO/GVrKxVPl7cApOeOr006Cmoe05NMayzjPU
+          aSPcKm/m49PorV+qzZEc+VKuesfpBH/oqZtFjD8b5OrE1h6g89c8eza57T2sZuZW6jCVlHoKqmXH
+          RvDfz/R74z6nHWh4j6L7A4rGOPTSBAAA
           B64
           if ! git apply --reverse --check /tmp/fix.patch 2>/dev/null; then
             git apply /tmp/fix.patch
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git add app
-            git commit -m "Fix Kotlin smart-cast on ExtractedText.text in Shift case cycling"
+            git commit -m "Fix SurroundingText selection slicing in Shift case cycling"
             git push
           fi
       - name: Signing key and version
@@ -56,4 +49,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cp app/build/outputs/apk/debug/*.apk NexBoard.apk
-          gh release create "v0.8.$GITHUB_RUN_NUMBER" NexBoard.apk --title "NexBoard 0.8.$GITHUB_RUN_NUMBER" --notes "Fixed Shift selected-text case cycling build and improved compatibility across Compose, WebView, and all keyboard languages" --latest
+          gh release create "v0.8.$GITHUB_RUN_NUMBER" NexBoard.apk --title "NexBoard 0.8.$GITHUB_RUN_NUMBER" --notes "Fixed Shift selected-text case cycling build using SurroundingText.text with selectionStart/selectionEnd" --latest
