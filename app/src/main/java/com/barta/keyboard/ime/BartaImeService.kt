@@ -770,10 +770,17 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
             null
         }
         if (selected.isNullOrEmpty() && Build.VERSION.SDK_INT >= 31) {
-            selected = try {
-                ic.getSurroundingText(0, 0, 0)?.selectedText?.toString()
+            val surr = try {
+                ic.getSurroundingText(0, 0, 0)
             } catch (_: Exception) {
                 null
+            }
+            if (surr != null) {
+                val s = minOf(surr.selectionStart, surr.selectionEnd)
+                val e = maxOf(surr.selectionStart, surr.selectionEnd)
+                if (s >= 0 && e > s && e <= surr.text.length) {
+                    selected = surr.text.subSequence(s, e).toString()
+                }
             }
         }
         val extText = extracted?.text
