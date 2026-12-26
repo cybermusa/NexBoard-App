@@ -54,6 +54,18 @@ class Suggester(context: Context) {
         return SoundFix.find(letters, key, lists["bn"] ?: return null, sounds ?: return null) { user.isBlocked("bn", it) }
     }
 
+    /** English autocorrect for the finished word [typed], or null to leave it (see [AutoCorrect]). */
+    fun autoCorrection(typed: String, previous: String?): String? {
+        // Without both lists a Banglish word cannot be told from a slip.
+        val english = lists["en"] ?: return null
+        val bangla = lists["bn"] ?: return null
+        return AutoCorrect.correct(
+            typed, previous, english, bangla,
+            isOwnWord = { (user.entry("en", BanglaText.key(it))?.count ?: 0) >= 2 },
+            isBlocked = { user.isBlocked("en", BanglaText.key(it)) },
+        )
+    }
+
     /**
      * Up to [MAX] suggestions, best first. [keyboardLang] decides the language when nothing is
      * typed yet ("bn" or "en"). [phonetic]: the word was typed with English letters, so words that

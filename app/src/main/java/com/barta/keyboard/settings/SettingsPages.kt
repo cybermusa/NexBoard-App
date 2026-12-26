@@ -32,6 +32,7 @@ import com.barta.keyboard.ai.Reply
 import com.barta.keyboard.ai.SecureStore
 import com.barta.keyboard.ai.VoiceEngine
 import com.barta.keyboard.keyboard.TapLog
+import com.barta.keyboard.suggest.TextShortcuts
 import com.barta.keyboard.suggest.UserDictionary
 import com.barta.keyboard.update.AppUpdate
 import com.barta.keyboard.update.Release
@@ -361,7 +362,11 @@ object SettingsPages {
         section(host, into, R.string.sub_suggestions,
             r.switchRow(R.string.pref_show_suggestions, null, KeyboardSettings.SHOW_SUGGESTIONS, d.showSuggestions),
             r.switchRow(R.string.pref_personalized, R.string.pref_personalized_summary, KeyboardSettings.PERSONALIZED_SUGGESTIONS, d.personalizedSuggestions),
-            r.switchRow(R.string.pref_next_word, null, KeyboardSettings.NEXT_WORD_SUGGESTIONS, d.nextWordSuggestions))
+            r.switchRow(R.string.pref_next_word, null, KeyboardSettings.NEXT_WORD_SUGGESTIONS, d.nextWordSuggestions),
+            r.switchRow(R.string.pref_autocorrect, R.string.pref_autocorrect_summary, KeyboardSettings.AUTOCORRECT, d.autoCorrect))
+        val shortcuts = TextShortcuts(ctx)
+        section(host, into, R.string.sub_shortcuts,
+            r.expandRow(R.string.pref_shortcuts, ctx.getString(R.string.pref_shortcuts_summary), { shortcuts.all().size.toString() }) { shortcutList(host, shortcuts, it) })
         val dict = UserDictionary.get(ctx)
         section(host, into, R.string.sub_learning,
             r.switchRow(R.string.pref_pause_learning, R.string.pref_pause_learning_summary, KeyboardSettings.PAUSE_LEARNING, d.pauseLearning),
@@ -410,6 +415,37 @@ object SettingsPages {
             show()
         })
         into.addView(list)
+        show()
+    }
+
+    /** The text shortcuts, each with Delete, and a button to add one. */
+    private fun shortcutList(host: SettingsHost, shortcuts: TextShortcuts, into: LinearLayout) {
+        val r = host.rows
+        val ctx = into.context
+        fun show() {
+            into.removeAllViews()
+            val all = shortcuts.all()
+            if (all.isEmpty()) into.addView(r.text(ctx.getString(R.string.shortcut_none), 14f, r.subColor).apply { setPadding(0, 0, 0, r.dp(8)) })
+            for ((key, text) in all) {
+                val preview = text.lineSequence().first().take(24)
+                into.addView(r.wordRow(key, preview, R.string.learned_delete, danger = true) {
+                    shortcuts.remove(key)
+                    r.refreshAll()
+                    show()
+                })
+            }
+            into.addView(r.linkButton(ctx.getString(R.string.shortcut_add)) {
+                r.pairDialog(R.string.shortcut_add, R.string.shortcut_key, R.string.shortcut_text, R.string.shortcut_bad) { key, text ->
+                    val ok = TextShortcuts.isValidKey(key) && text.isNotBlank()
+                    if (ok) {
+                        shortcuts.put(key, text)
+                        r.refreshAll()
+                        show()
+                    }
+                    ok
+                }
+            })
+        }
         show()
     }
 

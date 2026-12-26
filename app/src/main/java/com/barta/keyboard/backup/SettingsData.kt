@@ -47,6 +47,7 @@ object SettingsData {
         K.SOUND to choice<FeedbackMode>(),
         K.BANGLA_TYPING to choice<BanglaTyping>(),
         K.PHONETIC_FIX to Bool,
+        K.AUTOCORRECT to Bool,
         K.CLIPBOARD_KEEP to choice<ClipKeep>(),
         K.SHOW_SUGGESTIONS to Bool,
         K.PERSONALIZED_SUGGESTIONS to Bool,

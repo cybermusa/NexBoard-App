@@ -513,6 +513,39 @@ class SettingsRows(private val activity: AppCompatActivity, private val prefs: S
         return row
     }
 
+    /** Two fields in one dialog. It stays open while [save] answers false, showing [problem]. */
+    fun pairDialog(@StringRes title: Int, @StringRes firstHint: Int, @StringRes secondHint: Int, @StringRes problem: Int, save: (String, String) -> Boolean) {
+        val (firstBox, first) = textField(singleLine = true, password = false)
+        first.hint = str(firstHint)
+        first.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+        val (secondBox, second) = textField(singleLine = false, password = false)
+        second.hint = str(secondHint)
+        // An address or an email is taken as typed: no capital put in by itself.
+        second.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE
+        val both = LinearLayout(activity).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(firstBox)
+            addView(secondBox)
+        }
+        val dialog = MaterialAlertDialogBuilder(activity)
+            .setTitle(title)
+            .setView(both)
+            .setNegativeButton(R.string.dialog_cancel, null)
+            .setPositiveButton(R.string.dialog_save, null)
+            .create()
+        dialog.setOnShowListener {
+            // Set here, so a wrong entry does not close the dialog and lose what was typed.
+            dialog.getButton(android.content.DialogInterface.BUTTON_POSITIVE).setOnClickListener {
+                if (save(first.text?.toString().orEmpty().trim(), second.text?.toString().orEmpty())) {
+                    dialog.dismiss()
+                } else {
+                    Toast.makeText(activity, problem, Toast.LENGTH_LONG).show()
+                }
+            }
+        }
+        dialog.show()
+    }
+
     /** A secret key: only a masked form is shown; the dialog has Remove (or, without a key, Get a key) / Cancel / Save. */
     fun keyRow(@StringRes title: Int, secret: SecureStore.Secret, secrets: SecureStore, onGetKey: () -> Unit): View {
         val row = rowBase(clickable = true)

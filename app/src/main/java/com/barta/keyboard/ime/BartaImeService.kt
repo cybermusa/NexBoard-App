@@ -16,6 +16,7 @@ import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputConnection
 import android.view.inputmethod.ExtractedTextRequest
 import android.widget.FrameLayout
 import android.widget.LinearLayout
@@ -53,6 +54,7 @@ import com.barta.keyboard.panel.VoicePanelView
 import com.barta.keyboard.settings.KeyboardSettings
 import com.barta.keyboard.settings.SettingsActivity
 import com.barta.keyboard.suggest.Suggester
+import com.barta.keyboard.suggest.TextShortcuts
 import com.barta.keyboard.suggest.WordContext
 import com.barta.keyboard.suggest.WordText
 import com.barta.keyboard.toolbar.ToolbarButton
@@ -144,7 +146,15 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
     private var numpadBangla = false
     private var editor = EditorState.NONE
 
-    private class PhoneticFix(val typed: String, val inserted: String)
+    /** [learn]: taking it back means the typed word is meant, so it is remembered (autocorrect). */
+    private class PhoneticFix(val typed: String, val inserted: String, val learn: Boolean = false)
+
+    // Autocorrect and text shortcuts.
+    private lateinit var shortcuts: TextShortcuts
+    /** The word ⌫ just brought back: it is left alone the next time it ends. */
+    private var keptWord: String? = null
+    /** Words the user brought back from autocorrect: never corrected again while the keyboard runs. */
+    private val neverCorrect = HashSet<String>()
 
     // Space-bar cursor state.
     private var cursorText: CharSequence? = null
@@ -161,6 +171,7 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
         KeyboardSettings.prefs(this).registerOnSharedPreferenceChangeListener(this)
         clipboard = ClipboardHistory.get(this)
         suggester = Suggester(this)
+        shortcuts = TextShortcuts(this)
         clipboardManager = (getSystemService(CLIPBOARD_SERVICE) as? ClipboardManager)?.also {
             it.addPrimaryClipChangedListener(clipListener)
         }
@@ -644,8 +655,14 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
      * it was typed with English letters and is no Bangla word (জাব → যাব), and learned.
      */
     private fun finishWord(end: String) {
+        val kept = keptWord
+        keptWord = null
+        if (expandShortcut(end, kept)) return
         val typed = phonetic.shown
-        if (typed.isEmpty()) return learnCurrentWord()
+        if (typed.isEmpty()) {
+            autoCorrect(end, kept)
+            return learnCurrentWord()
+        }
         val word = if (editor.phoneticAllowed) suggester.soundFix(typed, phonetic.letters) else null
         if (word != null && settings.phoneticFix) {
             showPhonetic(typed.length, word)
@@ -656,16 +673,81 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
         if (word == null || settings.phoneticFix) learnCurrentWord()
     }
 
+    /** The word just finished is a text shortcut: its whole text takes its place. */
+    private fun expandShortcut(end: String, kept: String?): Boolean {
+        if (editor.isPassword || editor.inputType and InputType.TYPE_MASK_CLASS != InputType.TYPE_CLASS_TEXT) return false
+        // In email and link fields only a space or a new line expands: a full stop is part of the address.
+        if (end != " " && end != "\n" && (end !in WORD_ENDS || !editor.phoneticAllowed)) return false
+        val ic = currentInputConnection ?: return false
+        if (hasSelection || inMiddleOfWord(ic)) return false
+        val shown = phonetic.shown
+        // On the phonetic Bangla keys the shortcut is in the English letters, not in the Bangla shown.
+        val typed = if (shown.isNotEmpty()) phonetic.letters else
+            textCache.before(ic)?.takeLastWhile { !it.isWhitespace() }?.toString() ?: return false
+        if (typed == kept) return false
+        val text = shortcuts.expansion(typed) ?: return false
+        undoHistory.beforeEdit(ic, UndoHistory.Kind.BIG)
+        val length = if (shown.isNotEmpty()) shown.length else typed.length
+        endPhonetic()
+        replaceBeforeCursor(ic, length, text)
+        lastFix = PhoneticFix(typed, text + end)
+        return true
+    }
+
+    /** English only: puts a slip in the word just finished right. ⌫ straight after takes it back. */
+    private fun autoCorrect(end: String, kept: String?) {
+        if (!settings.autoCorrect || end !in WORD_ENDS || hasSelection || !autoCorrectAllowed()) return
+        val ic = currentInputConnection ?: return
+        val context = currentWordContext() ?: return
+        val typed = context.prefix
+        if (typed.isEmpty() || typed == kept || typed.lowercase() in neverCorrect) return
+        val fixed = suggester.autoCorrection(typed, context.previous) ?: return
+        if (inMiddleOfWord(ic)) return
+        undoHistory.beforeEdit(ic, UndoHistory.Kind.BIG)
+        replaceBeforeCursor(ic, typed.length, fixed)
+        lastFix = PhoneticFix(typed, fixed + end, learn = true)
+    }
+
+    /** Plain English text: not passwords, emails, links, names, addresses or fields that want no suggestions. */
+    private fun autoCorrectAllowed(): Boolean {
+        val variation = editor.inputType and InputType.TYPE_MASK_VARIATION
+        return activeLanguage.id == "en" && editor.phoneticAllowed &&
+            editor.inputType and InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS == 0 &&
+            variation != InputType.TYPE_TEXT_VARIATION_PERSON_NAME &&
+            variation != InputType.TYPE_TEXT_VARIATION_POSTAL_ADDRESS &&
+            variation != InputType.TYPE_TEXT_VARIATION_FILTER
+    }
+
+    private fun inMiddleOfWord(ic: InputConnection): Boolean =
+        ic.getTextAfterCursor(1, 0)?.firstOrNull()?.let(Character::isLetterOrDigit) == true
+
+    private fun replaceBeforeCursor(ic: InputConnection, length: Int, text: String) {
+        ic.beginBatchEdit()
+        ic.deleteSurroundingText(length, 0)
+        ic.commitText(text, 1)
+        ic.endBatchEdit()
+        textCache.replaced(length, text)
+        afterEdit()
+    }
+
     /** ⌫ straight after a word was put right: the word as typed is back, and stays when it ends again. */
     private fun takeBackFix(fix: PhoneticFix?): Boolean {
         val ic = currentInputConnection ?: return false
-        if (fix == null || hasSelection || textCache.before(ic)?.endsWith(fix.inserted) != true) return false
+        if (fix == null || hasSelection) return false
+        // A long shortcut text is more than the cache holds: then the app is asked.
+        val before = if (fix.inserted.length > TextCache.SIZE) ic.getTextBeforeCursor(fix.inserted.length, 0) else textCache.before(ic)
+        if (before?.endsWith(fix.inserted) != true) return false
         ic.beginBatchEdit()
         ic.deleteSurroundingText(fix.inserted.length, 0)
         ic.commitText(fix.typed, 1)
         ic.endBatchEdit()
         textCache.replaced(fix.inserted.length, fix.typed)
         afterEdit()
+        keptWord = fix.typed
+        if (fix.learn) {
+            neverCorrect += fix.typed.lowercase()
+            if (learningOn()) suggester.learn(fix.typed, null, weight = 2)
+        }
         return true
     }
 
@@ -1540,6 +1622,8 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
     companion object {
         /** Logcat tag for the x / c / v long-press actions (debugging cut / copy / paste). */
         private const val KEYS_TAG = "BartaKeys"
+        /** What ends a word for autocorrect and shortcuts. */
+        private val WORD_ENDS = setOf(" ", "\n", ".", ",", "!", "?", "।")
         private const val SUGGEST_DELAY_MS = 100L
         private const val UNDO_PREPARE_MS = 150L
         /** Letter-row height at 100 %; the default 80 % matches Ridmik's default size. */

@@ -238,6 +238,16 @@
     <string name="pref_clear_dictionary">Clear dictionary</string>
     <string name="pref_clear_dictionary_confirm">Delete every word NexBoard learned from your typing? This cannot be undone.</string>
     <string name="pref_clear_dictionary_yes">Delete</string>
+    <string name="pref_autocorrect">Autocorrect (English)</string>
+    <string name="pref_autocorrect_summary">After a space, a typing slip is put right: teh → the. ⌫ straight after brings back what you typed</string>
+    <string name="sub_shortcuts">Shortcuts</string>
+    <string name="pref_shortcuts">Text shortcuts</string>
+    <string name="pref_shortcuts_summary">Type a short word and a space to get the whole text. Kept on this phone only, not in backup or sync</string>
+    <string name="shortcut_none">No shortcuts yet</string>
+    <string name="shortcut_add">Add shortcut</string>
+    <string name="shortcut_key">Shortcut, for example adr</string>
+    <string name="shortcut_text">Text it becomes</string>
+    <string name="shortcut_bad">The shortcut needs 2 to 20 characters without spaces, and a text</string>
     <string name="section_advanced">Advanced</string>
     <string name="pref_log_taps">Log taps</string>
     <string name="pref_log_taps_summary">Saves each key tap in a file on this phone, so typing mistakes can be studied later. Never in password fields. Nothing is sent anywhere.</string>

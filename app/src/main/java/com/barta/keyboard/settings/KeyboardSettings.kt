@@ -52,6 +52,8 @@ data class KeyboardSettings(
     val banglaTyping: BanglaTyping = BanglaTyping.PHONETIC,
     /** Phonetic: a finished word that is no Bangla word becomes the one that sounds the same (জাব → যাব). */
     val phoneticFix: Boolean = true,
+    /** English: put a typing slip right after a space. */
+    val autoCorrect: Boolean = true,
     val clipboardKeep: ClipKeep = ClipKeep.DAY,
     val showSuggestions: Boolean = true,
     val personalizedSuggestions: Boolean = true,
@@ -90,6 +92,7 @@ data class KeyboardSettings(
         const val LANGUAGE_ID = "language_id"
         const val BANGLA_TYPING = "bangla_typing"
         const val PHONETIC_FIX = "phonetic_fix"
+        const val AUTOCORRECT = "autocorrect"
         const val CLIPBOARD_KEEP = "clipboard_keep"
         const val SHOW_SUGGESTIONS = "show_suggestions"
         const val PERSONALIZED_SUGGESTIONS = "personalized_suggestions"
@@ -131,6 +134,7 @@ data class KeyboardSettings(
                 languageId = p.getString(LANGUAGE_ID, d.languageId) ?: d.languageId,
                 banglaTyping = BanglaTyping.entries.firstOrNull { it.name == p.getString(BANGLA_TYPING, null) } ?: d.banglaTyping,
                 phoneticFix = p.getBoolean(PHONETIC_FIX, d.phoneticFix),
+                autoCorrect = p.getBoolean(AUTOCORRECT, d.autoCorrect),
                 clipboardKeep = ClipKeep.entries.firstOrNull { it.name == p.getString(CLIPBOARD_KEEP, null) } ?: d.clipboardKeep,
                 showSuggestions = p.getBoolean(SHOW_SUGGESTIONS, d.showSuggestions),
                 personalizedSuggestions = p.getBoolean(PERSONALIZED_SUGGESTIONS, d.personalizedSuggestions),
