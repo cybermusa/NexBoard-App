@@ -304,6 +304,8 @@ class ToolbarView(
         var lastRawX = 0f
         var dragging = false
         var moved = false
+        /** The finger left the spot it pressed, so lifting it is not a tap. */
+        var slid = false
         var startIndex = -1
 
         val startDrag = Runnable {
@@ -324,6 +326,7 @@ class ToolbarView(
                     lastRawX = ev.rawX
                     dragging = false
                     moved = false
+                    slid = false
                     dragHandler.removeCallbacks(startDrag)
                     dragHandler.postDelayed(startDrag, DRAG_HOLD_MS)
                     false
@@ -335,6 +338,7 @@ class ToolbarView(
                         }
                         return@setOnTouchListener false
                     }
+                    if (abs(ev.rawX - downRawX) > touchSlop) slid = true
                     val dx = ev.rawX - lastRawX
                     lastRawX = ev.rawX
                     val currentIndex = middleOrder.indexOf(button)
@@ -374,6 +378,8 @@ class ToolbarView(
                     if (moved && middleOrder.indexOf(button) != startIndex) {
                         onOrderChanged(middleOrder.toList())
                     }
+                    // Held a little long but never slid: still a normal press of the button.
+                    if (ev.actionMasked == MotionEvent.ACTION_UP && !moved && !slid) v.performClick()
                     true
                 }
                 else -> dragging
@@ -387,8 +393,10 @@ class ToolbarView(
         middleOrder.add(to, movedButton)
 
         val neighbor = buttonArea.getChildAt(to)
-        buttonArea.removeViewAt(from)
-        buttonArea.addView(draggedView, to)
+        // Move the neighbour, not the dragged button: removing a view cancels its touch,
+        // which used to end the drag after one slot.
+        buttonArea.removeViewAt(to)
+        buttonArea.addView(neighbor, from)
 
         // Keep the dragged view visually under the finger after its layout slot shifts.
         draggedView.translationX += offsetX
