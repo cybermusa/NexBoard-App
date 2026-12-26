@@ -71,7 +71,7 @@ object BanglaLatin {
         'ত' to ("t" to "t"), 'থ' to ("th" to "th"), 'দ' to ("d" to "d"), 'ধ' to ("dh" to "dh"), 'ন' to ("n" to "n"),
         'প' to ("p" to "p"), 'ফ' to ("f" to "ph"), 'ব' to ("b" to "b"), 'ভ' to ("bh" to "v"), 'ম' to ("m" to "m"),
         'য' to ("j" to "z"), 'র' to ("r" to "r"), 'ল' to ("l" to "l"), 'শ' to ("sh" to "s"), 'ষ' to ("sh" to "s"),
-        'স' to ("s" to "sh"), 'হ' to ("h" to "h"), 'ড়' to ("r" to "r"), 'ঢ়' to ("rh" to "r"), 'য়' to ("y" to "y"),
+        'স' to ("s" to "sh"), 'হ' to ("h" to "h"), '\u09DC' to ("r" to "r"), '\u09DD' to ("rh" to "r"), '\u09DF' to ("y" to "y"),
         'ৎ' to ("t" to "t"),
     )
     private const val HASANT = '্'
@@ -92,7 +92,7 @@ object BanglaLatin {
             var c = word[i]
             // ড় ঢ় য় may be stored as the letter and a dot.
             if (i + 1 < word.length && word[i + 1] == NUKTA) {
-                c = when (c) { 'ড' -> 'ড়'; 'ঢ' -> 'ঢ়'; 'য' -> 'য়'; else -> c }
+                c = when (c) { 'ড' -> '\u09DC'; 'ঢ' -> '\u09DD'; 'য' -> '\u09DF'; else -> c }
                 i++
             }
             val consonant = CONSONANTS[c]
