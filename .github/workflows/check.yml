@@ -54,19 +54,13 @@ jobs:
             sleep 10; tap 150 607; sleep 15
           }
           adb logcat -c
-          run en 1111
-          tap 144 488; tap 190 530; tap 61 488
-          echo "EN edge of w after th: $(field)"
-          tap 175 613; echo "after space: $(field)"
-          tap 144 488; echo "after t: $(field)"
-          tap 190 530; echo "after h: $(field)"
-          tap 49 488
-          echo "EN middle of w after th: $(field)"
-          run bn 2222
-          tap 255 572; tap 206 488; tap 44 530
-          echo "BN edge of a after mu: $(field)"
-          tap 33 530
-          echo "BN then a: $(field)"
+          for n in 1111 2222 3333; do
+            run en $n
+            tap 144 488; tap 190 530; tap 61 488
+            echo "EN $n edge: $(field)"
+            tap 175 613; tap 144 488; tap 190 530; tap 49 488
+            echo "EN $n then, no pauses: $(field)"
+          done
           echo "crashes: $(adb logcat -d | grep -c 'FATAL EXCEPTION')"
           adb logcat -d | grep -E -A8 'FATAL EXCEPTION' | head -40 || true
           adb exec-out screencap -p > /tmp/after.png
