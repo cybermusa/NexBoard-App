@@ -1,93 +1,113 @@
-<div align="center">
+<p align="center">
+  <img src="docs/banner.png" alt="NexBoard: a Bangla and English keyboard for Android" width="100%">
+</p>
 
-# NexBoard
+<p align="center">
+  <a href="https://github.com/cybermusa/NexBoard-App/releases/latest/download/NexBoard.apk"><img src="https://img.shields.io/badge/Download-NexBoard.apk-C6F94F?style=for-the-badge&logo=android&logoColor=black" alt="Download NexBoard.apk"></a>
+  &nbsp;
+  <a href="https://github.com/cybermusa/NexBoard-App/releases/latest"><img src="https://img.shields.io/github/v/release/cybermusa/NexBoard-App?style=for-the-badge&label=Version&color=1B1B1F" alt="Latest version"></a>
+  &nbsp;
+  <img src="https://img.shields.io/badge/Android-10%2B-1B1B1F?style=for-the-badge" alt="Android 10+">
+</p>
 
-**বাংলা ও ইংরেজি লেখার জন্য একটি সুন্দর, দ্রুত Android কিবোর্ড**
+<p align="center">
+  <b>NexBoard</b> is a fast, private Bangla and English keyboard for Android,<br>
+  with voice typing, AI writing tools and a layout you can make your own.
+</p>
 
-[![Latest release](https://img.shields.io/github/v/release/cybermusa/NexBoard-App?label=%E0%A6%B8%E0%A6%B0%E0%A7%8D%E0%A6%AC%E0%A6%B6%E0%A7%87%E0%A6%B7%20%E0%A6%AD%E0%A6%BE%E0%A6%B0%E0%A7%8D%E0%A6%B8%E0%A6%A8&color=C6F94F)](https://github.com/cybermusa/NexBoard-App/releases/latest)
-![Android 10+](https://img.shields.io/badge/Android-10%2B-3DDC84?logo=android&logoColor=white)
-![Kotlin](https://img.shields.io/badge/Kotlin-7F52FF?logo=kotlin&logoColor=white)
+---
 
-### [⬇ NexBoard ডাউনলোড করো](https://github.com/cybermusa/NexBoard-App/releases/latest/download/NexBoard.apk)
+## Why NexBoard
 
-</div>
+Many of us switch between Bangla and English all day. NexBoard keeps both in one keyboard, adds voice typing and writing help where you type, and keeps your data on your phone.
 
-## কিবোর্ড
+## Highlights
 
-<table>
-<tr><th>Material (লাইট)</th><th>Material (ডার্ক)</th><th>Navy</th><th>বাংলা (প্রভাত)</th></tr>
-<tr><td valign="top"><img src="docs/screenshots/kb-material-light.png" width="210" alt="Material (লাইট)"></td><td valign="top"><img src="docs/screenshots/kb-material-dark.png" width="210" alt="Material (ডার্ক)"></td><td valign="top"><img src="docs/screenshots/kb-navy.png" width="210" alt="Navy"></td><td valign="top"><img src="docs/screenshots/kb-bangla.png" width="210" alt="বাংলা (প্রভাত)"></td></tr>
-</table>
+|  |  |
+|---|---|
+| **Bangla and English** | English, Bangla Probhat, and Avro-style phonetic typing (*ami* → *আমি*). |
+| **Smart text** | Suggestions, next-word prediction, English autocorrect, Bangla spelling help and your own text shortcuts. |
+| **Voice typing** | Dictate with your phone's speech recognition or with Google Gemini. |
+| **AI writing tools** | Fix, rephrase (professional, casual, short) or translate text with your own Gemini API key. |
+| **Everyday tools** | Emoji search, clipboard history, a text editing pad and a number pad. |
+| **Your style** | Material and Navy themes, optional number row, adjustable height and letter size. |
+| **Backup and sync** | Save to a file or your Google Drive, with an optional password lock. |
+| **Private** | No NexBoard server, no ads, no analytics. |
 
-## টুল আর প্যানেল
+## A look inside
 
-<table>
-<tr><th>মেনু</th><th>ইমোজি</th><th>ক্লিপবোর্ড</th></tr>
-<tr><td valign="top"><img src="docs/screenshots/panel-menu.png" width="260" alt="মেনু"></td><td valign="top"><img src="docs/screenshots/panel-emoji.png" width="260" alt="ইমোজি"></td><td valign="top"><img src="docs/screenshots/panel-clipboard.png" width="260" alt="ক্লিপবোর্ড"></td></tr>
-</table>
-<table>
-<tr><th>টেক্সট এডিটিং</th><th>নাম্বার প্যাড</th><th>সিম্বল</th></tr>
-<tr><td valign="top"><img src="docs/screenshots/panel-edit.png" width="260" alt="টেক্সট এডিটিং"></td><td valign="top"><img src="docs/screenshots/panel-numpad.png" width="260" alt="নাম্বার প্যাড"></td><td valign="top"><img src="docs/screenshots/kb-symbols.png" width="260" alt="সিম্বল"></td></tr>
-</table>
-<table>
-<tr><th>AI টুল</th></tr>
-<tr><td valign="top"><img src="docs/screenshots/panel-ai.png" width="260" alt="AI টুল"></td></tr>
-</table>
+<p align="center">
+  <img src="docs/screens.png" alt="NexBoard screens: English keyboard, Bangla keyboard, toolbar menu and settings" width="100%">
+</p>
 
-## সেটিংস
+## Get started
 
-<table>
-<tr><th>হোম</th><th>Appearance</th><th>Voice &amp; AI</th></tr>
-<tr><td valign="top"><img src="docs/screenshots/settings-home.png" width="260" alt="হোম"></td><td valign="top"><img src="docs/screenshots/settings-appearance.png" width="260" alt="Appearance"></td><td valign="top"><img src="docs/screenshots/settings-voice.png" width="260" alt="Voice &amp; AI"></td></tr>
-</table>
+1. **[Download NexBoard.apk](https://github.com/cybermusa/NexBoard-App/releases/latest/download/NexBoard.apk)** and open it to install. Allow installing from your browser if Android asks.
+2. Open NexBoard and tap **Enable NexBoard**, then turn the keyboard on. Android shows its standard warning for any third-party keyboard.
+3. Return to the app and tap **Switch to NexBoard**.
+4. For AI features, add a Gemini API key from [Google AI Studio](https://aistudio.google.com/apikey) under **Voice & AI**.
 
-## ফিচার
+## Updates
 
-**লেখা**
-- ইংরেজি, বাংলা প্রভাত, আর অভ্রর মতো ফোনেটিক (ami → আমি)
-- সাজেশন আর পরের শব্দের প্রস্তাব, তোমার লেখা থেকে নতুন শব্দ শেখে
-- ইংরেজিতে অটো-কারেক্ট, ফোনেটিক বাংলায় বানান ঠিক করা
-- টেক্সট শর্টকাট: ছোট একটা শব্দ লিখলে পুরো লেখা বসে যায়
+NexBoard checks this repository for new releases once a day and when you open its settings. When a new version is available, tap **Update** to download and install it.
 
-**টুল**
-- ইমোজি (সার্চসহ), ক্লিপবোর্ড হিস্টরি (পিন ও এডিট), টেক্সট এডিটিং প্যাড, নাম্বার প্যাড
-- ভয়েস টাইপিং
-- AI দিয়ে লেখা ঠিক করা, Professional, Casual, ছোট করা, আর অনুবাদ (নিজের Gemini API key লাগে)
+## Privacy
 
-**সাজানো**
-- দুটি থিম: Material (ফোনের সাথে লাইট/ডার্ক) আর Navy
-- নাম্বার রো, কিবোর্ডের উচ্চতা, অক্ষরের সাইজ, পপআপ, ভাইব্রেশন ও সাউন্ড
+- Learned words, shortcuts and clipboard history are stored on your phone. If you turn on backup or Google Drive sync, learned words and settings are included in that file.
+- AI features send your text or recording to Google's Gemini API with your own key, only when you use them.
+- Voice and AI are turned off in password fields.
 
-**ব্যাকআপ ও আপডেট**
-- ফাইলে বা Google Drive এ ব্যাকআপ, চাইলে পাসওয়ার্ড দিয়ে লক
-- অ্যাপের ভেতর থেকেই নতুন ভার্সনে আপডেট
+Read the full [privacy notes](PRIVACY.md).
 
-## ইনস্টল
+## For developers
 
-1. [NexBoard.apk](https://github.com/cybermusa/NexBoard-App/releases/latest/download/NexBoard.apk) ডাউনলোড করে ওপেন করো। ফোন জিজ্ঞেস করলে "Install unknown apps" এর অনুমতি দাও।
-2. NexBoard অ্যাপ খুলে **Enable NexBoard** চাপো আর কিবোর্ডটা চালু করো।
-3. অ্যাপে ফিরে **Switch to NexBoard** চাপো।
+<details>
+<summary><b>Build from source</b></summary>
 
-## প্রাইভেসি
-
-কোনো সার্ভার, বিজ্ঞাপন বা অ্যানালিটিক্স নেই। শেখা শব্দ আর ক্লিপবোর্ড ফোনেই থাকে। AI ব্যবহার করলে শুধু তখনই লেখা বা রেকর্ডিং তোমার নিজের key দিয়ে Google Gemini তে যায়। বিস্তারিত: [PRIVACY.md](PRIVACY.md)
-
-## কোড থেকে বিল্ড
-
-JDK 17 আর Android SDK লাগবে।
+Requirements: Android SDK 35 and JDK 17.
 
 ```bash
 git clone https://github.com/cybermusa/NexBoard-App.git
 cd NexBoard-App
-./gradlew assembleDebug
+bash gradlew assembleDebug
 ```
 
-কোডের গঠন: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
+A local build is signed with your own debug key, so Android will not install it over a released copy.
+</details>
 
-## কৃতজ্ঞতা
+<details>
+<summary><b>Publishing a new version</b></summary>
 
-- ফন্ট: [Google Sans](docs/licenses/GoogleSans-OFL.txt) (OFL), Kalpurush (OFL, omicronlab.com)
-- শব্দতালিকা: [FrequencyWords](https://github.com/hermitdave/FrequencyWords) (CC BY-SA 4.0), Wikipedia (CC BY-SA 3.0)
-- আইকন: কিছু Material Icons (Apache 2.0)
+Every push to `master` builds the APK, signs it with the `SIGNING_KEY` repository secret and publishes release `v0.8.<run number>`. Add `[skip ci]` to the commit message for changes that should not create a release.
+</details>
 
-সমস্যা বা পরামর্শ থাকলে [Issues](https://github.com/cybermusa/NexBoard-App/issues) এ লেখো।
+<details>
+<summary><b>Project structure</b></summary>
+
+| Package | What it does |
+|---|---|
+| `ime` | The keyboard service and text editing |
+| `keyboard` | Layouts, themes, drawing and touch handling |
+| `language` | English and Bangla input methods |
+| `suggest` | Suggestions, autocorrect and shortcuts |
+| `ai` | Voice typing and AI tools |
+| `toolbar`, `panel` | Toolbar, emoji, clipboard and editing panels |
+| `backup`, `update` | Backup, sync and in-app updates |
+| `settings` | The settings app |
+
+More detail: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
+</details>
+
+<details>
+<summary><b>Credits</b></summary>
+
+- Fonts: [Google Sans](docs/licenses/GoogleSans-OFL.txt) (OFL) and Kalpurush (OFL, omicronlab.com)
+- Word lists: [FrequencyWords](https://github.com/hermitdave/FrequencyWords) (CC BY-SA 4.0) and Wikipedia (CC BY-SA 3.0)
+- Some icons: Google Material Icons (Apache 2.0)
+</details>
+
+---
+
+<p align="center">
+  <sub>NexBoard · your words, your phone</sub>
+</p>
