@@ -1,4 +1,4 @@
-import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+﻿import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
     id("com.android.application")
@@ -6,7 +6,6 @@ plugins {
 }
 
 android {
-    testOptions { unitTests { isIncludeAndroidResources = true } }
     namespace = "com.cybermusa.nexboard"
     compileSdk = 35
 
@@ -66,7 +65,6 @@ dependencies {
     implementation("com.google.android.gms:play-services-auth:22.0.0")
 
     testImplementation("junit:junit:4.13.2")
-    testImplementation("org.robolectric:robolectric:4.14.1")
     // The real JSON classes: the ones in the Android stubs do nothing in a PC test.
     testImplementation("org.json:json:20240303")
     testImplementation("com.squareup.okhttp3:mockwebserver:4.12.0")

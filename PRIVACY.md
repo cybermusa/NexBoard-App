@@ -2,7 +2,7 @@
 
 NexBoard has no server, no ads and no analytics. The developer receives nothing from your phone.
 
-**On your phone only:** the words NexBoard learns from your typing, the clipboard history, the optional tap log, and your Gemini API key (encrypted).
+**On your phone only:** the words NexBoard learns from your typing, your text shortcuts, the clipboard history, the optional tap log, and your Gemini API key (encrypted).
 
 **Google Drive, only if you connect it:** NexBoard saves one file in its own hidden folder in *your* Google Drive, so your phones share your settings and words. The file holds your settings, your writing instructions and example messages, learned words and removed words, and your Gemini key only when you lock the file with a password. NexBoard cannot see any other file in your Drive. It uses the data from Google Drive for this sync and nothing else, and shares it with nobody. Your Gmail address is shown in NexBoard's settings and kept on the phone.
 

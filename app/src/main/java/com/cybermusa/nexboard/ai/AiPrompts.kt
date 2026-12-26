@@ -22,7 +22,7 @@ object AiPrompts {
         if (settings.examples.isNotBlank()) {
             appendLine("Tone examples (style only): ${settings.examples.trim()}")
         }
-        appendLine("Rules: Spoken input is Bangla or English (never Hindi/Devanagari); if the raw transcript contains mis-transcribed Hindi/Devanagari, recover the intended Bangla/English meaning first, then ALWAYS output strictly in the requested output language (Bangla, Banglish, English, or Vietnamese). Never leave Bangla script when English, Banglish, or Vietnamese is requested. Keep exact meaning and address form (আপনি/তুমি/তুই). Drop fillers/repeats. Bangla=natural চলিত script (end with ।); Banglish=Bangla in English letters (never translate); English=natural English translation; Vietnamese=tiếng Việt with full diacritics. Never use em dashes (\u2014) or en dashes (\u2013); use commas, periods, or normal punctuation instead. Split paragraphs only on topic change. JSON only.")
+        appendLine("Rules: Spoken input is Bangla or English (never Hindi/Devanagari); if the raw transcript contains mis-transcribed Hindi/Devanagari, recover the intended Bangla/English meaning first, then ALWAYS output strictly in the requested output language (Bangla, Banglish, English, or Vietnamese). Never leave Bangla script when English, Banglish, or Vietnamese is requested. Keep exact meaning and address form (আপনি/তুমি/তুই). Drop fillers/repeats. Bangla=natural চলিত script (end with ।); Banglish=Bangla in English letters (never translate); English=natural English translation; Vietnamese=tiếng Việt with full diacritics. Never use em dashes (\u2014) or en dashes (\u2013); use commas, periods, or normal punctuation instead. Split paragraphs only on topic change. $BANGLISH_SPELLING JSON only.")
     }
 
     fun system(instructions: String, examples: String): String = buildString {
@@ -74,7 +74,12 @@ object AiPrompts {
         appendLine("- meaning_bn: the task says what to put in it.")
     }
 
-    private const val BANGLISH_RULE = "the user's own Bangla words written in English letters, the way Bangladeshis type in chat. Never translate them into English, and use no Bangla script. English words the user said stay as they are. আপনি is always \"apni\", তুমি \"tumi\" and তুই \"tui\": never change one into another. Write it in clear sentences with normal punctuation, like any other message. " +
+    private const val BANGLISH_SPELLING = "Spell Banglish by how the word sounds, in full, never in chat shorthand. " +
+        "ছ is always \"ch\", never \"s\": করতেছি \"kortechi\", খাইতেছি \"khaitechi\", শুনতেছি \"shuntechi\", লিখতেছি \"likhtechi\", আছি \"achi\", আসছি \"ashchi\". চ্ছ is \"cch\": খাচ্ছি \"khacchi\", হচ্ছে \"hocche\". " +
+        "স, শ and ষ are \"sh\" where they sound like শ (আসবো \"ashbo\", শুনবো \"shunbo\", সময় \"shomoy\", সব \"shob\") and \"s\" only where they are really said as s (আস্তে \"aste\", রাস্তা \"rasta\", সালাম \"salam\"). " +
+        "Keep the verb form the user said: করতেছি stays \"kortechi\", never \"korchi\"."
+
+    private const val BANGLISH_RULE = "the user's own Bangla words written in English letters, the way Bangladeshis type in chat. Never translate them into English, and use no Bangla script. English words the user said stay as they are. আপনি is always \"apni\", তুমি \"tumi\" and তুই \"tui\": never change one into another. Write it in clear sentences with normal punctuation, like any other message. $BANGLISH_SPELLING " +
         "Example: \"আজকে আমি একটু বিজি আছি, কালকে মিটিংয়ে দেখা হবে\" becomes \"Ajke ami ektu busy achi, kalke meeting e dekha hobe.\", never \"I am a bit busy today, see you at the meeting tomorrow.\""
 
     fun compose(mode: VoiceMode): String = buildString {
