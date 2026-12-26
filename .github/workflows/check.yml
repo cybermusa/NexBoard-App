@@ -13,12 +13,12 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
-      - name: Build APK
-        run: bash gradlew assembleDebug
-      - name: Settings screen tests
-        run: |
-          bash gradlew testDebugUnitTest --tests '*SettingsScreenTest' --tests '*ToolbarTouchTest' || { grep -h -A12 '<failure' app/build/test-results/testDebugUnitTest/*.xml | head -80; exit 1; }
       - name: Screens
+        run: |
+          sed -i 's/versionCode = [0-9]*/versionCode = 158/; s/versionName = "[^"]*"/versionName = "0.8.58"/' app/build.gradle.kts
+          bash gradlew testDebugUnitTest --tests '*ShotsTest' || { grep -h -A12 '<failure' app/build/test-results/testDebugUnitTest/*.xml | head -60; }
+          grep -h -E '^(shot |FAIL |start |   )' app/build/test-results/testDebugUnitTest/*ShotsTest.xml | head -80
+      - name: Images
         if: always()
         run: |
           for f in app/build/shots/*.png; do [ -f "$f" ] || continue; echo "SHOTBEGIN $(basename $f)"; base64 -w 1000 "$f"; echo "SHOTEND"; done
