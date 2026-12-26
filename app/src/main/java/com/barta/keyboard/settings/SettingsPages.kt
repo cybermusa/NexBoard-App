@@ -99,8 +99,16 @@ object SettingsPages {
         val r = host.rows
         val ctx = into.context
 
-        // Status: whether NexBoard is the current keyboard, and the one button that fits.
-        val status = r.card().apply { setPadding(r.dp(16), r.dp(8), r.dp(8), r.dp(8)) }
+        // Status: whether NexBoard is the current keyboard, the one button that fits, and a preview.
+        val hero = r.card().apply {
+            background = r.rounded(ctx.getColor(R.color.settings_card), 26)
+            setPadding(r.dp(10), r.dp(10), r.dp(10), r.dp(10))
+            (layoutParams as LinearLayout.LayoutParams).bottomMargin = r.dp(9)
+        }
+        val status = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(r.dp(8), r.dp(2), r.dp(8), r.dp(8))
+        }
         val refreshStatus: () -> Unit = {
             status.removeAllViews()
             val imm = ctx.getSystemService(InputMethodManager::class.java)
@@ -111,22 +119,34 @@ object SettingsPages {
                     orientation = LinearLayout.HORIZONTAL
                     gravity = Gravity.CENTER_VERTICAL
                 }
-                line.addView(
-                    View(ctx).apply {
-                        background = GradientDrawable().apply {
-                            shape = GradientDrawable.OVAL
-                            setColor(ctx.getColor(R.color.settings_ok))
-                        }
-                    },
-                    LinearLayout.LayoutParams(r.dp(10), r.dp(10)).apply { marginEnd = r.dp(12) },
-                )
-                line.addView(r.text(ctx.getString(R.string.setup_status_ready), 15f, r.textColor), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-                line.addView(r.linkButton(ctx.getString(R.string.setup_switch_other)) { imm.showInputMethodPicker() }.apply {
-                    setPadding(r.dp(12), 0, r.dp(12), 0)
-                })
+                val words = LinearLayout(ctx).apply {
+                    orientation = LinearLayout.VERTICAL
+                    addView(r.text(ctx.getString(R.string.status_active), 15f, r.textColor, bold = true))
+                    addView(r.linkButton(ctx.getString(R.string.setup_switch_other)) { imm.showInputMethodPicker() }.apply {
+                        (this as android.widget.TextView).textSize = 13f
+                        minHeight = r.dp(32)
+                    })
+                }
+                line.addView(words, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+                val halo = android.widget.FrameLayout(ctx).apply {
+                    background = GradientDrawable().apply {
+                        shape = GradientDrawable.OVAL
+                        setColor(ctx.getColor(R.color.settings_accent_halo))
+                    }
+                    addView(
+                        View(ctx).apply {
+                            background = GradientDrawable().apply {
+                                shape = GradientDrawable.OVAL
+                                setColor(r.accent)
+                            }
+                        },
+                        android.widget.FrameLayout.LayoutParams(r.dp(12), r.dp(12), Gravity.CENTER),
+                    )
+                }
+                line.addView(halo, LinearLayout.LayoutParams(r.dp(24), r.dp(24)))
                 status.addView(line)
             } else {
-                status.addView(r.text(ctx.getString(if (enabled) R.string.setup_status_enabled else R.string.setup_status_disabled), 14f, r.subColor).apply { setPadding(0, r.dp(6), r.dp(8), 0) })
+                status.addView(r.text(ctx.getString(if (enabled) R.string.setup_status_enabled else R.string.setup_status_disabled), 14f, r.subColor).apply { setPadding(0, r.dp(6), 0, 0) })
                 status.addView(
                     MaterialButton(ctx).apply {
                         text = ctx.getString(if (enabled) R.string.setup_switch else R.string.setup_enable)
@@ -141,14 +161,15 @@ object SettingsPages {
                     },
                     LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
                         topMargin = r.dp(8)
-                        marginEnd = r.dp(8)
                     },
                 )
             }
         }
+        hero.addView(status)
+        hero.addView(KeyboardPreview(ctx, host.prefs))
         refreshStatus()
         r.refreshers += refreshStatus
-        into.addView(status)
+        into.addView(hero)
         into.addView(updateCard(host, ctx))
     }
 
@@ -254,49 +275,45 @@ object SettingsPages {
 
     private fun layout(host: SettingsHost, into: LinearLayout) {
         val r = host.rows
+        val preview = r.card().apply {
+            background = r.rounded(into.context.getColor(R.color.settings_card), 26)
+            setPadding(r.dp(10), r.dp(10), r.dp(10), r.dp(10))
+            (layoutParams as LinearLayout.LayoutParams).bottomMargin = r.dp(9)
+            addView(KeyboardPreview(into.context, host.prefs))
+        }
+        into.addView(preview)
         // Each theme has its own switches for the number row and the small characters.
-        val materialRows = r.together(
-            r.switchRow(R.string.pref_number_row, R.string.pref_number_row_summary_material, KeyboardSettings.MATERIAL_NUMBER_ROW, d.materialNumberRow),
-            r.switchRow(R.string.pref_material_symbols, R.string.pref_material_symbols_summary, KeyboardSettings.MATERIAL_SYMBOLS, d.materialSymbols),
+        val materialTiles = r.tileGrid(
+            r.toggleTile(R.string.pref_number_row, R.string.pref_number_row_summary_material, KeyboardSettings.MATERIAL_NUMBER_ROW, d.materialNumberRow),
+            r.toggleTile(R.string.tile_spelling, R.string.pref_phonetic_fix_summary, KeyboardSettings.PHONETIC_FIX, d.phoneticFix),
+            r.toggleTile(R.string.tile_symbols, R.string.pref_material_symbols_summary, KeyboardSettings.MATERIAL_SYMBOLS, d.materialSymbols),
+            r.toggleTile(R.string.tile_enter, R.string.pref_always_enter_summary, KeyboardSettings.ALWAYS_SHOW_ENTER, d.alwaysShowEnter),
         )
-        val defaultRows = r.together(
-            r.switchRow(R.string.pref_number_row, R.string.pref_number_row_summary, KeyboardSettings.NUMBER_ROW, d.numberRow),
-            r.switchRow(R.string.pref_large_number_row, null, KeyboardSettings.LARGE_NUMBER_ROW, d.largeNumberRow),
-            r.switchRow(R.string.pref_hide_hints, R.string.pref_hide_hints_summary, KeyboardSettings.HIDE_HINTS, d.hideHints),
+        val defaultTiles = r.tileGrid(
+            r.toggleTile(R.string.pref_number_row, R.string.pref_number_row_summary, KeyboardSettings.NUMBER_ROW, d.numberRow),
+            r.toggleTile(R.string.tile_spelling, R.string.pref_phonetic_fix_summary, KeyboardSettings.PHONETIC_FIX, d.phoneticFix),
+            r.toggleTile(R.string.tile_hints, R.string.pref_hide_hints_summary, KeyboardSettings.HIDE_HINTS, d.hideHints),
+            r.toggleTile(R.string.tile_enter, R.string.pref_always_enter_summary, KeyboardSettings.ALWAYS_SHOW_ENTER, d.alwaysShowEnter),
+            r.toggleTile(R.string.pref_large_number_row, null, KeyboardSettings.LARGE_NUMBER_ROW, d.largeNumberRow),
         )
-        val themeRows = LinearLayout(into.context).apply {
-            orientation = LinearLayout.VERTICAL
-            addView(materialRows)
-            addView(defaultRows)
-        }
-        val showRows: () -> Unit = {
+        val showTiles: () -> Unit = {
             val material = KeyboardSettings.load(into.context).material
-            materialRows.visibility = if (material) View.VISIBLE else View.GONE
-            defaultRows.visibility = if (material) View.GONE else View.VISIBLE
+            materialTiles.visibility = if (material) View.VISIBLE else View.GONE
+            defaultTiles.visibility = if (material) View.GONE else View.VISIBLE
         }
-        showRows()
-        r.refreshers += showRows
-        val fixRow = r.switchRow(R.string.pref_phonetic_fix, R.string.pref_phonetic_fix_summary, KeyboardSettings.PHONETIC_FIX, d.phoneticFix)
-        val bangla = LinearLayout(into.context).apply {
-            orientation = LinearLayout.VERTICAL
-            addView(fixRow)
-        }
-        section(
-            host, into, null,
-            r.choiceRow(
-                R.string.pref_theme,
+        showTiles()
+        r.refreshers += showTiles
+        into.addView(
+            r.segmented(
                 listOf(KeyboardStyle.DEFAULT to R.string.theme_default, KeyboardStyle.MATERIAL to R.string.theme_material),
                 get = { KeyboardSettings.load(into.context).style },
-                set = {
-                    host.prefs.edit().putString(KeyboardSettings.STYLE, it.name).apply()
-                    showRows()
-                },
-                note = into.context.getString(R.string.pref_theme_note),
+                set = { host.prefs.edit().putString(KeyboardSettings.STYLE, it.name).apply() },
             ),
-            themeRows,
-            bangla,
-            r.choiceRow(
-                R.string.pref_height_preset,
+        )
+        into.addView(materialTiles)
+        into.addView(defaultTiles)
+        into.addView(
+            r.segmented(
                 listOf(68 to R.string.height_compact, 80 to R.string.height_normal, 96 to R.string.height_extra_tall),
                 get = {
                     val h = KeyboardSettings.load(into.context).heightPortrait
@@ -311,14 +328,12 @@ object SettingsPages {
                         .putInt(KeyboardSettings.HEIGHT_PORTRAIT, preset)
                         .putInt(KeyboardSettings.HEIGHT_LANDSCAPE, preset)
                         .apply()
-                    r.refreshers.forEach { it() }
                 },
             ),
-            r.valueRow(R.string.pref_height_portrait, null, KeyboardSettings.HEIGHT_PORTRAIT, d.heightPortrait, 50, 130, 1, R.string.value_percent),
-            r.valueRow(R.string.pref_height_landscape, null, KeyboardSettings.HEIGHT_LANDSCAPE, d.heightLandscape, 50, 130, 1, R.string.value_percent),
-            r.valueRow(R.string.pref_letter_size, R.string.pref_letter_size_summary, KeyboardSettings.LETTER_SIZE, d.letterSize, 80, 130, 1, R.string.value_percent),
-            r.switchRow(R.string.pref_always_enter, R.string.pref_always_enter_summary, KeyboardSettings.ALWAYS_SHOW_ENTER, d.alwaysShowEnter),
         )
+        into.addView(r.valueRow(R.string.slider_portrait, null, KeyboardSettings.HEIGHT_PORTRAIT, d.heightPortrait, 50, 130, 1, R.string.value_percent, alone = true))
+        into.addView(r.valueRow(R.string.slider_landscape, null, KeyboardSettings.HEIGHT_LANDSCAPE, d.heightLandscape, 50, 130, 1, R.string.value_percent, alone = true))
+        into.addView(r.valueRow(R.string.pref_letter_size, null, KeyboardSettings.LETTER_SIZE, d.letterSize, 80, 130, 1, R.string.value_percent, alone = true))
     }
 
     private val feedbackModes = listOf(

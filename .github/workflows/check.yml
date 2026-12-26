@@ -9,19 +9,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 17
       - name: Build APK
         run: bash gradlew assembleDebug
-      - name: Touch tests on the fixed toolbar
-        run: bash gradlew testDebugUnitTest --tests '*ToolbarTouchTest'
-      - name: Touch tests on the old toolbar (expected to fail)
+      - name: Settings screen tests
         run: |
-          F=app/src/main/java/com/barta/keyboard/toolbar/ToolbarView.kt
-          git show 1214b7e:$F > $F
-          if bash gradlew testDebugUnitTest --tests '*ToolbarTouchTest'; then echo "old code passed: test is not catching the bugs"; exit 1; fi
-          grep -ho 'testcase name="[^"]*"\|<failure message="[^"]\{0,120\}' app/build/test-results/testDebugUnitTest/*ToolbarTouchTest.xml
+          bash gradlew testDebugUnitTest --tests '*SettingsScreenTest' --tests '*ToolbarTouchTest' || { grep -h -A12 '<failure' app/build/test-results/testDebugUnitTest/*.xml | head -80; exit 1; }
+      - name: Screens
+        if: always()
+        run: |
+          for f in app/build/shots/*.png; do [ -f "$f" ] || continue; echo "SHOTBEGIN $(basename $f)"; base64 -w 1000 "$f"; echo "SHOTEND"; done

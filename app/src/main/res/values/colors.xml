@@ -12,17 +12,23 @@
     <color name="kb_toolbar_mic">#FFA9B1B6</color>
     <color name="kb_accent">#FF80CBC4</color>
 
-    <color name="settings_background">#FF111318</color>
-    <color name="settings_card">#FF1E2027</color>
-    <color name="settings_text">#FFE3E2E9</color>
-    <color name="settings_subtext">#FF9E9FA8</color>
-    <color name="settings_accent">#FFA8C7FA</color>
-    <color name="settings_raised">#FF282A33</color>
-    <color name="settings_divider">#FF2C2F3A</color>
+    <!-- Settings screen: black with lime. -->
+    <color name="settings_background">#FF000000</color>
+    <color name="settings_card">#FF121214</color>
+    <color name="settings_text">#FFF5F5F5</color>
+    <color name="settings_subtext">#FF8C8C8C</color>
+    <color name="settings_accent">#FFC6F94F</color>
+    <color name="settings_on_accent">#FF0B0B0B</color>
+    <color name="settings_on_accent_sub">#FF35420F</color>
+    <color name="settings_accent_dim">#FF34421A</color>
+    <color name="settings_accent_line">#73C6F94F</color>
+    <color name="settings_accent_halo">#29C6F94F</color>
+    <color name="settings_raised">#FF1C1C1F</color>
+    <color name="settings_divider">#FF232326</color>
     <color name="settings_danger">#FFEF9A9A</color>
-    <color name="settings_switch_off">#FF444752</color>
+    <color name="settings_switch_off">#FF2A2A2E</color>
     <color name="settings_ok">#FF81C784</color>
-    <color name="settings_update">#FF1E324A</color>
+    <color name="settings_update">#FF1B210F</color>
     <!-- One colour per settings group: its icon, and the outline and title while it is open. -->
     <color name="group_layout">#FF80CBC4</color>
     <color name="group_keys">#FF90CAF9</color>

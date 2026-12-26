@@ -64,6 +64,10 @@ class SettingsActivity : AppCompatActivity(), SettingsHost {
     private lateinit var subContent: LinearLayout
 
     private val groupItems = LinkedHashMap<SettingsGroup, SettingsRows.ExpressiveItem>()
+    /** The status, preview and update cards; out of the way while searching. */
+    private lateinit var topBox: LinearLayout
+    /** The home tiles; search results are a list instead. */
+    private lateinit var tiles: View
     private var subRefreshers: List<() -> Unit> = emptyList()
     private var open: SettingsGroup? = null
     private var searchOpen = false
@@ -157,17 +161,17 @@ class SettingsActivity : AppCompatActivity(), SettingsHost {
             setPadding(rows.dp(20), rows.dp(8), rows.dp(8), rows.dp(4))
         }
         topBar.addView(
-            rows.text(getString(R.string.app_name), 24f, rows.textColor, bold = true),
+            rows.text(getString(R.string.app_name), 28f, rows.textColor, bold = true),
             LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f),
         )
         val searchBtn = ImageButton(this).apply {
             setImageResource(R.drawable.ic_key_search)
             imageTintList = ColorStateList.valueOf(rows.textColor)
             contentDescription = getString(R.string.emoji_search_short)
-            rows.ripple(this, borderless = true)
+            round(this)
             setOnClickListener { if (searchOpen) closeSearch() else openSearch() }
         }
-        topBar.addView(searchBtn, LinearLayout.LayoutParams(rows.dp(48), rows.dp(48)))
+        topBar.addView(searchBtn, LinearLayout.LayoutParams(rows.dp(46), rows.dp(46)).apply { marginEnd = rows.dp(8) })
         page.addView(topBar)
 
         // Collapsible pill search bar
@@ -212,7 +216,11 @@ class SettingsActivity : AppCompatActivity(), SettingsHost {
             orientation = LinearLayout.VERTICAL
             setPadding(rows.dp(16), rows.dp(4), rows.dp(16), rows.dp(16))
         }
-        SettingsPages.top(this, homeContent)
+        topBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        SettingsPages.top(this, topBox)
+        homeContent.addView(topBox)
+        tiles = HomeTiles(this, rows) { openGroup(it, animate = true) }.build()
+        homeContent.addView(tiles)
 
         val groupsBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         for (g in SettingsGroup.entries) {
@@ -221,6 +229,7 @@ class SettingsActivity : AppCompatActivity(), SettingsHost {
             groupsBox.addView(item.card)
         }
         updateSegmentedCorners()
+        groupsBox.visibility = View.GONE
         homeContent.addView(groupsBox)
 
         emptySearchView = rows.text(getString(R.string.settings_search_empty), 14f, rows.subColor).apply {
@@ -255,14 +264,16 @@ class SettingsActivity : AppCompatActivity(), SettingsHost {
             setImageResource(R.drawable.ic_back)
             imageTintList = ColorStateList.valueOf(rows.textColor)
             contentDescription = getString(R.string.ai_back)
-            rows.ripple(this, borderless = true)
+            round(this)
             setOnClickListener { closeGroup() }
         }
         subTitle = rows.text("", 20f, rows.textColor, bold = true).apply {
-            setPadding(rows.dp(8), 0, 0, 0)
+            gravity = Gravity.CENTER
         }
-        topBar.addView(backBtn, LinearLayout.LayoutParams(rows.dp(48), rows.dp(48)))
+        topBar.addView(backBtn, LinearLayout.LayoutParams(rows.dp(46), rows.dp(46)).apply { marginStart = rows.dp(8) })
         topBar.addView(subTitle, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        // As wide as the back button, so the title sits in the middle.
+        topBar.addView(View(this), LinearLayout.LayoutParams(rows.dp(46), rows.dp(46)))
         page.addView(topBar)
 
         subContent = LinearLayout(this).apply {
@@ -275,6 +286,16 @@ class SettingsActivity : AppCompatActivity(), SettingsHost {
         }
         page.addView(subScroll, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
         return page
+    }
+
+    /** A button in a filled circle. */
+    private fun round(button: View) {
+        button.background = GradientDrawable().apply {
+            shape = GradientDrawable.OVAL
+            setColor(ContextCompat.getColor(this@SettingsActivity, R.color.settings_card))
+        }
+        button.clipToOutline = true
+        rows.foregroundRipple(button)
     }
 
     private fun openSearch() {
@@ -311,6 +332,10 @@ class SettingsActivity : AppCompatActivity(), SettingsHost {
         }
         updateSegmentedCorners()
         emptySearchView.visibility = if (visibleCount == 0) View.VISIBLE else View.GONE
+        // Tiles while nothing is typed; while searching, a list, high enough to stay above the keyboard.
+        topBox.visibility = if (q.isEmpty()) View.VISIBLE else View.GONE
+        tiles.visibility = if (q.isEmpty()) View.VISIBLE else View.GONE
+        (groupItems.values.firstOrNull()?.card?.parent as? View)?.visibility = if (q.isEmpty()) View.GONE else View.VISIBLE
     }
 
     private fun updateSegmentedCorners() {
@@ -354,7 +379,7 @@ class SettingsActivity : AppCompatActivity(), SettingsHost {
         SettingsPages.fill(group, this, subContent)
         subRefreshers = rows.refreshers.drop(before)
 
-        subTitle.setText(group.title)
+        subTitle.setText(if (group == SettingsGroup.LAYOUT) R.string.tile_layout_title else group.title)
         subScroll.scrollTo(0, 0)
         open = group
         rows.changedRow = null

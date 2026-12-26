@@ -10,6 +10,7 @@ import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
+import android.view.accessibility.AccessibilityNodeInfo
 import android.view.animation.PathInterpolator
 import android.view.inputmethod.EditorInfo
 import android.widget.EditText
@@ -33,8 +34,6 @@ import com.barta.keyboard.R
 import com.barta.keyboard.ai.SecureStore
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.materialswitch.MaterialSwitch
-import com.google.android.material.slider.LabelFormatter
-import com.google.android.material.slider.Slider
 import com.google.android.material.textfield.TextInputEditText
 import com.google.android.material.textfield.TextInputLayout
 import kotlin.math.roundToInt
@@ -62,6 +61,7 @@ class SettingsRows(private val activity: AppCompatActivity, private val prefs: S
     private val raisedColor = color(R.color.settings_raised)
     private val dividerColor = color(R.color.settings_divider)
     val dangerColor = color(R.color.settings_danger)
+    val onAccent = color(R.color.settings_on_accent)
     private val switchOff = color(R.color.settings_switch_off)
 
     private fun color(res: Int) = ContextCompat.getColor(activity, res)
@@ -85,7 +85,7 @@ class SettingsRows(private val activity: AppCompatActivity, private val prefs: S
         LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
             background = GradientDrawable().apply {
-                cornerRadius = dp(20).toFloat()
+                cornerRadius = dp(22).toFloat()
                 setColor(cardColor)
             }
             clipToOutline = true
@@ -172,10 +172,10 @@ class SettingsRows(private val activity: AppCompatActivity, private val prefs: S
     }
 
     /**
-     * A number, changed right in the row: a slider with − and + for single steps. Every step is
-     * saved at once, so an open keyboard shows it live. ↺ (only when changed) brings the default back.
+     * A number on a thick slider. Every step is saved at once, so an open keyboard shows it live.
+     * [alone]: the slider stands on the page by itself, not inside a card.
      */
-    fun valueRow(@StringRes title: Int, @StringRes summary: Int?, key: String, default: Int, min: Int, max: Int, step: Int, @StringRes format: Int): View {
+    fun valueRow(@StringRes title: Int, @StringRes summary: Int?, key: String, default: Int, min: Int, max: Int, step: Int, @StringRes format: Int, alone: Boolean = false): View {
         fun snap(v: Int): Int {
             val clamped = v.coerceIn(min, max)
             return min + ((clamped - min).toFloat() / step).roundToInt() * step
@@ -183,60 +183,128 @@ class SettingsRows(private val activity: AppCompatActivity, private val prefs: S
         fun current() = snap(prefs.getInt(key, default))
         val box = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(16), dp(10), dp(8), dp(4))
+            if (!alone) setPadding(dp(8), dp(8), dp(8), dp(8))
         }
-        val head = LinearLayout(activity).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-        }
-        head.addView(text(str(title), 16f, textColor), weight)
-        val reset = tapText("↺", 20f, R.string.value_reset)
-        head.addView(reset, LinearLayout.LayoutParams(dp(40), dp(32)))
-        val shown = text("", 16f, accent, bold = true).apply {
-            gravity = Gravity.END
-            setPadding(0, 0, dp(8), 0)
-            minWidth = dp(64)
-        }
-        head.addView(shown)
-        box.addView(head)
-        summary?.let { box.addView(text(str(it), 13f, subColor).apply { setPadding(0, 0, dp(8), 0) }) }
-
-        val slider = Slider(activity).apply {
-            valueFrom = min.toFloat()
-            valueTo = max.toFloat()
-            stepSize = step.toFloat()
-            value = current().toFloat()
-            isTickVisible = false
-            labelBehavior = LabelFormatter.LABEL_GONE
-            trackInactiveTintList = ColorStateList.valueOf(switchOff)
-            contentDescription = str(title)
-        }
-        val refresh: () -> Unit = {
-            val v = current()
-            if (slider.value.roundToInt() != v) slider.value = v.toFloat()
-            shown.text = activity.getString(format, v)
-            // Invisible, not gone: the row must not move under a finger on the slider.
-            reset.visibility = if (v == snap(default)) View.INVISIBLE else View.VISIBLE
-        }
+        lateinit var slider: FatSlider
+        val refresh: () -> Unit = { slider.show(current(), current() != snap(default)) }
         fun save(v: Int) {
             val s = snap(v)
             changedRow = box
             if (s != current()) prefs.edit().putInt(key, s).apply()
             refresh()
         }
-        slider.addOnChangeListener { _, v, fromUser -> if (fromUser) save(v.roundToInt()) }
-        reset.setOnClickListener { save(default) }
-        val line = LinearLayout(activity).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
+        slider = FatSlider(
+            activity, str(title), min, max, step, if (alone) cardColor else raisedColor,
+            format = { activity.getString(format, it) }, onChange = ::save, onReset = { save(default) },
+        )
+        box.addView(slider, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        summary?.let { box.addView(text(str(it), 13f, subColor).apply { setPadding(dp(10), dp(6), dp(10), 0) }) }
+        if (alone) {
+            box.layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(9) }
         }
-        line.addView(tapText("−", 22f, R.string.value_less).apply { setOnClickListener { save(current() - step) } }, LinearLayout.LayoutParams(dp(40), dp(44)))
-        line.addView(slider, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        line.addView(tapText("+", 22f, R.string.value_more).apply { setOnClickListener { save(current() + step) } }, LinearLayout.LayoutParams(dp(40), dp(44)))
-        box.addView(line)
         refresh()
         refreshers += refresh
         return box
+    }
+
+    /** A pill with one choice filled in. */
+    fun <E> segmented(options: List<Pair<E, Int>>, get: () -> E, set: (E) -> Unit): View {
+        val pill = LinearLayout(activity).apply {
+            orientation = LinearLayout.HORIZONTAL
+            background = rounded(cardColor, 30)
+            setPadding(dp(4), dp(4), dp(4), dp(4))
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(9) }
+        }
+        val parts = options.map { (value, label) ->
+            text(str(label), 14f, textColor).apply {
+                gravity = Gravity.CENTER
+                minHeight = dp(44)
+                isClickable = true
+                isFocusable = true
+                setOnClickListener {
+                    set(value)
+                    refreshAll()
+                }
+                pill.addView(this, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            }
+        }
+        val refresh: () -> Unit = {
+            val current = get()
+            options.forEachIndexed { i, o ->
+                val on = o.first == current
+                parts[i].isSelected = on
+                parts[i].background = if (on) rounded(accent, 26) else null
+                parts[i].setTextColor(if (on) onAccent else textColor)
+                parts[i].setTypeface(null, if (on) Typeface.BOLD else Typeface.NORMAL)
+            }
+        }
+        refresh()
+        refreshers += refresh
+        return pill
+    }
+
+    /** An on/off button: filled when on. A long press says what it does. */
+    fun toggleTile(@StringRes title: Int, @StringRes hint: Int?, key: String, default: Boolean): View {
+        fun on() = prefs.getBoolean(key, default)
+        val tile = LinearLayout(activity).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_VERTICAL
+            minimumHeight = dp(70)
+            setPadding(dp(20), dp(10), dp(14), dp(10))
+            clipToOutline = true
+        }
+        val name = text(str(title), 14.5f, textColor, bold = true)
+        val state = text("", 12.5f, subColor)
+        tile.addView(name)
+        tile.addView(state)
+        foregroundRipple(tile)
+        tile.accessibilityDelegate = object : View.AccessibilityDelegate() {
+            override fun onInitializeAccessibilityNodeInfo(host: View, info: AccessibilityNodeInfo) {
+                super.onInitializeAccessibilityNodeInfo(host, info)
+                info.className = "android.widget.Switch"
+                info.isCheckable = true
+                @Suppress("DEPRECATION")
+                info.isChecked = on()
+            }
+        }
+        val refresh: () -> Unit = {
+            val checked = on()
+            tile.background = rounded(if (checked) accent else cardColor, if (checked) 18 else 30)
+            name.setTextColor(if (checked) onAccent else textColor)
+            state.setTextColor(if (checked) color(R.color.settings_on_accent_sub) else subColor)
+            state.setText(if (checked) R.string.state_on else R.string.state_off)
+        }
+        tile.setOnClickListener {
+            prefs.edit().putBoolean(key, !on()).apply()
+            refreshAll()
+        }
+        if (hint != null) {
+            tile.setOnLongClickListener {
+                Toast.makeText(activity, hint, Toast.LENGTH_LONG).show()
+                true
+            }
+        }
+        refresh()
+        refreshers += refresh
+        return tile
+    }
+
+    /** [tiles] two to a line; a last one alone takes the whole line. */
+    fun tileGrid(vararg tiles: View): LinearLayout =
+        LinearLayout(activity).apply {
+            orientation = LinearLayout.VERTICAL
+            for (pair in tiles.toList().chunked(2)) {
+                val line = LinearLayout(activity).apply { orientation = LinearLayout.HORIZONTAL }
+                pair.forEachIndexed { i, tile ->
+                    line.addView(tile, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f).apply { if (i > 0) marginStart = dp(9) })
+                }
+                addView(line, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(9) })
+            }
+        }
+
+    fun rounded(fill: Int, radiusDp: Int) = GradientDrawable().apply {
+        cornerRadius = dp(radiusDp).toFloat()
+        setColor(fill)
     }
 
     /** A small tappable text used as a button. */
