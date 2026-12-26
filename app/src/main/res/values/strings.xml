@@ -35,6 +35,9 @@
     <string name="ai_hint_selection">Works on the selected text.</string>
     <string name="ai_hint_before_cursor">Works on the text before the cursor. Select text to change only part of it.</string>
     <string name="ai_hint_empty">Type or select some text first.</string>
+    <string name="ai_reply_copied">Reply to copied message (test)</string>
+    <string name="ai_reply_to">Replies to: %1$s</string>
+    <string name="ai_reply_none">Copy a message first</string>
     <string name="ai_fix">Fix</string>
     <string name="ai_pro">Professional</string>
     <string name="ai_casual">Casual</string>
