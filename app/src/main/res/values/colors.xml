@@ -21,7 +21,6 @@
     <color name="settings_on_accent">#FF0B0B0B</color>
     <color name="settings_on_accent_sub">#FF35420F</color>
     <color name="settings_accent_dim">#FF34421A</color>
-    <color name="settings_accent_line">#73C6F94F</color>
     <color name="settings_accent_halo">#29C6F94F</color>
     <color name="settings_raised">#FF1C1C1F</color>
     <color name="settings_divider">#FF232326</color>

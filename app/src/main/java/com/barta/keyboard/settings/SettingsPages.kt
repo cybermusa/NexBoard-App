@@ -99,7 +99,7 @@ object SettingsPages {
         val r = host.rows
         val ctx = into.context
 
-        // Status: whether NexBoard is the current keyboard, the one button that fits, and a preview.
+        // Status: whether NexBoard is the current keyboard, and the one button that fits.
         val hero = r.card().apply {
             background = r.rounded(ctx.getColor(R.color.settings_card), 26)
             setPadding(r.dp(10), r.dp(10), r.dp(10), r.dp(10))
@@ -166,7 +166,6 @@ object SettingsPages {
             }
         }
         hero.addView(status)
-        hero.addView(KeyboardPreview(ctx, host.prefs))
         refreshStatus()
         r.refreshers += refreshStatus
         into.addView(hero)
@@ -275,13 +274,6 @@ object SettingsPages {
 
     private fun layout(host: SettingsHost, into: LinearLayout) {
         val r = host.rows
-        val preview = r.card().apply {
-            background = r.rounded(into.context.getColor(R.color.settings_card), 26)
-            setPadding(r.dp(10), r.dp(10), r.dp(10), r.dp(10))
-            (layoutParams as LinearLayout.LayoutParams).bottomMargin = r.dp(9)
-            addView(KeyboardPreview(into.context, host.prefs))
-        }
-        into.addView(preview)
         // Each theme has its own switches for the number row and the small characters.
         val materialTiles = r.tileGrid(
             r.toggleTile(R.string.pref_number_row, R.string.pref_number_row_summary_material, KeyboardSettings.MATERIAL_NUMBER_ROW, d.materialNumberRow),

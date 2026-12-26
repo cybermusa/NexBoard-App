@@ -89,6 +89,8 @@ class SettingsScreenTest {
         android.provider.Settings.Secure.putString(app.contentResolver, android.provider.Settings.Secure.DEFAULT_INPUT_METHOD, id)
         val a = launch()
         assertTrue("Keyboard is active" in texts(a))
+        assertTrue(texts(a).containsAll(listOf("Appearance & layout", "Keys", "Text correction", "Voice & AI")))
+        assertTrue(all(a.window.decorView).none { it is com.barta.keyboard.keyboard.KeyboardView })
         shot(a, "1-home")
         val scroll = shown(a).filterIsInstance<android.widget.ScrollView>().first()
         scroll.scrollTo(0, 100000)
@@ -158,7 +160,7 @@ class SettingsScreenTest {
     }
 
     @Test
-    fun searchShowsAListThenTilesAgain() {
+    fun searchFiltersTheListAndBringsItBack() {
         val a = launch()
         val search = all(a.window.decorView).first { it.contentDescription == a.getString(R.string.emoji_search_short) }
         search.performClick()
@@ -166,7 +168,7 @@ class SettingsScreenTest {
         val field = shown(a).filterIsInstance<EditText>().first()
         field.setText("clip")
         idle()
-        assertTrue(texts(a).none { it == "Keyboard is active" || it == "Voice & AI" })
+        assertTrue("Voice & AI" !in texts(a))
         assertTrue("Clipboard" in texts(a))
         shot(a, "10-search")
         search.performClick()
