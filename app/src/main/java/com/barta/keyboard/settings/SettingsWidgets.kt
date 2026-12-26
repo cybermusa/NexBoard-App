@@ -190,8 +190,6 @@ class FatSlider(
         val bar = 4 * d
         val x = bar + (w - bar) * (value - min) / (max - min).toFloat()
         canvas.drawRect(0f, 0f, x, h, fill)
-        canvas.drawRect(x - bar, 0f, x, h, edge)
-        canvas.restore()
 
         val pad = 18 * d
         val text = format(value)
@@ -205,7 +203,20 @@ class FatSlider(
             right = resetLeft
         }
         val room = right - pad - 8 * d
-        canvas.drawText(TextUtils.ellipsize(label, name, room, TextUtils.TruncateAt.END).toString(), pad, baseline, name)
+        val shownName = TextUtils.ellipsize(label, name, room, TextUtils.TruncateAt.END).toString()
+        canvas.drawText(shownName, pad, baseline, name)
+
+        // The line at the end of the fill never strikes through the words: there it is two short marks.
+        val crossesText = (x > pad - 4 * d && x - bar < pad + name.measureText(shownName) + 4 * d) ||
+            (x > right - 4 * d && x - bar < w - pad + 4 * d)
+        if (crossesText) {
+            val mark = h * 0.22f
+            canvas.drawRect(x - bar, 0f, x, mark, edge)
+            canvas.drawRect(x - bar, h - mark, x, h, edge)
+        } else {
+            canvas.drawRect(x - bar, 0f, x, h, edge)
+        }
+        canvas.restore()
     }
 
     @SuppressLint("ClickableViewAccessibility")

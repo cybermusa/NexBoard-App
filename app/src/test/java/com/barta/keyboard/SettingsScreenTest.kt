@@ -80,9 +80,26 @@ class SettingsScreenTest {
     }
 
     @Test
+    fun homeWhenActive() {
+        val app = org.robolectric.RuntimeEnvironment.getApplication()
+        val id = app.packageName + "/com.barta.keyboard.ime.BartaImeService"
+        val info = android.view.inputmethod.InputMethodInfo(app.packageName, "com.barta.keyboard.ime.BartaImeService", "NexBoard", null)
+        shadowOf(app.getSystemService(android.view.inputmethod.InputMethodManager::class.java))
+            .setEnabledInputMethodInfoList(com.google.common.collect.ImmutableList.of(info))
+        android.provider.Settings.Secure.putString(app.contentResolver, android.provider.Settings.Secure.DEFAULT_INPUT_METHOD, id)
+        val a = launch()
+        assertTrue("Keyboard is active" in texts(a))
+        shot(a, "1-home")
+        val scroll = shown(a).filterIsInstance<android.widget.ScrollView>().first()
+        scroll.scrollTo(0, 100000)
+        idle()
+        assertTrue("Advanced" in texts(a))
+        shot(a, "11-bottom")
+    }
+
+    @Test
     fun homeAndEveryPage() {
         val a = launch()
-        shot(a, "1-home")
         val pages = listOf(
             "Appearance & layout" to "2-appearance",
             "Keys" to "3-keys",
