@@ -146,4 +146,12 @@ class AiTest {
         assertTrue("paragraphs" in AiPrompts.refine("x", RefineAction.FIX))
         assertTrue("Banglish" in AiPrompts.composeFromText("x", VoiceMode.BANGLISH))
     }
+
+    @Test
+    fun `mixing English words follows the setting`() {
+        val on = AiPrompts.system("", "", mixEnglish = true)
+        assertTrue("\u09b9\u09cd\u09af\u09be\u09aa\u09bf" in on) // হ্যাপি, the example of a word people say in English
+        assertTrue("stay Bangla" in on) // and the words that never change
+        assertFalse("\u09b9\u09cd\u09af\u09be\u09aa\u09bf" in AiPrompts.system("", "", mixEnglish = false))
+    }
 }

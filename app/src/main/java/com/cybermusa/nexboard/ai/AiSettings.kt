@@ -65,8 +65,17 @@ class AiSettings private constructor(context: Context) {
         get() = sp.getBoolean(K_INSTANT_VOICE, false)
         set(v) = sp.edit().putBoolean(K_INSTANT_VOICE, v).apply()
 
+    /**
+     * Everyday English words inside Bangla and Banglish messages, the way Bangladeshis really
+     * talk ("সে খুব হ্যাপি"). Off: the message is written in Bangla words throughout.
+     */
+    var mixEnglish: Boolean
+        get() = sp.getBoolean(K_MIX_ENGLISH, true)
+        set(v) = sp.edit().putBoolean(K_MIX_ENGLISH, v).apply()
+
     companion object {
         const val K_VOICE_ENGINE = "voice_engine"
+        const val K_MIX_ENGLISH = "mix_english"
         private const val FILE = "barta_ai"
         const val K_PROVIDER = "provider"
         const val K_MODEL = "model"
