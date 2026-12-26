@@ -82,7 +82,7 @@ import java.util.Locale
  *   [learningOn] (never in password fields).
  * - Sync (6): runs from the settings activity / a WorkManager job, not from this service.
  */
-class NexBoardImeService : InputMethodService(), KeyboardView.Listener, PanelActions,
+open class NexBoardImeService : InputMethodService(), KeyboardView.Listener, PanelActions,
     SharedPreferences.OnSharedPreferenceChangeListener {
 
     private enum class Panel { NONE, EDIT, CLIPBOARD, EMOJI, VOICE, AI, MORE, MENU }
