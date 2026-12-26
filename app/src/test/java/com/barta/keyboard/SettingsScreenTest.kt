@@ -108,7 +108,7 @@ class SettingsScreenTest {
             "Text correction" to "4-text",
             "Voice & AI" to "5-voice",
             "Clipboard" to "6-clipboard",
-            "Backup" to "7-backup",
+            "Backup & sync" to "7-backup",
             "Advanced" to "8-advanced",
         )
         for ((label, name) in pages) {
