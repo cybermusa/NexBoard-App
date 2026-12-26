@@ -316,7 +316,7 @@ open class NexBoardImeService : InputMethodService(), KeyboardView.Listener, Pan
         lastFix = null
         language = LanguageRegistry.current(settings)
         if (language.phonetic) suggestThread.execute { suggester.prepareSounds() }
-        if (settings.smartTouch) suggestThread.execute { suggester.prepareTouch() }
+        if (settings.smartTouch) Thread { suggester.prepareTouch() }.start()
         if (emojiSearch != null) {
             emojiSearch = null
             showSearchBar()

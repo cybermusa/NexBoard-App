@@ -77,16 +77,18 @@ object BanglaLatin {
     private const val HASANT = '্'
     private const val NUKTA = '়'
 
-    /** One or two spellings of [word]; empty when it is not Bangla. */
+    /** The ways [word] is likely typed; empty when it is not Bangla. */
     fun spellings(word: String): List<String> {
-        val avro = spell(word, chat = false) ?: return emptyList()
-        val chat = spell(word, chat = true) ?: return listOf(avro)
-        return if (chat == avro) listOf(avro) else listOf(avro, chat)
+        val out = LinkedHashSet<String>(4)
+        for (chat in listOf(false, true)) {
+            for (inner in listOf(true, false)) out += spell(word, chat, inner) ?: return emptyList()
+        }
+        return out.toList()
     }
 
-    private fun spell(word: String, chat: Boolean): String? {
+    /** [inner]: also sound the unwritten vowel before a last consonant, কেমন "kemon" (করল stays "korl"). */
+    private fun spell(word: String, chat: Boolean, inner: Boolean): String? {
         val out = StringBuilder()
-        var consonants = 0
         var i = 0
         while (i < word.length) {
             var c = word[i]
@@ -100,10 +102,12 @@ object BanglaLatin {
                 // য-ফলা is typed "y".
                 val yPhola = c == 'য' && i > 0 && word[i - 1] == HASANT
                 out.append(if (yPhola) "y" else if (chat) consonant.second else consonant.first)
-                consonants++
-                // The first letter's unwritten vowel is heard and typed: করে "kore".
+                // The first syllable's unwritten vowel is heard and typed: করে "kore".
                 val next = word.getOrNull(i + 1)
-                if (consonants == 1 && next != null && next in CONSONANTS) out.append('o')
+                if (next != null && next in CONSONANTS) {
+                    val last = i + 2 == word.length || (i + 3 == word.length && word[i + 2] == NUKTA)
+                    if (out.none { it in "aeiou" } || (inner && last)) out.append('o')
+                }
             } else {
                 out.append(
                     VOWELS[c] ?: SIGNS[c] ?: when (c) {

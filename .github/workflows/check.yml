@@ -57,7 +57,10 @@ jobs:
           run en 1111
           tap 144 488; tap 190 530; tap 61 488
           echo "EN edge of w after th: $(field)"
-          tap 175 613; tap 144 488; tap 190 530; tap 49 488
+          tap 175 613; echo "after space: $(field)"
+          tap 144 488; echo "after t: $(field)"
+          tap 190 530; echo "after h: $(field)"
+          tap 49 488
           echo "EN middle of w after th: $(field)"
           run bn 2222
           tap 255 572; tap 206 488; tap 44 530

@@ -28,6 +28,7 @@ class SmartTouchTest {
         assertTrue("musa" in BanglaLatin.spellings("মুছা"))
         assertTrue("kortechi" in BanglaLatin.spellings("করতেছি"))
         assertTrue("kemon" in BanglaLatin.spellings("কেমন"))
+        assertTrue("prothom" in BanglaLatin.spellings("প্রথম"))
         assertTrue("ami" in BanglaLatin.spellings("আমি"))
         assertEquals(emptyList<String>(), BanglaLatin.spellings("hello"))
     }
@@ -48,13 +49,5 @@ class SmartTouchTest {
     @Test
     fun bothLettersUnlikelyKeepsThePress() {
         assertEquals('q', SmartTouch.pick("zzzz", 'q', listOf('w'), words::weight))
-    }
-
-    @Test
-    fun printsSomeChoices() {
-        for ((prefix, hit, near) in listOf(Triple("mu", 'a', "s"), Triple("mu", 'd', "s"), Triple("mus", 's', "a"), Triple("kemo", 'm', "n"), Triple("kor", 'r', "t"))) {
-            val w = { p: String -> banglish.weight(p) }
-            println("PICK $prefix hit=$hit near=$near -> ${SmartTouch.pick(prefix, hit, near.toList(), w)}  ${w(prefix + hit).toInt()} vs ${w(prefix + near).toInt()}")
-        }
     }
 }

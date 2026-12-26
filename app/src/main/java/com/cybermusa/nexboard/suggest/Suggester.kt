@@ -25,15 +25,13 @@ class Suggester(context: Context) {
     private val pairLists = ConcurrentHashMap<String, PairList>()
     val user = UserDictionary.get(app)
 
-    init {
-        // Load the lists in the background so the first keystrokes are not slowed down.
-        Thread {
+    // Load the lists in the background so the first keystrokes are not slowed down.
+    private val loader = Thread {
             for (lang in listOf("bn", "en")) {
                 runCatching { lists[lang] = WordList.load(app, lang) }
                 pairLists[lang] = PairList.load(app, lang)
             }
-        }.start()
-    }
+        }.also { it.start() }
 
     /** The Bangla words by their sound, for phonetic typing. Read when it is first used. */
     @Volatile
@@ -55,7 +53,9 @@ class Suggester(context: Context) {
     private var ownBanglaTouch: LetterIndex? = null
 
     /** Gets smart touch ready and takes in newly learned words. Takes a moment: not on the main thread. */
+    @Synchronized
     fun prepareTouch() {
+        loader.join() // the keyboard may open before the lists are read
         val english = lists["en"] ?: return
         val bangla = lists["bn"] ?: return
         if (englishTouch == null) {
