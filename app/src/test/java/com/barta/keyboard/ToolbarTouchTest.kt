@@ -65,14 +65,14 @@ class ToolbarTouchTest {
         e.recycle()
     }
 
-    private fun wait(ms: Long) = shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(ms))
+    private fun pause(ms: Long) = shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(ms))
 
     private fun press(index: Int, ms: Long, end: Int = MotionEvent.ACTION_UP) {
         val (x, y) = centre(index)
         send(MotionEvent.ACTION_DOWN, x, y)
-        wait(ms)
+        pause(ms)
         send(end, x, y)
-        wait(500)
+        pause(500)
     }
 
     private fun styles(test: () -> Unit) = KeyboardStyle.values().forEach { setUp(it); test() }
@@ -104,20 +104,20 @@ class ToolbarTouchTest {
         val (x0, y) = centre(from)
         val slot = bar.buttonArea.getChildAt(from).width.toFloat()
         send(MotionEvent.ACTION_DOWN, x0, y)
-        wait(400)
+        pause(400)
         var x = x0
         fun slide(target: Float) {
             while (x != target) {
                 x = if (target > x) minOf(x + slot / 5, target) else maxOf(x - slot / 5, target)
                 send(MotionEvent.ACTION_MOVE, x, y)
                 layout()
-                wait(20)
+                pause(20)
             }
         }
         slide(x0 + (to - from) * slot)
         if (backAgain) slide(x0)
         send(MotionEvent.ACTION_UP, x, y)
-        wait(500)
+        pause(500)
     }
 
     @Test fun dragGoesAllTheWayRightAndLeft() = styles {
