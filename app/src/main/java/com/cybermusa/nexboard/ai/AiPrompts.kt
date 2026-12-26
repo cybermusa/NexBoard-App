@@ -12,7 +12,7 @@ enum class RefineAction { FIX, PRO, CASUAL, SHORT, TO_EN, TO_BN, TO_BANGLISH, TO
  */
 object AiPrompts {
 
-    fun system(settings: AiSettings): String = system(settings.styleGuide, settings.examples)
+    fun system(settings: AiSettings): String = system(settings.styleGuide, settings.examples, settings.mixEnglish)
 
     /** Compact system prompt for fast voice dictation (~55% fewer tokens, same user rules). */
     fun voiceSystem(settings: AiSettings): String = buildString {
@@ -22,10 +22,11 @@ object AiPrompts {
         if (settings.examples.isNotBlank()) {
             appendLine("Tone examples (style only): ${settings.examples.trim()}")
         }
+        if (settings.mixEnglish) appendLine(MIX_ENGLISH)
         appendLine("Rules: Spoken input is Bangla or English (never Hindi/Devanagari); if the raw transcript contains mis-transcribed Hindi/Devanagari, recover the intended Bangla/English meaning first, then ALWAYS output strictly in the requested output language (Bangla, Banglish, English, or Vietnamese). Never leave Bangla script when English, Banglish, or Vietnamese is requested. Keep exact meaning and address form (আপনি/তুমি/তুই). Drop fillers/repeats. Bangla=natural চলিত script (end with ।); Banglish=Bangla in English letters (never translate); English=natural English translation; Vietnamese=tiếng Việt with full diacritics. Never use em dashes (\u2014) or en dashes (\u2013); use commas, periods, or normal punctuation instead. Split paragraphs only on topic change. $BANGLISH_SPELLING JSON only.")
     }
 
-    fun system(instructions: String, examples: String): String = buildString {
+    fun system(instructions: String, examples: String, mixEnglish: Boolean = true): String = buildString {
         // Nothing personal here: this code is public. Who the user is belongs in the instructions setting.
         appendLine("You are the writing assistant inside NexBoard, a phone keyboard. You turn what the user says or types into the finished message. Never answer it or reply to it.")
         appendLine("The user speaks or types Bangla, English, Banglish (Bangla in English letters) or a mix, often informally, with pauses, repetitions and filler words.")
@@ -50,6 +51,11 @@ object AiPrompts {
         appendLine("- Banglish: $BANGLISH_RULE")
         appendLine("- English: natural, correct English.")
         appendLine("- Vietnamese: tiếng Việt with full diacritics.")
+        if (mixEnglish) {
+            appendLine()
+            appendLine("## English words inside Bangla and Banglish")
+            appendLine(MIX_ENGLISH)
+        }
         appendLine()
         appendLine("## Line breaks")
         appendLine("- Start a new paragraph where the topic changes, and only there: as many paragraphs as the message has topics. Do not default to two.")
@@ -73,6 +79,18 @@ object AiPrompts {
         appendLine("- message: the text the task asks for.")
         appendLine("- meaning_bn: the task says what to put in it.")
     }
+
+    /**
+     * Settings → Voice & AI → Mix English words. Bangladeshis do not speak book Bangla: some
+     * everyday words are always said in English, and a message without them reads like a textbook.
+     */
+    private const val MIX_ENGLISH = "When the message is in Bangla or Banglish, write it the way Bangladeshis really talk: where people normally say a word in English, use the English word instead of the book-Bangla one. " +
+        "Only single everyday words, the ones really said in English: true, problem, happy, sad, busy, free, time, date, late, sorry, thanks, help, important, serious, normal, special, perfect, same, different, ready, sure, confirm, cancel, call, message, photo, video, online, result, price, order, payment, bill, account, office, meeting, job, salary, project, plan, idea, mood, smart, mature, cute, funny, friend, family, market, doctor, medicine, exam, class, teacher, student, mobile, charge, update. " +
+        "Never a phrase or a clause, and never the grammar: the verbs, pronouns, endings and word order stay Bangla. \"সে খুব খুশি\" becomes \"সে খুব হ্যাপি\" (never \"she is very happy\"), \"এটা তো সত্য\" becomes \"এটা তো ট্রু\", \"আমি একটু ব্যস্ত আছি\" becomes \"আমি একটু বিজি আছি\". " +
+        "Only where the English word is the one people actually say. Where the Bangla word is the usual one, it stays: পছন্দ হয়েছে stays পছন্দ হয়েছে (never \"like hoyeche\"), ভালো লাগছে stays ভালো লাগছে, and words of feeling, faith or respect (ভালোবাসা, মায়া, কষ্ট, দোয়া, ইনশাআল্লাহ, শ্রদ্ধা) always stay Bangla. " +
+        "Keep it light: a few such words in a message, never one in every sentence and never two side by side. In doubt, keep the Bangla word; an English word the user said themselves always stays. " +
+        "In Bangla script write them in Bangla letters as they are said (হ্যাপি, বিজি, প্রবলেম, ট্রু, টাইম); names, brands, links and technical terms keep their English letters (Facebook, OTP, email). Banglish is in English letters already. " +
+        "When the task is to fix, shorten or polish text the user wrote themselves, change no word of theirs."
 
     private const val BANGLISH_SPELLING = "Spell Banglish by how the word sounds, in full, never in chat shorthand. " +
         "ছ is always \"ch\", never \"s\": করতেছি \"kortechi\", খাইতেছি \"khaitechi\", শুনতেছি \"shuntechi\", লিখতেছি \"likhtechi\", আছি \"achi\", আসছি \"ashchi\". চ্ছ is \"cch\": খাচ্ছি \"khacchi\", হচ্ছে \"hocche\". " +

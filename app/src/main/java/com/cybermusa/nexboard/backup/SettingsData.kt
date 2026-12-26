@@ -60,6 +60,7 @@ object SettingsData {
     private val ai: Map<String, Kind> = mapOf(
         AiSettings.K_PROVIDER to choice<AiProviderId>(),
         AiSettings.K_VOICE_ENGINE to choice<VoiceEngine>(),
+        AiSettings.K_MIX_ENGLISH to Bool,
         AiSettings.K_MODEL to Text,
         AiSettings.K_FALLBACK to Text,
         AiSettings.K_STYLE to Text,

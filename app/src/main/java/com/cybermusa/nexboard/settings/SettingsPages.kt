@@ -537,6 +537,7 @@ object SettingsPages {
             r.textRow(R.string.pref_fallback_model, { ai.fallbackModel }, singleLine = true) { ai.fallbackModel = it })
         section(host, into, R.string.sub_writing,
             r.textRow(R.string.pref_style, { ai.styleGuide }, singleLine = false) { ai.styleGuide = it },
+            r.switchRow(R.string.pref_mix_english, R.string.pref_mix_english_summary, { ai.mixEnglish }, { ai.mixEnglish = it }),
             r.textRow(R.string.pref_examples, { ai.examples }, singleLine = false, help = R.string.pref_examples_help) { ai.examples = it })
     }
 

@@ -219,6 +219,8 @@
     <string name="pref_model">Main model</string>
     <string name="pref_fallback_model">Backup models (when the main one is slow or busy)</string>
     <string name="pref_style">Your instructions to the AI (for every language)</string>
+    <string name="pref_mix_english">Mix English words</string>
+    <string name="pref_mix_english_summary">Voice and AI write the everyday words people say in English (busy, problem, happy) in Bangla and Banglish messages too</string>
     <string name="pref_examples">Examples of your own messages (optional)</string>
     <string name="pref_examples_help">Paste 3 to 5 messages you really sent. The AI then writes more like you. It copies only your style, never what the messages say.</string>
     <string name="pref_text_save">Save</string>
