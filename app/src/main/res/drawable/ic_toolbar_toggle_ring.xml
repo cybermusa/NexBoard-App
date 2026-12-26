@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Barta's own drawing, matched by eye to Ridmik's look: two thin arcs around the toolbar T, each
+<!-- NexBoard's own drawing, matched by eye to Ridmik's look: two thin arcs around the toolbar T, each
      ending in a short straight tick (the T is ic_toolbar_toggle_t). Point-symmetric, so it looks
      the same after each 180° turn. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"

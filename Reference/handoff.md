@@ -1,4 +1,4 @@
-# Hand-off: Barta, a personal Android keyboard (replaces Ridmik + VoiceQuill)
+# Hand-off: NexBoard, a personal Android keyboard (replaces Ridmik + VoiceQuill)
 
 Status: plan finalized with the user on 2026-12-16. Read this whole file before writing any code.
 
@@ -15,8 +15,8 @@ Current work plan (2026-12-19): `Reference/REFERENCE_PARITY_SPEC.md` (v0.7: smoo
 - Personal use only, never published.
 
 ## App identity
-- App name: **Barta** (বার্তা). The launcher label is "Barta", in English like the rest of the UI.
-- Package name: `com.barta.keyboard`
+- App name: **NexBoard** (বার্তা). The launcher label is "NexBoard", in English like the rest of the UI.
+- Package name: `com.cybermusa.nexboard`
 
 ## Goal
 A new, separate Android app: a full keyboard (InputMethodService) that looks and works like Ridmik Keyboard and also carries VoiceQuill's voice/AI features. After it works, the user uninstalls VoiceQuill and Ridmik.
@@ -28,7 +28,7 @@ A new, separate Android app: a full keyboard (InputMethodService) that looks and
 - Keyboard pages: English, Bangla, symbols, numpad, text-edit pad, clipboard, emoji.
 - Settings pages: Appearance & layout, Text correction, Advanced.
 - Read them for exact key positions and long-press hints.
-- Also in `Reference/`: `লিখুন কিবোর্ড কোড বিশ্লেষণ ও নতুন কিবোর্ডের গাইড.md` and the `.docx`: the user's background notes on another keyboard. Background only; `REFERENCE_PARITY_SPEC.md` already holds everything Barta needs from them. Copy no code or data from that keyboard.
+- Also in `Reference/`: `লিখুন কিবোর্ড কোড বিশ্লেষণ ও নতুন কিবোর্ডের গাইড.md` and the `.docx`: the user's background notes on another keyboard. Background only; `REFERENCE_PARITY_SPEC.md` already holds everything NexBoard needs from them. Copy no code or data from that keyboard.
 
 ## Layouts (from the screenshots)
 
@@ -107,7 +107,7 @@ A new, separate Android app: a full keyboard (InputMethodService) that looks and
 Left out: split keyboard, foldable split, physical-keyboard emoji, all phonetic options, theme store, stickers, swipe/glide typing, text-to-speech, incognito mode, one-handed mode (the user said it is not needed, 2026-12-17).
 
 ## Password fields
-- Barta types normally in password fields. It never switches to another keyboard and never shows a popup or a mode change there. (The user hates how Xiaomi switches keyboards in password fields.)
+- NexBoard types normally in password fields. It never switches to another keyboard and never shows a popup or a mode change there. (The user hates how Xiaomi switches keyboards in password fields.)
 - The only difference: what is typed there is silently not saved to the learning dictionary.
 
 ## Suggestions and learning
@@ -126,11 +126,11 @@ Settings has two key fields (the Google Translate key was dropped on 2026-12-17;
 Rules:
 - Stored encrypted on the phone with Android Keystore.
 - Shown masked (••••) in settings, with an eye icon to reveal.
-- Never in Android's own backup (allowBackup off or excluded). Since 2026-12-22 the Gemini key may go into Barta's backup file, only when that file is locked with the password.
+- Never in Android's own backup (allowBackup off or excluded). Since 2026-12-22 the Gemini key may go into NexBoard's backup file, only when that file is locked with the password.
 - Tip for the user (tell them in Bangla when they create the key): in Google Cloud, restrict the Translate key to "Cloud Translation API" only.
 
 ## Backup and sync (decided 2026-12-22, built in v0.7.4; replaces the cPanel/PHP server plan)
-- No own server and no sync token. Sync goes through one file in the user's Google Drive, same Gmail on every phone; the same file format can also be saved on the phone. Since v0.7.7 that file is in Barta's hidden folder there, and the user connects it in Google's window.
+- No own server and no sync token. Sync goes through one file in the user's Google Drive, same Gmail on every phone; the same file format can also be saved on the phone. Since v0.7.7 that file is in NexBoard's hidden folder there, and the user connects it in Google's window.
 - Password lock on by default, with an on/off switch and a short text that says when it is needed. Any password is allowed, even one digit.
 - What syncs: learned words, removed words, settings, and the Gemini key only when the file is locked.
 - What never syncs: clipboard history, tap log, recordings, the password.
@@ -168,8 +168,8 @@ Rules:
   - Live streaming: while the user speaks, the audio goes to Gemini's Live API (live transcription) over one open connection, so the text is nearly ready at Stop. Then one quick text-only AI call writes the message in the chosen mode (বাংলা/EN/VI, spoken instructions). If streaming fails or gives nothing, the whole recording is sent the current way, so no words are lost.
   - Small wins: open the connection as soon as the mic starts; the main call returns only the message (the Bangla meaning for the preview is no longer written in the same call); a hard limit on the total wait instead of waiting 20 s on the backup model; trim silence; use the speech-tuned mic source.
   - Built in v0.6.6 and tested by the user (2026-12-17): live path about 1.7 s after Stop (model gemini-transcribe-live-1). In v0.6.7 each text-call try waits at most 5 s (was 10 s), then retries, because Gemini sometimes hangs on one call.
-  - Voxa itself turned streaming off by default once because of repeated text, so Barta must remove repeats and keep the fallback.
-  - Do not copy Voxa's code (it has no licence); write Barta's own from Google's Live API docs.
+  - Voxa itself turned streaming off by default once because of repeated text, so NexBoard must remove repeats and keep the fallback.
+  - Do not copy Voxa's code (it has no licence); write NexBoard's own from Google's Live API docs.
 
 **Mic button and voice modes**
 - The user speaks Bangla or English.

@@ -14,5 +14,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "Barta"
+rootProject.name = "NexBoard"
 include(":app")
