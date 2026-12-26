@@ -1,4 +1,4 @@
-package com.barta.keyboard.language
+package com.cybermusa.nexboard.language
 
 /**
  * Curated bilingual phonetic lexicon for Avro typing: everyday English loanwords with natural
