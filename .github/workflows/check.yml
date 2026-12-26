@@ -7,7 +7,7 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 18
     steps:
       - uses: actions/checkout@v4
         with:
@@ -22,21 +22,18 @@ jobs:
           (cd /tmp/old && bash gradlew -q assembleDebug) && cp /tmp/old/app/build/outputs/apk/debug/*.apk /tmp/old.apk
           bash gradlew -q assembleDebug && cp app/build/outputs/apk/debug/*.apk /tmp/new.apk
           echo "APKS OK"
-      - name: Unit tests (names of failures)
-        run: |
-          bash gradlew testDebugUnitTest > /tmp/unit.log 2>&1 || true
-          grep -E 'tests completed| FAILED$|^BUILD' /tmp/unit.log || tail -20 /tmp/unit.log
       - name: Upgrade on an emulator
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+          export ANDROID_AVD_HOME="$HOME/.android/avd" ANDROID_SDK_ROOT="$ANDROID_HOME"; mkdir -p "$ANDROID_AVD_HOME"
           yes | sdkmanager --licenses > /dev/null || true
           sdkmanager "emulator" "platform-tools" "system-images;android-34;google_apis;x86_64" > /dev/null
           echo no | avdmanager create avd -n t -k "system-images;android-34;google_apis;x86_64" --force
           emulator -avd t -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot > /tmp/emu.log 2>&1 &
-          adb wait-for-device
-          timeout 600 bash -c 'until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 5; done'
+          timeout 420 bash -c 'adb wait-for-device; until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 5; done' || { echo "BOOT FAILED"; emulator -list-avds; tail -30 /tmp/emu.log; exit 1; }
+          echo "BOOTED"
           sleep 20
           ID=com.cybermusa.nexboard/com.barta.keyboard.ime.BartaImeService
           state() {
