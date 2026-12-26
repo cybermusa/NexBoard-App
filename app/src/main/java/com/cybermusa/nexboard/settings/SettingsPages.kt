@@ -370,7 +370,8 @@ object SettingsPages {
             r.switchRow(R.string.pref_show_suggestions, null, KeyboardSettings.SHOW_SUGGESTIONS, d.showSuggestions),
             r.switchRow(R.string.pref_personalized, R.string.pref_personalized_summary, KeyboardSettings.PERSONALIZED_SUGGESTIONS, d.personalizedSuggestions),
             r.switchRow(R.string.pref_next_word, null, KeyboardSettings.NEXT_WORD_SUGGESTIONS, d.nextWordSuggestions),
-            r.switchRow(R.string.pref_autocorrect, R.string.pref_autocorrect_summary, KeyboardSettings.AUTOCORRECT, d.autoCorrect))
+            r.switchRow(R.string.pref_autocorrect, R.string.pref_autocorrect_summary, KeyboardSettings.AUTOCORRECT, d.autoCorrect),
+            r.switchRow(R.string.pref_smart_touch, R.string.pref_smart_touch_summary, KeyboardSettings.SMART_TOUCH, d.smartTouch))
         val shortcuts = TextShortcuts(ctx)
         section(host, into, R.string.sub_shortcuts,
             r.expandRow(R.string.pref_shortcuts, ctx.getString(R.string.pref_shortcuts_summary), { shortcuts.all().size.toString() }) { shortcutList(host, shortcuts, it) })

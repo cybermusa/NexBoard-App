@@ -3,6 +3,7 @@ package com.cybermusa.nexboard.suggest
 import android.content.Context
 import android.os.SystemClock
 import android.util.Log
+import com.cybermusa.nexboard.language.AvroLexicon
 import com.cybermusa.nexboard.language.BanglaPhonetic
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.min
@@ -24,15 +25,13 @@ class Suggester(context: Context) {
     private val pairLists = ConcurrentHashMap<String, PairList>()
     val user = UserDictionary.get(app)
 
-    init {
-        // Load the lists in the background so the first keystrokes are not slowed down.
-        Thread {
+    // Load the lists in the background so the first keystrokes are not slowed down.
+    private val loader = Thread {
             for (lang in listOf("bn", "en")) {
                 runCatching { lists[lang] = WordList.load(app, lang) }
                 pairLists[lang] = PairList.load(app, lang)
             }
-        }.start()
-    }
+        }.also { it.start() }
 
     /** The Bangla words by their sound, for phonetic typing. Read when it is first used. */
     @Volatile
@@ -41,6 +40,52 @@ class Suggester(context: Context) {
     /** Gets the phonetic index ready. Takes a moment: not on the main thread. */
     fun prepareSounds() {
         if (sounds == null) lists["bn"]?.let { sounds = SoundIndex(it) }
+    }
+
+    /** For smart touch: the built-in words, and the user's own, by their English letters. */
+    @Volatile
+    private var englishTouch: LetterIndex? = null
+    @Volatile
+    private var banglishTouch: LetterIndex? = null
+    @Volatile
+    private var ownEnglishTouch: LetterIndex? = null
+    @Volatile
+    private var ownBanglaTouch: LetterIndex? = null
+
+    /** Gets smart touch ready and takes in newly learned words. Takes a moment: not on the main thread. */
+    @Synchronized
+    fun prepareTouch() {
+        loader.join() // the keyboard may open before the lists are read
+        val english = lists["en"] ?: return
+        val bangla = lists["bn"] ?: return
+        if (englishTouch == null) {
+            englishTouch = LetterIndex.of((0 until english.size).map { english.found(it) }.map { it.key to builtInWord(it.rank) })
+        }
+        if (banglishTouch == null) {
+            val entries = ArrayList<Pair<String, Double>>()
+            for (i in 0 until bangla.size) {
+                val found = bangla.found(i)
+                if (found.rank < TOUCH_BANGLA_WORDS) BanglaLatin.spellings(found.word).forEach { entries += it to builtInWord(found.rank) }
+            }
+            AvroLexicon.WORDS.keys.forEach { entries += it.lowercase() to LEXICON_WEIGHT }
+            banglishTouch = LetterIndex.of(entries)
+        }
+        val own = user.learnedWords("")
+        ownEnglishTouch = LetterIndex.of(own.filter { it.first == "en" }.map { it.second.word.lowercase() to userWord(it.second) })
+        ownBanglaTouch = LetterIndex.of(own.filter { it.first == "bn" }.flatMap { (_, e) -> BanglaLatin.spellings(e.word).map { it to userWord(e) } })
+    }
+
+    /**
+     * How likely the typing goes on as [prefix] (English letters, lower case). [phonetic]: Bangla
+     * typed with English letters; otherwise English, where Banglish counts too. 0 until ready.
+     */
+    fun touchWeight(prefix: String, phonetic: Boolean): Double {
+        val banglish = banglishTouch?.weight(prefix) ?: return 0.0
+        return if (phonetic) {
+            banglish + (ownBanglaTouch?.weight(prefix) ?: 0.0)
+        } else {
+            (englishTouch?.weight(prefix) ?: 0.0) + (ownEnglishTouch?.weight(prefix) ?: 0.0) + banglish / 2
+        }
     }
 
     /**
@@ -305,6 +350,9 @@ class Suggester(context: Context) {
 
     companion object {
         const val MAX = 18
+        /** The most common Bangla words, enough to guess the next letter. */
+        private const val TOUCH_BANGLA_WORDS = 30_000
+        private const val LEXICON_WEIGHT = 500.0
         private const val TYPO_DIVIDE = 4.0
         private const val TYPO_WHOLE_DIVIDE = 1.5
         /** Phonetic typing: a word with the same sound, and one that starts with it. */
