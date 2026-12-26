@@ -60,15 +60,6 @@ class AiPanelView(
             source.isSelection -> R.string.ai_hint_selection
             else -> R.string.ai_hint_before_cursor
         }
-        // Test feature: a reply to what was copied. Nothing is read by the AI until the button is tapped.
-        val copied = actions.copiedMessage()
-        val replyButton = ui.button(context.getString(R.string.ai_reply_copied), primary = copied != null) { if (copied != null) reply(copied) }
-        replyButton.isEnabled = copied != null
-        replyButton.alpha = if (copied != null) 1f else 0.4f
-        col.addView(replyButton, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, ui.dp(44)))
-        val about = copied?.let { context.getString(R.string.ai_reply_to, it.replace('\n', ' ').take(40)) }
-            ?: context.getString(R.string.ai_reply_none)
-        col.addView(ui.text(about, 12f, theme.hint).apply { maxLines = 2 }, wrap().apply { bottomMargin = ui.dp(10) })
         col.addView(ui.text(context.getString(hint), 13f, theme.hint), wrap().apply { bottomMargin = ui.dp(8) })
         val rows = listOf(
             listOf(RefineAction.FIX to R.string.ai_fix, RefineAction.PRO to R.string.ai_pro),
@@ -142,62 +133,6 @@ class AiPanelView(
             }
             r.onFailure { showError(AiRunner.message(it)) }
         }
-    }
-
-    /** Words already in the text box are what the user wants to say; the reply takes their place. */
-    private fun reply(copied: String) {
-        // The copied message itself pasted into the box is no note.
-        val note = actions.aiSource()?.takeIf { it.text.trim() != copied }
-        val field = actions.fieldToken()
-        showWorking()
-        val appContext = context.applicationContext
-        job = AiRunner.run({
-            val settings = AiSettings.get(appContext)
-            val provider = AiProvider.create(appContext)
-            val what = "ai reply: ${copied.length} chars"
-            val result = try {
-                provider.fromText(
-                    AiPrompts.replySystem(settings.styleGuide, settings.examples),
-                    AiPrompts.reply(copied, note?.text),
-                    Reply.WITH_MEANING,
-                )
-            } catch (e: AiException) {
-                VoiceStats.log(appContext, "$what, AI FAILED: ${e.message} (${e.tries})")
-                throw e
-            }
-            VoiceStats.log(appContext, "$what, AI ${result.model} ${result.elapsedMs} ms (${result.tries})")
-            result
-        }) { r ->
-            job = null
-            r.onSuccess { result ->
-                if (result.message.isBlank()) showError(context.getString(R.string.ai_empty_reply))
-                else showReply(copied, note, field, result.message, result.meaningBn)
-            }
-            r.onFailure { showError(AiRunner.message(it)) }
-        }
-    }
-
-    /** Nothing is put in the text box before Insert is tapped, and nothing is ever sent. */
-    private fun showReply(copied: String, note: com.barta.keyboard.panel.AiSource?, field: Int, message: String, meaning: String) {
-        val col = column(Gravity.TOP)
-        col.addView(ui.preview(message, context.getString(R.string.voice_meaning_title), meaning), LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
-        val buttons = ui.row()
-        buttons.addView(ui.button(ui.closeLabel()) { showChoices() })
-        buttons.addView(ui.gapH(10))
-        buttons.addView(ui.button(context.getString(R.string.ai_try_again)) { reply(copied) })
-        buttons.addView(ui.gapH(10))
-        buttons.addView(ui.button(context.getString(R.string.ai_insert), primary = true) {
-            when {
-                note != null -> replace(note, message)
-                field != actions.fieldToken() -> showError(context.getString(R.string.ai_field_changed))
-                else -> {
-                    actions.insertText(message)
-                    actions.closePanel()
-                }
-            }
-        })
-        col.addView(buttons, wrap().apply { topMargin = ui.dp(8) })
-        setBody(col)
     }
 
     private fun replace(source: com.barta.keyboard.panel.AiSource, text: String) {
