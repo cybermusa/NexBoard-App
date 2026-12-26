@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/banner.png" alt="NexBoard: a Bangla and English keyboard for Android" width="100%">
+  <img src="docs/hero.png" alt="NexBoard: a Bangla and English keyboard for Android" width="100%">
 </p>
 
 <p align="center">
