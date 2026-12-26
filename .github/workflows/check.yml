@@ -13,10 +13,18 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
-      - name: Screens
+      - name: Build APK
         run: |
           sed -i 's/versionCode = [0-9]*/versionCode = 158/; s/versionName = "[^"]*"/versionName = "0.8.58"/' app/build.gradle.kts
-          bash gradlew testDebugUnitTest --tests '*ShotsTest' || { grep -h -A12 '<failure' app/build/test-results/testDebugUnitTest/*.xml | head -60; }
+          bash gradlew assembleDebug
+      - name: Tests and screens
+        run: |
+          for i in 1 2 3 4; do
+            bash gradlew testDebugUnitTest --continue > test.log 2>&1 || true
+            grep -q MavenArtifactFetcher test.log app/build/test-results/testDebugUnitTest/*.xml || break
+            echo "download failed, retry $i"; sleep 20
+          done
+          grep -E 'FAILED|tests completed|^BUILD|^e: ' test.log | head -40
           grep -h -E '^(shot |FAIL |start |   )' app/build/test-results/testDebugUnitTest/*ShotsTest.xml | head -80
       - name: Images
         if: always()

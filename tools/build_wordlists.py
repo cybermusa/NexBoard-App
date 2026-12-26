@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Builds Barta's built-in word lists and next-word lists (spec D4 / D5):
+Builds NexBoard's built-in word lists and next-word lists (spec D4 / D5):
 
     app/src/main/assets/words_bn.txt   top 100,000 Bangla words, best first
     app/src/main/assets/words_en.txt   top  50,000 English words, best first

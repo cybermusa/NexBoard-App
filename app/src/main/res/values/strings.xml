@@ -180,7 +180,7 @@
     <string name="value_plain">%1$d</string>
     <string name="version_footer">Version %1$s</string>
 
-    <!-- New versions, from Barta's GitHub page -->
+    <!-- New versions, from NexBoard's GitHub page -->
     <string name="maker_no_app">No app on this phone can open it</string>
     <string name="update_title">Update available: NexBoard %1$s</string>
     <string name="update_summary">You have %1$s. Download: %2$s. Your words and settings stay.</string>

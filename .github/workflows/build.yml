@@ -14,34 +14,13 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
-      - name: Apply latest changes
-        run: |
-          base64 -d <<'B64' | gunzip > /tmp/fix.patch
-          H4sIAOa6LmsC/6VS0W6bQBB85yu2LxEIOEC14iSq4zSqH6y0dhWivEZnWOxr4KDH4WJV/vfeXezY
-          RlRqZYQADbszszuXsiwD318yCTSgVRXUIgkKynjwg65pkJRFsKBC0uAVN4uSijRgBQb3GpoWGKNY
-          swTJq4TFOd0W4ym2MMjC4dU1JSRKL8MsSiEKw8vBwPJ9/zx3luu6Zzq8uwN/OAy9KALXvK9AQUlO
-          6xo65XADU1418hvKVZnuQNvx4GGn8czwF/nKaokchQffKcf8cyJZyS04vniT5wdke/hkGdg15phI
-          TAmrZ6puLiZFJTe2AxcXcN+wPCXPk8d4Op+R+MvDy3T2BLcj+Bg58Nvyj0X2PDACKTbdv0YtIUuU
-          cSNE2fCU8eUTttIOPdC3MyZ7Bg2PiSxjKVSR7VjuMcua5lArjncd9/90TlezhYTKZAX2yw1M2gQr
-          vT09W5e0s8S3RZ5Im2VqYx9Gptjp82bcK+sF4/PMlO/GVrKxVPl7cApOeOr006Cmoe05NMayzjPU
-          aSPcKm/m49PorV+qzZEc+VKuesfpBH/oqZtFjD8b5OrE1h6g89c8eza57T2sZuZW6jCVlHoKqmXH
-          RvDfz/R74z6nHWh4j6L7A4rGOPTSBAAA
-          B64
-          if ! git apply --reverse --check /tmp/fix.patch 2>/dev/null; then
-            git apply /tmp/fix.patch
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add app
-            git commit -m "Fix SurroundingText selection slicing in Shift case cycling"
-            git push
-          fi
       - name: Signing key and version
         env:
           SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
         run: |
           test -n "$SIGNING_KEY" || { echo "::error::SIGNING_KEY secret is missing"; exit 1; }
           mkdir -p keystore
-          echo "$SIGNING_KEY" | base64 -d > keystore/barta-debug.keystore
+          echo "$SIGNING_KEY" | base64 -d > keystore/nexboard.keystore
           sed -i "s/versionCode = [0-9]*/versionCode = $((100 + GITHUB_RUN_NUMBER))/; s/versionName = \"[^\"]*\"/versionName = \"0.8.$GITHUB_RUN_NUMBER\"/" app/build.gradle.kts
       - run: bash gradlew assembleDebug
       - name: Publish release

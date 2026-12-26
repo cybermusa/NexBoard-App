@@ -1,0 +1,121 @@
+package com.cybermusa.nexboard.settings
+
+import android.content.Intent
+import android.net.Uri
+import android.text.format.Formatter
+import android.util.Log
+import android.widget.Toast
+import androidx.annotation.StringRes
+import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.Lifecycle
+import com.cybermusa.nexboard.R
+import com.cybermusa.nexboard.update.AppUpdate
+import com.cybermusa.nexboard.update.Release
+
+/** The steps behind the "Update available" card and popup: looking for a version, downloading, installing. */
+class UpdateController(private val activity: AppCompatActivity) {
+
+    /** Redraws the card. */
+    var onChange: () -> Unit = {}
+    /** Shows the popup with the new version. */
+    var onOffer: (Release) -> Unit = {}
+    /** Not told yet on this visit to the settings. */
+    private var untold = false
+    /** How much is downloaded, while downloading. */
+    private var percent: Int? = null
+    private var checking = false
+    private var failed = false
+
+    val offer: Release? get() = AppUpdate.known(activity)
+    val downloading: Boolean get() = percent != null
+
+    /** The line under the card's title. */
+    fun status(release: Release): String = when {
+        percent != null -> activity.getString(R.string.update_downloading, percent)
+        failed -> activity.getString(R.string.update_failed)
+        else -> activity.getString(R.string.update_summary, AppUpdate.installed(activity), Formatter.formatShortFileSize(activity, release.size))
+    }
+
+    /**
+     * The user came to the settings: looks for a new version and tells it in a popup, once per
+     * visit. Quiet when there is none or the look fails. With a slow connection, a version found
+     * earlier is told without waiting.
+     */
+    fun arrived() {
+        untold = true
+        check { tell() }
+        if (offer != null) activity.window.decorView.postDelayed(::tell, TELL_ANYWAY_MS)
+    }
+
+    private fun tell() {
+        val release = offer ?: return
+        if (!untold || downloading || !activity.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) return
+        untold = false
+        onOffer(release)
+    }
+
+    /** "Check for updates": tells the result. */
+    fun checkNow() = check { result ->
+        untold = false
+        when {
+            result.isFailure -> toast(R.string.update_check_failed)
+            result.getOrNull() == null -> toast(R.string.update_none)
+            else -> toast(R.string.update_found)
+        }
+    }
+
+    private fun check(done: (Result<Release?>) -> Unit) {
+        if (checking) return
+        checking = true
+        val app = activity.applicationContext
+        background({ AppUpdate.check(app) }) {
+            checking = false
+            onChange()
+            done(it)
+        }
+    }
+
+    /** Downloads the new version and hands it to Android's installer. */
+    fun start() {
+        val noted = offer ?: return
+        if (downloading) return
+        percent = 0
+        failed = false
+        onChange()
+        val app = activity.applicationContext
+        background({
+            // The noted release may be gone by now: older ones get deleted when a newer one is out.
+            val release = runCatching { AppUpdate.check(app) }.getOrDefault(noted) ?: noted
+            AppUpdate.download(app, release) { p ->
+                activity.runOnUiThread {
+                    percent = p
+                    onChange()
+                }
+            }
+        }) { result ->
+            percent = null
+            failed = result.mapCatching { activity.startActivity(AppUpdate.installer(activity, it)) }
+                .onFailure { Log.w("NexBoardUpdate", "update: ${it.message}") }.isFailure
+            onChange()
+        }
+    }
+
+    fun showPage() {
+        val page = offer?.page ?: return
+        runCatching { activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(page))) }
+    }
+
+    /** Runs [job] off the main thread, then [done] with its result, unless the screen is gone. */
+    private fun <T> background(job: () -> T, done: (Result<T>) -> Unit) {
+        Thread({
+            val result = runCatching(job)
+            activity.runOnUiThread { if (!activity.isDestroyed) done(result) }
+        }, "NexBoardUpdate").start()
+    }
+
+    private fun toast(@StringRes res: Int) = Toast.makeText(activity, res, Toast.LENGTH_LONG).show()
+
+    private companion object {
+        const val TELL_ANYWAY_MS = 2500L
+    }
+}

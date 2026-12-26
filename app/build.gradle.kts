@@ -1,4 +1,4 @@
-﻿import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
     id("com.android.application")
@@ -7,7 +7,7 @@ plugins {
 
 android {
     testOptions { unitTests { isIncludeAndroidResources = true } }
-    namespace = "com.barta.keyboard"
+    namespace = "com.cybermusa.nexboard"
     compileSdk = 35
 
     defaultConfig {
@@ -19,14 +19,14 @@ android {
     }
 
     // One fixed signing key, so every build installs as an update over the last one and the
-    // phone keeps Barta's settings. (A different key forces an uninstall.) It is a copy of this
+    // phone keeps NexBoard's settings. (A different key forces an uninstall.) It is a copy of this
     // PC's Android Studio debug key, the key the first install used. The file stays on the PC and
     // is not in git (.gitignore); without it, builds use the normal Android debug key.
-    val bartaKeystore = rootProject.file("keystore/barta-debug.keystore")
+    val signingKeystore = rootProject.file("keystore/nexboard.keystore")
     signingConfigs {
         getByName("debug") {
-            if (bartaKeystore.exists()) {
-                storeFile = bartaKeystore
+            if (signingKeystore.exists()) {
+                storeFile = signingKeystore
                 storePassword = "android"
                 keyAlias = "androiddebugkey"
                 keyPassword = "android"

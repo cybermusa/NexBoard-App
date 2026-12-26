@@ -1,21 +1,21 @@
-# Barta: smooth key preview, accurate taps, better suggestions (v0.7 spec)
+# NexBoard: smooth key preview, accurate taps, better suggestions (v0.7 spec)
 
-Status: written 2026-12-19 from a read of Barta v0.6.8 (versionCode 24), updated the same day with the user's answers (see the last section). Updated again on 2026-12-19 (second session): Part F (key positions matched to Likhun) was added and goes first; C1 is dropped. Read `Reference/handoff.md` and `docs/ARCHITECTURE.md` first; this file changes only what it names. Everything else stays as those files say. Two small questions are still open (end of Part F); they do not block F1 or F2.
+Status: written 2026-12-19 from a read of NexBoard v0.6.8 (versionCode 24), updated the same day with the user's answers (see the last section). Updated again on 2026-12-19 (second session): Part F (key positions matched to Likhun) was added and goes first; C1 is dropped. Read `Reference/handoff.md` and `docs/ARCHITECTURE.md` first; this file changes only what it names. Everything else stays as those files say. Two small questions are still open (end of Part F); they do not block F1 or F2.
 
 **Built 2026-12-20:** everything in this file except A5 (not needed so far) and F3 (waits for the user's Likhun screenshots). v0.7.0 = F1 + F2; v0.7.1 = A1, B2, B3, B4 and the tap log file; v0.7.2 = all the rest (Part E, C2, C3, B1, B5–B8, D1–D9, A2, A3) in one build. See the "Order of work" list for the check results.
 
 ## How to use this file
 
 - The master copy of this file is `Reference/REFERENCE_PARITY_SPEC.md`. If `docs/REFERENCE_PARITY_SPEC.md` also exists, it is an older copy of the same text: delete it and keep only the one in `Reference/`.
-- Each change has an id (A1, B2 …), the Barta file and function it touches, the target behaviour, and a check.
+- Each change has an id (A1, B2 …), the NexBoard file and function it touches, the target behaviour, and a check.
 - Work in the order of the "Order of work" section. Each step builds and runs on its own.
-- After each step: build with `gradlew.bat installDebug`, run `adb shell ime set com.barta.keyboard/.ime.BartaImeService`, test on the S25 Ultra, then update `docs/ARCHITECTURE.md` where its notes no longer match.
+- After each step: build with `gradlew.bat installDebug`, run `adb shell ime set com.cybermusa.nexboard/.ime.NexBoardImeService`, test on the S25 Ultra, then update `docs/ARCHITECTURE.md` where its notes no longer match.
 
 ## Where the numbers come from (licensing, read once)
 
-- The user compared Barta with a reference keyboard on the same phone: a Bangla keyboard built on AOSP LatinIME. Its key preview and touch handling are AOSP LatinIME's, unchanged.
+- The user compared NexBoard with a reference keyboard on the same phone: a Bangla keyboard built on AOSP LatinIME. Its key preview and touch handling are AOSP LatinIME's, unchanged.
 - This file holds only behaviour, timings and sizes (facts, not code). No code or asset from any other app is in this file or needed.
-- Write Barta's own Kotlin. Where a model is useful, use AOSP LatinIME (Apache-2.0): `KeyPreviewChoreographer`, `KeyPreviewDrawParams`, `KeyPreviewView`, `PointerTracker`, `RichInputConnection`.
+- Write NexBoard's own Kotlin. Where a model is useful, use AOSP LatinIME (Apache-2.0): `KeyPreviewChoreographer`, `KeyPreviewDrawParams`, `KeyPreviewView`, `PointerTracker`, `RichInputConnection`.
 - Word data comes only from the open sources named in D4 (CC BY-SA). No dictionary from any keyboard app.
 - The handoff rule stays: do not decompile or copy code or assets from Ridmik or any other keyboard app.
 
@@ -27,7 +27,7 @@ Status: written 2026-12-19 from a read of Barta v0.6.8 (versionCode 24), updated
 
 The user's reference theme is in the "family A" group (their Nightfall / Basic / Midnight type themes). Build family A only. Family B (the reference's 80 dp previews that scale on both axes) is not needed.
 
-| Property | Reference (family A) | Barta v0.6.8 | Same? |
+| Property | Reference (family A) | NexBoard v0.6.8 | Same? |
 |---|---|---|---|
 | Grow on press | scale 0.98 → 1.00 in 17 ms, decelerate (`1-(1-t)^2`) | same | yes |
 | Shrink on release | scale 1.00 → 0.94 in 53 ms, accelerate (`t^2`), then gone | same | yes |
@@ -61,7 +61,7 @@ Change:
 4. Do the same for the space-bar slide box (`SpaceSlide.shownAt` and the settle/shrink starts).
 5. Keep pooling, `postInvalidateOnAnimation()` and the "grow before shrink" rule as they are.
 
-Check: Developer options → Animator duration scale 10x. Grow then takes 170 ms and shrink 530 ms. Tap one key on the reference keyboard, then on Barta. Both must show the box start slightly short, rise to full height, then sink by 6 % and vanish, at the same pace. Set the scale back to 1x afterwards.
+Check: Developer options → Animator duration scale 10x. Grow then takes 170 ms and shrink 530 ms. Tap one key on the reference keyboard, then on NexBoard. Both must show the box start slightly short, rise to full height, then sink by 6 % and vanish, at the same pace. Set the scale back to 1x afterwards.
 
 ### A2. Size and position
 
@@ -84,9 +84,9 @@ File: `keyboard/PopupOverlayView.kt`, `drawPreviews` / `drawCentered`.
 - A label wider than the box minus 8 dp is squeezed sideways (`textPaint.textScaleX = maxW / w`), not made smaller. Reset `textScaleX = 1f` before each label.
 - Long-press popup: unchanged.
 
-### A4. Keep Barta's handling of a repeated key
+### A4. Keep NexBoard's handling of a repeated key
 
-When the same key is pressed again while its last preview still shrinks, Barta removes the old preview at once and grows a new one. Keep this. (In AOSP's model the old shrink can end and hide the new preview early.)
+When the same key is pressed again while its last preview still shrinks, NexBoard removes the old preview at once and grows a new one. Keep this. (In AOSP's model the old shrink can end and hide the new preview early.)
 
 ### A5. Optional, only if A1 + Part B are not enough
 
@@ -96,18 +96,18 @@ Draw each preview as its own small child `View` in the overlay and animate `scal
 
 ## Part B: keep the main thread free while a key animates
 
-On every key, Barta's main thread does work that the reference defers or does elsewhere. Any of it can push an animation frame past its deadline, so the 17 ms grow or the 53 ms shrink loses frames.
+On every key, NexBoard's main thread does work that the reference defers or does elsewhere. Any of it can push an animation frame past its deadline, so the 17 ms grow or the 53 ms shrink loses frames.
 
 | Id | Where | Now | Change |
 |---|---|---|---|
-| B1 | `BartaImeService.scheduleRefresh` / `refreshSuggestions` | posted at once after each key; `Suggester.suggest` runs on the main thread | Debounce: `postDelayed(refreshRunnable, 100)` (the reference waits 100 ms). Read the text before the cursor on the main thread, run `Suggester.suggest` on one background thread (single-thread executor), post the result back, and drop it if a newer request started (generation counter). |
+| B1 | `NexBoardImeService.scheduleRefresh` / `refreshSuggestions` | posted at once after each key; `Suggester.suggest` runs on the main thread | Debounce: `postDelayed(refreshRunnable, 100)` (the reference waits 100 ms). Read the text before the cursor on the main thread, run `Suggester.suggest` on one background thread (single-thread executor), post the result back, and drop it if a newer request started (generation counter). |
 | B2 | `KeyFeedback.systemTouchSounds` | with Key sound on "System default" (the default), reads `Settings.System.SOUND_EFFECTS_ENABLED` (a cross-process call) on every key press | Read it in `onStartInputView` and on a `ContentObserver` change; keep it in a field. |
 | B3 | `KeyboardView.handleDown` | `onKeyPressFeedback` (vibration, sound) runs before `showPreview` | Call `showPreview` first, then feedback. |
 | B4 | `KeyboardView.handleDown` / `handleUp` | always `invalidate()` the whole keyboard | A letter key under its preview looks the same pressed or not. Invalidate only when something visible changes: a non-letter key's pressed colour, shift, delete armed, cursor mode, page or layout. |
 | B5 | `KeyboardView.onDraw` | builds `pressedKeys` (filter, map, set) every frame; sets typeface, size, measures text for every key every frame | Cache per key, once per layout / shift / size change: text to draw, typeface, text size, x and y of label and hint, icon bounds. `onDraw` only draws. No allocations in `onDraw`. |
 | B6 | `UndoHistory.beforeEdit` → `snapshot` | at the first key of each word, after a 1.5 s pause and on kind changes, `getExtractedText` copies up to 50,000 characters from the app before the key is committed | Take the TYPING / DELETE snapshot while idle instead: 150 ms after the last edit (and after a space or punctuation), store a "ready snapshot" with an edit counter. In `beforeEdit`, use it if no edit or outside selection change happened since; only fall back to the live read when it is stale. Keep the live read for BIG edits (paste, AI, voice, Delete all). Undo results must not change. |
-| B7 | `BartaImeService.onUpdateSelection` → `updateAutoCaps` | `getCursorCapsMode` (blocking call into the app) on every cursor change while typing English | Keep a cached window of up to 64 characters before the cursor, updated by Barta's own commits and deletes. Compute caps from it with `TextUtils.getCapsMode(cache, cache.length, reqModes)` using the field's caps flags. If `onUpdateSelection` reports a position Barta did not cause, mark the cache stale and refresh it once, 100 ms later. The same cache serves `currentWordContext()` (no `getTextBeforeCursor(64)` per key). |
-| B8 | `BartaImeService.deleteBackward` | `getSelectedText` + `getTextBeforeCursor` on every delete and every repeat (50 ms) | Skip `getSelectedText` when `hasSelection` is false (already tracked in `onUpdateSelection`); use the cache from B7 for the text before the cursor. |
+| B7 | `NexBoardImeService.onUpdateSelection` → `updateAutoCaps` | `getCursorCapsMode` (blocking call into the app) on every cursor change while typing English | Keep a cached window of up to 64 characters before the cursor, updated by NexBoard's own commits and deletes. Compute caps from it with `TextUtils.getCapsMode(cache, cache.length, reqModes)` using the field's caps flags. If `onUpdateSelection` reports a position NexBoard did not cause, mark the cache stale and refresh it once, 100 ms later. The same cache serves `currentWordContext()` (no `getTextBeforeCursor(64)` per key). |
+| B8 | `NexBoardImeService.deleteBackward` | `getSelectedText` + `getTextBeforeCursor` on every delete and every repeat (50 ms) | Skip `getSelectedText` when `hasSelection` is false (already tracked in `onUpdateSelection`); use the cache from B7 for the text before the cursor. |
 
 Check (all three on the S25 Ultra):
 - Developer options → Profile HWUI rendering → "On screen as bars". Type a long sentence fast in WhatsApp: no bar above the horizontal line while typing.
@@ -127,7 +127,7 @@ Check (all three on the S25 Ultra):
 | C5 | `KeyboardView.handleDown` rolling commit | a new finger commits letter keys held by other fingers | Keep. Same as the reference. | — |
 | C6 | Touch thresholds | `deleteSwipeThreshold` 48 dp, touch slop from `ViewConfiguration` | Keep: they are already in dp. Never add raw-pixel thresholds. | The reference uses raw pixels for its space and delete slides, which behave differently on every screen density. |
 
-Debug aid (add, off by default): a developer setting "Log taps" that logs each tap as `x, y, key chosen, key under the down point, down-to-up ms` under logcat tag `BartaTaps`. Use it to find which keys get mixed up.
+Debug aid (add, off by default): a developer setting "Log taps" that logs each tap as `x, y, key chosen, key under the down point, down-to-up ms` under logcat tag `NexBoardTaps`. Use it to find which keys get mixed up.
 
 Check: 50 fast taps on space with a slight sideways drift: 50 spaces, no language switch, no slide box flashing. A slow slide across most of the space bar still switches language.
 
@@ -137,7 +137,7 @@ Check: 50 fast taps on space with a slight sideways drift: 50 spaces, no languag
 
 The user's three problems, in their order: (1) next words do not come, (2) no help when a letter is mistyped, (3) the order is wrong. Missing words were not named, but D4 also fixes them.
 
-What Barta does today (v0.6.8, `suggest/`):
+What NexBoard does today (v0.6.8, `suggest/`):
 - `WordList` holds `assets/words_bn.txt` / `words_en.txt`: 30,000 words each, from film subtitles (hermitdave/FrequencyWords, OpenSubtitles 2018, CC BY-SA 4.0), most frequent first. Score of a built-in word: `1,000,000 / (rank + 100)`.
 - `UserDictionary` learns every finished word (`learnCurrentWord` before space, Enter or punctuation) and every picked suggestion, plus the pair "previous word → word". Score: `+3,000` per time typed, `+20,000` per time the pair was typed.
 - Next word (nothing typed after a space) comes only from the user's own learned pairs, and only when "personalized" is on. There are no built-in pairs.
@@ -150,7 +150,7 @@ Causes:
 | Id | Where | Change |
 |---|---|---|
 | D1 | `Suggester` | Runs off the main thread, debounced (B1). |
-| D2 | new `suggest/BanglaText.kt` | One `normalize(word)` used everywhere: loading word and pair lists, the typed prefix, `UserDictionary.learn`, and every lookup. Rules: Unicode NFC (keeps ড় ঢ় য় as letter + nukta, the form Barta already types and stores; makes ো ৌ single code points); one apostrophe form ('). For matching only, also drop ZWJ / ZWNJ from the lookup key; the word itself is stored and shown as typed. Text typed by other keyboards (precomposed U+09DF) then matches. |
+| D2 | new `suggest/BanglaText.kt` | One `normalize(word)` used everywhere: loading word and pair lists, the typed prefix, `UserDictionary.learn`, and every lookup. Rules: Unicode NFC (keeps ড় ঢ় য় as letter + nukta, the form NexBoard already types and stores; makes ো ৌ single code points); one apostrophe form ('). For matching only, also drop ZWJ / ZWNJ from the lookup key; the word itself is stored and shown as typed. Text typed by other keyboards (precomposed U+09DF) then matches. |
 | D3 | `Suggester.suggest`, new `suggest/TypoVariants.kt` | Help for a mistyped letter, see D3 below. Suggestions only, never automatic replacement. |
 | D4 | `assets/words_bn.txt`, `words_en.txt`, new `tools/build_wordlists.py` | New, bigger lists with a better order, see D4/D5 below. |
 | D5 | new `assets/pairs_bn.txt`, `pairs_en.txt`, new `suggest/PairList.kt` | Built-in next words, see D4/D5 below. |
@@ -173,7 +173,7 @@ Applies when the typed prefix has 2 or more characters (after D2).
 3. For each variant, `WordList.complete(variant, 8)` and the user's words starting with it. Score each found word as in D7, then divide by 4. A word that already matches the exact prefix keeps its exact score (no double counting).
 4. Merge with the exact-prefix results and sort. The typed text itself is never shown as a suggestion (as now).
 
-Neighbours come from Barta's own layout data (the key rows `LayoutFactory` builds for `BanglaProbhatLanguage` and `EnglishLanguage`), computed once per layout and cached. Must run under 5 ms per request on the background thread; check with `SystemClock.elapsedRealtimeNanos()` in a debug log.
+Neighbours come from NexBoard's own layout data (the key rows `LayoutFactory` builds for `BanglaProbhatLanguage` and `EnglishLanguage`), computed once per layout and cached. Must run under 5 ms per request on the background thread; check with `SystemClock.elapsedRealtimeNanos()` in a debug log.
 
 Check: type "আমী" → "আমি" is in the three slots. Type "শরকার" → "সরকার" is in the three slots. Type "কর" → normal completions still come first.
 
@@ -242,8 +242,8 @@ Decided by the user (2026-12-19): today all settings sit on one long page of car
 ### E1. Structure
 
 Main page, top to bottom:
-1. Title "Barta" (28 sp, bold) and the subtitle (as now).
-2. Status card: the status line (as `updateStatus` now). Only while Barta is not the current keyboard, the needed button under it ("1. Enable Barta" or "2. Switch to Barta"), filled accent. When Barta is current: a green dot and "Barta is your current keyboard", no buttons.
+1. Title "NexBoard" (28 sp, bold) and the subtitle (as now).
+2. Status card: the status line (as `updateStatus` now). Only while NexBoard is not the current keyboard, the needed button under it ("1. Enable NexBoard" or "2. Switch to NexBoard"), filled accent. When NexBoard is current: a green dot and "NexBoard is your current keyboard", no buttons.
 3. "Try typing here" field (the current test field).
 4. One rounded card listing the groups. Each row: a 40 dp round icon tile, title (16 sp), one-line summary (13 sp, grey), and a › chevron. Tap opens the group page.
 5. Footer: "Version x.y.z" (as now).
@@ -294,11 +294,11 @@ A later phase adds its own group row the same way (Sync in phase 7: sync token, 
 | Danger text (Clear dictionary, Remove key, Reset) | new `settings_danger` #EF9A9A |
 | Switch off track | new `settings_switch_off` #3A3D4D |
 
-- In `themes.xml`, add `materialAlertDialogTheme` → a new `ThemeOverlay.Barta.Dialog` (parent `ThemeOverlay.Material3.MaterialAlertDialog`) with `colorSurface` = `settings_raised`, `colorOnSurface` = `settings_text`, `colorPrimary` = `settings_accent`, so every dialog is dark. Build all dialogs with `MaterialAlertDialogBuilder`.
+- In `themes.xml`, add `materialAlertDialogTheme` → a new `ThemeOverlay.NexBoard.Dialog` (parent `ThemeOverlay.Material3.MaterialAlertDialog`) with `colorSurface` = `settings_raised`, `colorOnSurface` = `settings_text`, `colorPrimary` = `settings_accent`, so every dialog is dark. Build all dialogs with `MaterialAlertDialogBuilder`.
 - Set `android:windowLightStatusBar` and `android:windowLightNavigationBar` to false (light icons on the dark bars).
 - Text fields inside dialogs: `TextInputLayout` outlined style, box stroke accent when focused, text `settings_text`, hint `settings_subtext`.
 - Group icons: vector drawables from Google's Material Symbols (Apache-2.0), outlined, tinted accent: palette (Appearance & layout), keyboard (Keys), spellcheck (Text correction), mic or `ic_ai` (Voice & AI), `ic_clipboard` (Clipboard), tune (Advanced). Add the licence line to `docs/ARCHITECTURE.md`.
-- No white or light surface anywhere in the app (the system's own "Enable" and keyboard-picker screens are not Barta's and stay as they are).
+- No white or light surface anywhere in the app (the system's own "Enable" and keyboard-picker screens are not NexBoard's and stay as they are).
 
 ### E5. Check
 
@@ -312,17 +312,17 @@ A later phase adds its own group row the same way (Sync in phase 7: sync token, 
 
 ## Part F: key positions matched to Likhun (the user's main typing problem)
 
-Added 2026-12-19 (second session). The user's words: typing in Barta has many mistakes although they type normally; on their old keyboard **Likhun** (`D:\keyboards\likhun`) the same typing is perfect. Likhun is the reference for typing feel. Ridmik stays the reference for the look.
+Added 2026-12-19 (second session). The user's words: typing in NexBoard has many mistakes although they type normally; on their old keyboard **Likhun** (`D:\keyboards\likhun`) the same typing is perfect. Likhun is the reference for typing feel. Ridmik stays the reference for the look.
 
-Why Likhun is accurate: its touch code is AOSP LatinIME, almost unchanged. Barta already follows the same rules (commit on release, 8 dp hysteresis, rolling commit, gaps go to the nearest key; see C4, C5). On the Probhat layout Likhun has no proximity correction (`enableProximityCharsCorrection` is set only for the English `alphabet` element), and its autocorrect is off by default. So nothing on Likhun quietly fixes Bangla typos: its accuracy comes from where the keys are. Barta's third row is in a different place.
+Why Likhun is accurate: its touch code is AOSP LatinIME, almost unchanged. NexBoard already follows the same rules (commit on release, 8 dp hysteresis, rolling commit, gaps go to the nearest key; see C4, C5). On the Probhat layout Likhun has no proximity correction (`enableProximityCharsCorrection` is set only for the English `alphabet` element), and its autocorrect is off by default. So nothing on Likhun quietly fixes Bangla typos: its accuracy comes from where the keys are. NexBoard's third row is in a different place.
 
 Measured (facts only, no code copied): Likhun `res/xml/rows_bangla_provat.xml`, `rows_qwerty.xml`; the Ridmik screenshots in `Reference/` show the same widths.
 
-| Row | Likhun / Ridmik | Barta v0.6.8 | Effect |
+| Row | Likhun / Ridmik | NexBoard v0.6.8 | Effect |
 |---|---|---|---|
 | Bangla row 1 (12 keys) | 8.33 % each | same | none |
 | Bangla row 2 (9 keys) | 10 % each, starts at 5 % | same (0.5 spacers) | none |
-| Bangla row 3 | shift 14 %, 9 keys at 8 %, ⌫ 14 % | shift 10 %, 9 keys at 8.33 %, ⌫ 15 % | keys sit left: য় 3.8 % (about 16 dp on the S25, half a key), শ 3.5 %, চ 3.2 %, আ 2.8 % … ্ 1.2 %. A tap on the centre of Likhun's য় lands on the right edge of Barta's য়, so a small drift right types শ (and শ→চ, চ→আ, আ→ব) |
+| Bangla row 3 | shift 14 %, 9 keys at 8 %, ⌫ 14 % | shift 10 %, 9 keys at 8.33 %, ⌫ 15 % | keys sit left: য় 3.8 % (about 16 dp on the S25, half a key), শ 3.5 %, চ 3.2 %, আ 2.8 % … ্ 1.2 %. A tap on the centre of Likhun's য় lands on the right edge of NexBoard's য়, so a small drift right types শ (and শ→চ, চ→আ, আ→ব) |
 | English row 1 / row 2 | 10 % each; row 2 starts at 5 % | same | none |
 | English row 3 | shift 15 %, 7 keys at 10 %, ⌫ 15 % | shift 13 %, 7 keys at 10 %, ⌫ 17 % | z … m sit 2 % (about 8 dp) left |
 
@@ -333,24 +333,24 @@ Measured (facts only, no code copied): Likhun `res/xml/rows_bangla_provat.xml`, 
 - The user agreed (2026-12-19) that ⌫ gets a little narrower (Bangla 15 % → 14 %, English 17 % → 15 %). The ⌫ swipe-left (Delete all) keeps its 48 dp threshold.
 - Nothing else changes: same keys, labels, hints, order, font.
 - Check on the S25: hold each third-row key and compare the box centres with the Likhun numbers above (within 1 dp). Then the user types a few Bangla lines with many য়, শ, চ, আ, ব.
-- Checked 2026-12-20 on the TECNO KL4 (360 dp wide), v0.7.0: adb taps on the centres of Likhun's third-row keys typed য় শ চ আ ব ন ম ৃ ্ and z x c v b n m, each within 1.2 dp of Barta's key centre (before: up to about 14 dp off on this phone). Still to do: the user types normally, then read the `BartaTaps` log.
+- Checked 2026-12-20 on the TECNO KL4 (360 dp wide), v0.7.0: adb taps on the centres of Likhun's third-row keys typed য় শ চ আ ব ন ম ৃ ্ and z x c v b n m, each within 1.2 dp of NexBoard's key centre (before: up to about 14 dp off on this phone). Still to do: the user types normally, then read the `NexBoardTaps` log.
 
 ### F2. Tap log (v0.7.0, with F1) — built 2026-12-20
 
-The debug "Log taps" setting from Part C (off by default, tag `BartaTaps`: x, y, key chosen, key under the down point, down-to-up ms). Build it with F1, before Part E: put it on the current settings page for now and move it to Advanced when Part E is built. It shows whether mistakes still drift to one side after F1.
+The debug "Log taps" setting from Part C (off by default, tag `NexBoardTaps`: x, y, key chosen, key under the down point, down-to-up ms). Build it with F1, before Part E: put it on the current settings page for now and move it to Advanced when Part E is built. It shows whether mistakes still drift to one side after F1.
 
-Built as: Settings → Advanced → Log taps (key `log_taps`). One line per tap: `tap|roll|popup:<choice>|slide|switch|swipe key='…' down='…' row=N at=x,y up=x,y dx=… dy=… ms=…` (dp from the keyboard's top left; dx/dy = down point minus the chosen key's centre). Read it with `adb logcat -s BartaTaps`. A `popup:` line with a short `ms` means a long press that was meant as a tap.
+Built as: Settings → Advanced → Log taps (key `log_taps`). One line per tap: `tap|roll|popup:<choice>|slide|switch|swipe key='…' down='…' row=N at=x,y up=x,y dx=… dy=… ms=…` (dp from the keyboard's top left; dx/dy = down point minus the chosen key's centre). Read it with `adb logcat -s NexBoardTaps`. A `popup:` line with a short `ms` means a long press that was meant as a tap.
 
 ### F3. Keyboard height (waits for the user's screenshots)
 
-Likhun's default height is 205.6 dp (`config_default_keyboard_height`); Barta at 80 % with the number row is about 250 dp, so Barta's rows are taller and sit differently up and down. Do not change it yet: the user may have changed the height in Likhun. If the user sends screenshots of Likhun on the S25 (Probhat page and English page), measure the row heights and gaps from them and offer the matching "Keyboard height" value (or new defaults) to the user.
+Likhun's default height is 205.6 dp (`config_default_keyboard_height`); NexBoard at 80 % with the number row is about 250 dp, so NexBoard's rows are taller and sit differently up and down. Do not change it yet: the user may have changed the height in Likhun. If the user sends screenshots of Likhun on the S25 (Probhat page and English page), measure the row heights and gaps from them and offer the matching "Keyboard height" value (or new defaults) to the user.
 
 ### Open questions (ask the user when F1 is done)
 
 1. Is Likhun still on the S25? If yes: two screenshots (Probhat and English pages) for F3.
-2. In Likhun, a long press on র gives ্র, র্, ৰ, ৱ, র‍্য, and on এ gives ঞ. Barta's র gives only ড়. Did the user use these? If yes, add them to Barta's র popup (after the hint).
+2. In Likhun, a long press on র gives ্র, র্, ৰ, ৱ, র‍্য, and on এ gives ঞ. NexBoard's র gives only ড়. Did the user use these? If yes, add them to NexBoard's র popup (after the hint).
 
-Not needed (user, 2026-12-19): phonetic / Banglish. Barta keeps only English and direct Bangla (Probhat), as in the handoff.
+Not needed (user, 2026-12-19): phonetic / Banglish. NexBoard keeps only English and direct Bangla (Probhat), as in the handoff.
 
 ---
 

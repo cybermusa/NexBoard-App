@@ -11,7 +11,7 @@
     <!-- "Update" in settings: hands the new version to Android's installer, which asks the user. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
-    <!-- Lets Barta find the phone's speech recognition service (fast voice typing, Android 11+). -->
+    <!-- Lets NexBoard find the phone's speech recognition service (fast voice typing, Android 11+). -->
     <queries>
         <intent>
             <action android:name="android.speech.RecognitionService" />
@@ -19,7 +19,7 @@
     </queries>
 
     <!-- No Android backup or device transfer: learned words and keys leave the phone only through
-         Barta's own backup file (package backup), which the user starts and can lock. -->
+         NexBoard's own backup file (package backup), which the user starts and can lock. -->
     <application
         android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
@@ -28,7 +28,7 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:label="@string/app_name"
         android:supportsRtl="true"
-        android:theme="@style/Theme.Barta">
+        android:theme="@style/Theme.NexBoard">
 
         <activity
             android:name=".settings.SettingsActivity"
@@ -68,7 +68,7 @@
         </provider>
 
         <service
-            android:name=".ime.BartaImeService"
+            android:name=".ime.NexBoardImeService"
             android:exported="true"
             android:label="@string/ime_name"
             android:permission="android.permission.BIND_INPUT_METHOD">

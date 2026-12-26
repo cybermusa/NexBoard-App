@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.Barta" parent="Theme.Material3.Dark.NoActionBar">
+    <style name="Theme.NexBoard" parent="Theme.Material3.Dark.NoActionBar">
         <item name="colorPrimary">@color/settings_accent</item>
         <item name="colorOnPrimary">@color/settings_on_accent</item>
         <item name="colorSecondary">@color/settings_accent</item>
@@ -15,11 +15,11 @@
         <item name="colorOnSurface">@color/settings_text</item>
         <item name="colorOnSurfaceVariant">@color/settings_subtext</item>
         <item name="colorOutline">@color/settings_subtext</item>
-        <item name="materialAlertDialogTheme">@style/ThemeOverlay.Barta.Dialog</item>
+        <item name="materialAlertDialogTheme">@style/ThemeOverlay.NexBoard.Dialog</item>
     </style>
 
     <!-- Every dialog dark, in the keyboard's navy colours (spec E4). -->
-    <style name="ThemeOverlay.Barta.Dialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">
+    <style name="ThemeOverlay.NexBoard.Dialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">
         <item name="colorSurface">@color/settings_raised</item>
         <item name="colorSurfaceContainerHigh">@color/settings_raised</item>
         <item name="colorOnSurface">@color/settings_text</item>
