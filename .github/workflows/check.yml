@@ -16,12 +16,13 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
-      - name: Build old (v0.8.58) and new APK with the same throwaway debug key
+      - name: Build APK
+        run: bash gradlew -q assembleDebug && cp app/build/outputs/apk/debug/*.apk /tmp/new.apk
+      - name: Unit tests
         run: |
-          git worktree add /tmp/old 4fc09e5
-          (cd /tmp/old && bash gradlew -q assembleDebug) && cp /tmp/old/app/build/outputs/apk/debug/*.apk /tmp/old.apk
-          bash gradlew -q assembleDebug && cp app/build/outputs/apk/debug/*.apk /tmp/new.apk
-          echo "APKS OK"
+          bash gradlew testDebugUnitTest > /tmp/unit.log 2>&1 || true
+          grep -E 'tests completed| FAILED$|^BUILD|^e: ' /tmp/unit.log || tail -20 /tmp/unit.log
+          grep -h -E 'PICK |SmartTouch' app/build/test-results/testDebugUnitTest/*.xml | head -20
       - name: Upgrade on an emulator
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -36,28 +37,34 @@ jobs:
           echo "BOOTED"
           sleep 20
           ID=com.cybermusa.nexboard/com.barta.keyboard.ime.BartaImeService
-          state() {
-            echo "== $1"
-            echo -n "default: "; adb shell settings get secure default_input_method
-            echo -n "enabled: "; adb shell ime list -s | tr '\n' ' '; echo
-            echo -n "launcher: "; adb shell cmd package query-activities --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER | grep nexboard
+          tap() { adb shell input tap $1 $2; sleep 1; }
+          field() { adb shell uiautomator dump /sdcard/u.xml > /dev/null; adb shell cat /sdcard/u.xml | tr '>' '\n' | grep -i 'EditText' | grep -o 'text="[^"]*"' | head -1; }
+          run() {
+            adb uninstall com.cybermusa.nexboard > /dev/null 2>&1 || true
+            adb install /tmp/new.apk
+            if [ "$1" = bn ]; then
+              echo '<map><string name="language_id">bn_phonetic</string></map>' > /tmp/p.xml
+              adb push /tmp/p.xml /data/local/tmp/p.xml > /dev/null
+              adb shell run-as com.cybermusa.nexboard sh -c "'mkdir -p shared_prefs && cp /data/local/tmp/p.xml shared_prefs/barta_settings.xml'"
+            fi
+            for i in $(seq 1 20); do adb shell ime list -a -s | grep -q nexboard && break; sleep 3; done
+            adb shell ime enable $ID && adb shell ime set $ID
+            adb shell am force-stop com.google.android.apps.messaging
+            adb shell am start -a android.intent.action.SENDTO -d sms:555$2
+            sleep 10; tap 150 607; sleep 15
           }
-          adb install /tmp/old.apk
-          for i in $(seq 1 20); do adb shell ime list -a -s | grep -q nexboard && break; sleep 3; done
-          echo "installed: $(adb shell ime list -a -s | grep nexboard)"
-          adb shell ime enable $ID && adb shell ime set $ID
-          sleep 5; state BEFORE
           adb logcat -c
-          adb install -r /tmp/new.apk
-          sleep 15; state AFTER
-          echo "installed: $(adb shell ime list -a -s | grep nexboard)"
-          adb shell am start -a android.intent.action.SENDTO -d sms:5551234
-          sleep 12
-          adb shell input tap 150 607
-          sleep 8
-          echo "== KEYBOARD"
-          adb shell dumpsys input_method | grep -E 'mCurMethodId|mCurId=|mInputShown' | head -5
-          adb logcat -d | grep -E -A8 'FATAL EXCEPTION' | head -40 || true
+          run en 1111
+          tap 144 488; tap 190 530; tap 61 488
+          echo "EN edge of w after th: $(field)"
+          tap 175 613; tap 144 488; tap 190 530; tap 49 488
+          echo "EN middle of w after th: $(field)"
+          run bn 2222
+          tap 255 572; tap 206 488; tap 44 530
+          echo "BN edge of a after mu: $(field)"
+          tap 33 530
+          echo "BN then a: $(field)"
           echo "crashes: $(adb logcat -d | grep -c 'FATAL EXCEPTION')"
+          adb logcat -d | grep -E -A8 'FATAL EXCEPTION' | head -40 || true
           adb exec-out screencap -p > /tmp/after.png
           echo "SHOTBEGIN after.png"; base64 -w 1000 /tmp/after.png; echo "SHOTEND"

@@ -45,6 +45,9 @@ class KeyboardView(context: Context) : View(context) {
         /** Finger went down on a key: play vibration and sound. */
         fun onKeyPressFeedback(key: Key)
 
+        /** Smart touch: the letter meant by a press near the edge of [hit], next to the [near] letters. */
+        fun smartLetter(hit: Char, near: List<Char>): Char = hit
+
         /** A key was activated. [text] is the resolved text for CHAR, SPACE and TAB keys. */
         fun onKeyTap(key: Key, text: String)
 
@@ -269,6 +272,34 @@ class KeyboardView(context: Context) : View(context) {
             }
         }
         return best
+    }
+
+    /** The letter of a key that types one of a to z, or null. */
+    private fun letterOf(pk: PlacedKey): Char? =
+        pk.key.takeIf { it.code == KeyCode.CHAR }?.output?.singleOrNull()?.lowercaseChar()?.takeIf { it in 'a'..'z' }
+
+    /**
+     * Smart touch: the neighbouring key meant by a press at [x], [y] on [hit], or null to keep
+     * [hit]. Only the outer quarter of a key is in doubt.
+     */
+    private fun smartKey(hit: PlacedKey, x: Float, y: Float): PlacedKey? {
+        val pressed = letterOf(hit) ?: return null
+        val r = hit.rect
+        val edgeX = r.width() * TOUCH_EDGE
+        val edgeY = r.height() * TOUCH_EDGE
+        val near = ArrayList<PlacedKey>(2)
+        if (x < r.left + edgeX) placed.lastOrNull { it.row == hit.row && it.rect.right <= r.left }?.let { near += it }
+        if (x > r.right - edgeX) placed.firstOrNull { it.row == hit.row && it.rect.left >= r.right }?.let { near += it }
+        val row = when {
+            y < r.top + edgeY -> hit.row - 1
+            y > r.bottom - edgeY -> hit.row + 1
+            else -> -1
+        }
+        if (row in rowBands.indices) findKey(x, (rowBands[row][0] + rowBands[row][1]) / 2)?.let { near += it }
+        val letters = near.mapNotNull(::letterOf)
+        if (letters.isEmpty()) return null
+        val meant = listener?.smartLetter(pressed, letters) ?: return null
+        return if (meant == pressed) null else near.firstOrNull { letterOf(it) == meant }
     }
 
     // ---------------------------------------------------------------- drawing
@@ -547,6 +578,8 @@ class KeyboardView(context: Context) : View(context) {
         /** The key first hit; [pk] changes when the finger slides to another key. */
         val downKey = pk
         var mode = Mode.NORMAL
+        /** Smart touch gave this press to a neighbour: a still finger stays on it. */
+        var adjusted = false
         var lastX = downX
         var lastY = downY
         var spaceSwiped = false
@@ -638,8 +671,11 @@ class KeyboardView(context: Context) : View(context) {
             if (code != KeyCode.CHAR || !settings.keyPopup) invalidate()
         }
         if (generation != layoutGeneration) return
-        val pk = findKey(x, y) ?: return
+        val hit = findKey(x, y) ?: return
+        val meant = smartKey(hit, x, y)
+        val pk = meant ?: hit
         val p = Pointer(pk, x, y)
+        p.adjusted = meant != null
         pointers[id] = p
         val key = pk.key
         // The preview first, then vibration and sound (spec B3): the preview's first frame matters most.
@@ -729,6 +765,10 @@ class KeyboardView(context: Context) : View(context) {
                         invalidate()
                     }
                 } else if (key.code == KeyCode.CHAR) {
+                    if (p.adjusted) {
+                        if (abs(x - p.downX) <= touchSlop && abs(y - p.downY) <= touchSlop) return
+                        p.adjusted = false
+                    }
                     val nk = findKey(x, y) ?: return
                     if (nk !== p.pk && nk.key.code == KeyCode.CHAR && movedOffKey(p.pk, x, y)) {
                         val wasPressed = drawnPressed(p)
@@ -1054,6 +1094,8 @@ class KeyboardView(context: Context) : View(context) {
     companion object {
         private const val REPEAT_START_MS = 400L
         private const val REPEAT_INTERVAL_MS = 50L
+        /** Smart touch looks at presses this far in from a key's edge, as a share of the key. */
+        private const val TOUCH_EDGE = 0.25f
         private const val HYSTERESIS_DP = 8f
         /** The page keys: they switch on press. A slide on to a character starts this far past the key. */
         private val PAGE_KEYS = setOf(KeyCode.TO_SYMBOLS, KeyCode.TO_SYMBOLS_2, KeyCode.TO_ALPHA)

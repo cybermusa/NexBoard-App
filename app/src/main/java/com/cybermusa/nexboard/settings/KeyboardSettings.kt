@@ -54,6 +54,8 @@ data class KeyboardSettings(
     val phoneticFix: Boolean = true,
     /** English: put a typing slip right after a space. */
     val autoCorrect: Boolean = true,
+    /** A press near the edge of a key goes to the letter the word very likely goes on with. */
+    val smartTouch: Boolean = true,
     val clipboardKeep: ClipKeep = ClipKeep.DAY,
     val showSuggestions: Boolean = true,
     val personalizedSuggestions: Boolean = true,
@@ -94,6 +96,7 @@ data class KeyboardSettings(
         const val BANGLA_TYPING = "bangla_typing"
         const val PHONETIC_FIX = "phonetic_fix"
         const val AUTOCORRECT = "autocorrect"
+        const val SMART_TOUCH = "smart_touch"
         const val CLIPBOARD_KEEP = "clipboard_keep"
         const val SHOW_SUGGESTIONS = "show_suggestions"
         const val PERSONALIZED_SUGGESTIONS = "personalized_suggestions"
@@ -136,6 +139,7 @@ data class KeyboardSettings(
                 banglaTyping = BanglaTyping.entries.firstOrNull { it.name == p.getString(BANGLA_TYPING, null) } ?: d.banglaTyping,
                 phoneticFix = p.getBoolean(PHONETIC_FIX, d.phoneticFix),
                 autoCorrect = p.getBoolean(AUTOCORRECT, d.autoCorrect),
+                smartTouch = p.getBoolean(SMART_TOUCH, d.smartTouch),
                 clipboardKeep = ClipKeep.entries.firstOrNull { it.name == p.getString(CLIPBOARD_KEEP, null) } ?: d.clipboardKeep,
                 showSuggestions = p.getBoolean(SHOW_SUGGESTIONS, d.showSuggestions),
                 personalizedSuggestions = p.getBoolean(PERSONALIZED_SUGGESTIONS, d.personalizedSuggestions),

@@ -53,6 +53,7 @@ import com.cybermusa.nexboard.panel.PanelActions
 import com.cybermusa.nexboard.panel.VoicePanelView
 import com.cybermusa.nexboard.settings.KeyboardSettings
 import com.cybermusa.nexboard.settings.SettingsActivity
+import com.cybermusa.nexboard.suggest.SmartTouch
 import com.cybermusa.nexboard.suggest.Suggester
 import com.cybermusa.nexboard.suggest.TextShortcuts
 import com.cybermusa.nexboard.suggest.WordContext
@@ -315,6 +316,7 @@ open class NexBoardImeService : InputMethodService(), KeyboardView.Listener, Pan
         lastFix = null
         language = LanguageRegistry.current(settings)
         if (language.phonetic) suggestThread.execute { suggester.prepareSounds() }
+        if (settings.smartTouch) suggestThread.execute { suggester.prepareTouch() }
         if (emojiSearch != null) {
             emojiSearch = null
             showSearchBar()
@@ -470,6 +472,18 @@ open class NexBoardImeService : InputMethodService(), KeyboardView.Listener, Pan
     }
 
     // ---------------------------------------------------------------- KeyboardView.Listener
+
+    override fun smartLetter(hit: Char, near: List<Char>): Char {
+        if (!settings.smartTouch || page != KeyboardPage.ALPHA || emojiSearch != null || !editor.suggestionsAllowed) return hit
+        val byLetters = activeLanguage.phonetic
+        val prefix = when {
+            byLetters -> phonetic.letters
+            activeLanguage.id == "en" -> currentWordContext()?.prefix.orEmpty()
+            else -> return hit
+        }
+        if (!prefix.all { it in 'a'..'z' || it in 'A'..'Z' }) return hit
+        return SmartTouch.pick(prefix.lowercase(), hit, near) { suggester.touchWeight(it, byLetters) }
+    }
 
     override fun onKeyPressFeedback(key: Key) {
         val kv = keyboardView ?: return
