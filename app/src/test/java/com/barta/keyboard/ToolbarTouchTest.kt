@@ -7,7 +7,7 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.View.MeasureSpec
 import android.view.ViewGroup
-import com.barta.keyboard.keyboard.KeyboardStyle
+import com.barta.keyboard.settings.KeyboardStyle
 import com.barta.keyboard.keyboard.KeyboardTheme
 import com.barta.keyboard.toolbar.ToolbarButton
 import com.barta.keyboard.toolbar.ToolbarView
