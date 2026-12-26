@@ -43,7 +43,7 @@ class ShotsTest {
         File("build/shots/$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
-    private fun keyboard(name: String, night: Boolean, prefs: Map<String, Any>, open: Int? = null, clips: List<String> = emptyList()) {
+    private fun keyboard(name: String, night: Boolean, prefs: Map<String, Any>, open: Int? = null, clips: List<String> = emptyList(), tile: String? = null, symbols: Boolean = false) {
         try {
             RuntimeEnvironment.setQualifiers(if (night) "+night" else "+notnight")
             KeyboardSettings.prefs(app).edit().clear().apply {
@@ -61,6 +61,20 @@ class ShotsTest {
             if (open != null) {
                 all(root).first { it.contentDescription == app.getString(open) }.performClick()
                 idle()
+            }
+            if (tile != null) {
+                var v: View = all(root).filterIsInstance<TextView>().first { it.text.toString() == tile }
+                while (!v.hasOnClickListeners()) v = v.parent as View
+                v.performClick()
+                idle()
+            }
+            if (symbols) {
+                val keys = all(root).filterIsInstance<com.cybermusa.nexboard.keyboard.KeyboardView>().first()
+                val t = android.os.SystemClock.uptimeMillis()
+                for (action in listOf(android.view.MotionEvent.ACTION_DOWN, android.view.MotionEvent.ACTION_UP)) {
+                    keys.dispatchTouchEvent(android.view.MotionEvent.obtain(t, t + 30, action, keys.width * 0.07f, keys.height - 40f, 0))
+                    idle()
+                }
             }
             val w = root.width
             root.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
@@ -82,14 +96,15 @@ class ShotsTest {
     @Test fun k2() = keyboard("kb-material-dark", true, english + (KeyboardSettings.MATERIAL_NUMBER_ROW to true))
     @Test fun k3() = keyboard("kb-navy", true, english + (KeyboardSettings.STYLE to "DEFAULT"))
     @Test fun k4() = keyboard("kb-bangla", true, mapOf(KeyboardSettings.STYLE to "DEFAULT", KeyboardSettings.LANGUAGE_ID to "bn_probhat", KeyboardSettings.BANGLA_TYPING to "PROBHAT"))
-    @Test fun p1() = keyboard("panel-emoji", true, english, R.string.toolbar_emoji)
+    @Test fun p1() = keyboard("panel-emoji", true, english, R.string.toolbar_menu, tile = "Emoji")
     @Test fun p2() = keyboard(
         "panel-clipboard", true, english, R.string.toolbar_clipboard,
         listOf("See you at 5 pm", "আগামীকাল সকালে দেখা হবে", "https://github.com/cybermusa/NexBoard-App", "Thank you so much!"),
     )
     @Test fun p3() = keyboard("panel-edit", true, english, R.string.toolbar_text_edit)
     @Test fun p4() = keyboard("panel-menu", true, english, R.string.toolbar_menu)
-    @Test fun p5() = keyboard("panel-numpad", true, english, R.string.toolbar_numpad)
+    @Test fun p5() = keyboard("panel-numpad", true, english, R.string.toolbar_menu, tile = "Number pad")
+    @Test fun p7() = keyboard("kb-symbols", true, english, symbols = true)
     @Test fun p6() = keyboard("panel-ai", true, english, R.string.toolbar_ai)
 
     private fun settings(name: String, label: String?) {

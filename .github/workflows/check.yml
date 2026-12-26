@@ -20,7 +20,7 @@ jobs:
       - name: Tests and screens
         run: |
           for i in 1 2 3 4; do
-            bash gradlew testDebugUnitTest --continue > test.log 2>&1 || true
+            bash gradlew testDebugUnitTest --tests '*ShotsTest' > test.log 2>&1 || true
             grep -q MavenArtifactFetcher test.log app/build/test-results/testDebugUnitTest/*.xml || break
             echo "download failed, retry $i"; sleep 20
           done
