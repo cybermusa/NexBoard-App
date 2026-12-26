@@ -45,8 +45,6 @@ interface PanelActions {
     fun openSettings()
     /** The text the ✨ button works on: the selection, or the text before the cursor. */
     fun aiSource(): AiSource?
-    /** The copied text, for "Reply to copied message"; null when there is none or it is a password. */
-    fun copiedMessage(): String?
     /** Replaces [source] with [text]; false when the field changed meanwhile. */
     fun replaceAiSource(source: AiSource, text: String): Boolean
 }

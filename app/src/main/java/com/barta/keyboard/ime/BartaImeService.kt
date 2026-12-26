@@ -1297,14 +1297,6 @@ class BartaImeService : InputMethodService(), KeyboardView.Listener, PanelAction
         return AiSource(before, false, fieldToken)
     }
 
-    override fun copiedMessage(): String? {
-        val clip = clipboardManager?.primaryClip ?: return null
-        // Password managers mark their copies: those never go to the AI.
-        if (clip.description?.extras?.getBoolean("android.content.extra.IS_SENSITIVE") == true) return null
-        if (clip.itemCount == 0) return null
-        return clip.getItemAt(0).coerceToText(this)?.toString()?.trim()?.takeIf { it.isNotEmpty() }?.take(AI_MAX_CHARS)
-    }
-
     override fun replaceAiSource(source: AiSource, text: String): Boolean {
         val ic = currentInputConnection ?: return false
         endPhonetic()
