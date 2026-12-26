@@ -53,7 +53,7 @@ jobs:
           echo "installed: $(adb shell ime list -a -s | grep nexboard)"
           adb shell am start -a android.intent.action.SENDTO -d sms:5551234
           sleep 12
-          adb shell input tap 450 2250
+          adb shell input tap 150 607
           sleep 8
           echo "== KEYBOARD"
           adb shell dumpsys input_method | grep -E 'mCurMethodId|mCurId=|mInputShown' | head -5
