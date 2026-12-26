@@ -21,10 +21,10 @@ jobs:
         run: |
           for i in 1 2 3 4; do
             bash gradlew testDebugUnitTest --tests '*ShotsTest' > test.log 2>&1 || true
-            grep -q MavenArtifactFetcher test.log app/build/test-results/testDebugUnitTest/*.xml || break
+            { ls app/build/test-results/testDebugUnitTest/*.xml >/dev/null 2>&1 && ! grep -q MavenArtifactFetcher app/build/test-results/testDebugUnitTest/*.xml; } && break
             echo "download failed, retry $i"; sleep 20
           done
-          grep -E 'FAILED|tests completed|^BUILD|^e: ' test.log | head -40
+          grep -E 'FAILED|^BUILD|^e: |wrong' -A3 test.log | head -40
           grep -h -E '^(shot |FAIL |start |   )' app/build/test-results/testDebugUnitTest/*ShotsTest.xml | head -80
       - name: Images
         if: always()
