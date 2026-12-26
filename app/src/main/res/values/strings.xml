@@ -400,17 +400,9 @@
     <string name="problem_bad_file">This is not a NexBoard backup, or it is damaged</string>
     <string name="problem_failed">It did not work. Try again.</string>
     <string name="pref_clear_dictionary_confirm_sync">Delete every word NexBoard learned from your typing? The next sync also deletes them from Google Drive and your other phones. This cannot be undone.</string>
-    <!-- Settings: tiles, black and lime look -->
+    <!-- Settings: black and lime look -->
     <string name="status_active">Keyboard is active</string>
-    <string name="preview_label">Keyboard preview</string>
     <string name="tile_layout_title">Appearance</string>
-    <string name="tile_layout_summary">Theme, height, size</string>
-    <string name="tile_keys_summary">Popup, sound</string>
-    <string name="tile_text_summary">Suggestions</string>
-    <string name="tile_ai_summary">Voice typing, Gemini key, models</string>
-    <string name="tile_clipboard_summary">Keep time</string>
-    <string name="tile_backup_title">Backup</string>
-    <string name="tile_backup_summary">Google Drive</string>
     <string name="tile_spelling">Spelling fix</string>
     <string name="tile_hints">Hide hints</string>
     <string name="tile_enter">Always Enter</string>

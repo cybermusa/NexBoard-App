@@ -2,13 +2,10 @@ package com.barta.keyboard.settings
 
 import android.annotation.SuppressLint
 import android.content.Context
-import android.content.SharedPreferences
-import android.content.res.Resources
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
-import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.text.TextPaint
 import android.text.TextUtils
@@ -16,93 +13,12 @@ import android.util.TypedValue
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
-import android.view.ViewGroup
 import android.view.accessibility.AccessibilityNodeInfo
-import android.widget.FrameLayout
 import androidx.core.content.ContextCompat
 import androidx.core.content.res.ResourcesCompat
 import com.barta.keyboard.R
-import com.barta.keyboard.keyboard.KeyboardPage
-import com.barta.keyboard.keyboard.KeyboardTheme
-import com.barta.keyboard.keyboard.KeyboardView
-import com.barta.keyboard.keyboard.LayoutFactory
-import com.barta.keyboard.language.LanguageRegistry
 import kotlin.math.abs
 import kotlin.math.roundToInt
-
-/**
- * The real keyboard, drawn small, at the top of the settings. It takes no touches and follows
- * the theme, number row, height and letter size as they change.
- */
-@SuppressLint("ViewConstructor")
-class KeyboardPreview(context: Context, private val prefs: SharedPreferences) : FrameLayout(context) {
-
-    private val keys = KeyboardView(context)
-    private val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> update() }
-
-    init {
-        val d = resources.displayMetrics.density
-        keys.setPadding((2 * d).toInt(), (4 * d).toInt(), (2 * d).toInt(), (4 * d).toInt())
-        addView(keys, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
-        contentDescription = context.getString(R.string.preview_label)
-        importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_YES
-        keys.importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
-        clipToOutline = true
-        update()
-    }
-
-    /** Touches go to the page (so it scrolls), never to the keys. */
-    override fun onInterceptTouchEvent(ev: MotionEvent): Boolean = true
-
-    override fun onAttachedToWindow() {
-        super.onAttachedToWindow()
-        prefs.registerOnSharedPreferenceChangeListener(listener)
-        update()
-    }
-
-    override fun onDetachedFromWindow() {
-        prefs.unregisterOnSharedPreferenceChangeListener(listener)
-        super.onDetachedFromWindow()
-    }
-
-    private fun update() {
-        val settings = KeyboardSettings.load(context)
-        val theme = KeyboardTheme.of(context, settings.style)
-        val language = LanguageRegistry.current(settings)
-        keys.theme = theme
-        keys.settings = settings
-        keys.setKeyboardLayout(LayoutFactory.build(language, KeyboardPage.ALPHA, settings, false, false))
-        keys.spaceBarName = if (theme.material) language.nativeName else language.spaceBarName
-        val chosen = LanguageRegistry.chosen(settings)
-        keys.languageNames = chosen.map { it.nativeName }
-        keys.languageIndex = chosen.indexOf(language)
-        keys.rowHeightPx = rowHeight(settings, theme) * SCALE
-        background = GradientDrawable().apply {
-            cornerRadius = 14 * resources.displayMetrics.density
-            setColor(theme.background)
-        }
-        keys.invalidate()
-    }
-
-    /** The row height the keyboard itself uses in portrait (see the service's applySettingsToView). */
-    private fun rowHeight(settings: KeyboardSettings, theme: KeyboardTheme): Float {
-        val system = Resources.getSystem().displayMetrics
-        val screen = maxOf(system.heightPixels, system.widthPixels) / system.density
-        val rows = when {
-            !settings.showNumberRow -> 4.0f
-            theme.material -> 4.53f
-            settings.largeNumberRow -> 4.85f
-            else -> 4.60f
-        }
-        val base = (screen * if (settings.showNumberRow) 0.295f else 0.265f).coerceIn(210f, 270f)
-        val target = (base * settings.heightPortrait.coerceIn(50, 130) / 80f).coerceIn(170f, 310f)
-        return target / rows * resources.displayMetrics.density
-    }
-
-    private companion object {
-        const val SCALE = 0.72f
-    }
-}
 
 /**
  * A thick slider with its name and value written inside. Slide sideways to change the value by

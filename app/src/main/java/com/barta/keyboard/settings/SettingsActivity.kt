@@ -64,10 +64,6 @@ class SettingsActivity : AppCompatActivity(), SettingsHost {
     private lateinit var subContent: LinearLayout
 
     private val groupItems = LinkedHashMap<SettingsGroup, SettingsRows.ExpressiveItem>()
-    /** The status, preview and update cards; out of the way while searching. */
-    private lateinit var topBox: LinearLayout
-    /** The home tiles; search results are a list instead. */
-    private lateinit var tiles: View
     private var subRefreshers: List<() -> Unit> = emptyList()
     private var open: SettingsGroup? = null
     private var searchOpen = false
@@ -216,11 +212,7 @@ class SettingsActivity : AppCompatActivity(), SettingsHost {
             orientation = LinearLayout.VERTICAL
             setPadding(rows.dp(16), rows.dp(4), rows.dp(16), rows.dp(16))
         }
-        topBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        SettingsPages.top(this, topBox)
-        homeContent.addView(topBox)
-        tiles = HomeTiles(this, rows) { openGroup(it, animate = true) }.build()
-        homeContent.addView(tiles)
+        SettingsPages.top(this, homeContent)
 
         val groupsBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         for (g in SettingsGroup.entries) {
@@ -229,7 +221,6 @@ class SettingsActivity : AppCompatActivity(), SettingsHost {
             groupsBox.addView(item.card)
         }
         updateSegmentedCorners()
-        groupsBox.visibility = View.GONE
         homeContent.addView(groupsBox)
 
         emptySearchView = rows.text(getString(R.string.settings_search_empty), 14f, rows.subColor).apply {
@@ -332,10 +323,6 @@ class SettingsActivity : AppCompatActivity(), SettingsHost {
         }
         updateSegmentedCorners()
         emptySearchView.visibility = if (visibleCount == 0) View.VISIBLE else View.GONE
-        // Tiles while nothing is typed; while searching, a list, high enough to stay above the keyboard.
-        topBox.visibility = if (q.isEmpty()) View.VISIBLE else View.GONE
-        tiles.visibility = if (q.isEmpty()) View.VISIBLE else View.GONE
-        (groupItems.values.firstOrNull()?.card?.parent as? View)?.visibility = if (q.isEmpty()) View.GONE else View.VISIBLE
     }
 
     private fun updateSegmentedCorners() {
