@@ -43,11 +43,14 @@ jobs:
             echo -n "launcher: "; adb shell cmd package query-activities --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER | grep nexboard
           }
           adb install /tmp/old.apk
+          for i in $(seq 1 20); do adb shell ime list -a -s | grep -q nexboard && break; sleep 3; done
+          echo "installed: $(adb shell ime list -a -s | grep nexboard)"
           adb shell ime enable $ID && adb shell ime set $ID
           sleep 5; state BEFORE
           adb logcat -c
           adb install -r /tmp/new.apk
           sleep 15; state AFTER
+          echo "installed: $(adb shell ime list -a -s | grep nexboard)"
           adb shell am start -a android.intent.action.SENDTO -d sms:5551234
           sleep 12
           adb shell input tap 450 2250
