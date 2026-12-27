@@ -18,11 +18,6 @@ jobs:
           java-version: 17
       - name: Build APK
         run: bash gradlew -q assembleDebug && cp app/build/outputs/apk/debug/*.apk /tmp/new.apk
-      - name: Build next words
-        run: |
-          python3 tools/build_pairs_en_chat.py
-          gzip -9 -c app/src/main/assets/pairs_en.txt > /tmp/pairs.gz
-          echo "SHOTBEGIN pairs.gz"; base64 -w 1000 /tmp/pairs.gz; echo "SHOTEND"
       - name: Unit tests
         run: |
           bash gradlew testDebugUnitTest > /tmp/unit.log 2>&1 || true

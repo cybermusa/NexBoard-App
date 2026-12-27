@@ -22,6 +22,7 @@ from spylls.hunspell import Dictionary
 from build_wordlists import ASSETS, DATA, keep_en
 
 LOOK_AT = 250_000  # how far down wordfreq to look
+KEEP = 20_000  # AutoCorrect.COMMON
 # Spelled their own way, or too new for the sources.
 EXTRA = ["WhatsApp", "TikTok", "ChatGPT", "Gemini", "Gmail", "YouTube", "iPhone", "Wi-Fi", "screenshot",
          "screenshots", "vlog", "vlogs", "vlogger", "chatbot", "unfollow", "unfriend", "logout", "login",
@@ -81,11 +82,10 @@ def main():
             place = added.get(key, (w, rank.get(key, 30_000) * 1.3))[1]
             added[key] = (w, min(place, 30_000))
 
-    def place_of(i, w):
-        r = rank.get(w.lower())
-        return float(i) if r is None else ((i + 50) * (r + 50)) ** 0.5
-
-    everything = [(place_of(i, w), w) for i, w in enumerate(old)] + [(p, w) for w, p in added.values()]
+    # The most common words keep their places: autocorrect only ever writes one of these, and
+    # moving them would change what it does to Banglish ("jabo" became "jab").
+    everything = [(float(i), w) for i, w in enumerate(old)]
+    everything += [(max(KEEP + p / 1_000_000, p), w) for w, p in added.values()]
     everything.sort(key=lambda e: e[0])
     header = [f"# Built {datetime.date.today()} by tools/build_wordlists.py and tools/build_words_en.py from "
               "hermitdave/FrequencyWords (CC BY-SA 4.0), Wikipedia (CC BY-SA 3.0) and wordfreq (CC BY-SA 4.0). "
