@@ -290,7 +290,9 @@ class Suggester(context: Context) {
                 }
             }
         }
-        TypoVariants.withoutLast(prefixKey)?.takeIf { it !in exact && !phonetic }?.let { k ->
+        // A letter too many ("helloo"): only when what is typed starts hardly any word, or "he"
+        // would be offered all the way through "hello".
+        TypoVariants.withoutLast(prefixKey)?.takeIf { it !in exact && exact.size < 2 && !phonetic }?.let { k ->
             val word = list?.word(k) ?: user.entry(lang, k)?.word?.takeIf { personalized }
             if (word != null) consider(k, word, list?.rank(k) ?: -1, TYPO_DIVIDE)
         }

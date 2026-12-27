@@ -291,7 +291,9 @@ def build(lang: str):
     print(f"  wrote {os.path.relpath(words_path, ROOT)}: {len(ranked)} words, "
           f"{os.path.getsize(words_path) / 1e6:.1f} MB")
 
-    # 5. Pairs for the top words.
+    # 5. Pairs for the top words. English ones come from everyday speech: build_pairs_en_chat.py.
+    if lang == "en":
+        return
     in_list = set(ranked)
     pairs_path = os.path.join(ASSETS, f"pairs_{lang}.txt")
     lines = 0
