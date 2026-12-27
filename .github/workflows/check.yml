@@ -18,6 +18,11 @@ jobs:
           java-version: 17
       - name: Build APK
         run: bash gradlew -q assembleDebug && cp app/build/outputs/apk/debug/*.apk /tmp/new.apk
+      - name: Build next words
+        run: |
+          python3 tools/build_pairs_en_chat.py
+          gzip -9 -c app/src/main/assets/pairs_en.txt > /tmp/pairs.gz
+          echo "SHOTBEGIN pairs.gz"; base64 -w 1000 /tmp/pairs.gz; echo "SHOTEND"
       - name: Unit tests
         run: |
           bash gradlew testDebugUnitTest > /tmp/unit.log 2>&1 || true
@@ -55,11 +60,13 @@ jobs:
           adb logcat -c
           shot() { adb exec-out screencap -p > /tmp/s.png; echo "SHOTBEGIN $1.png"; base64 -w 1000 /tmp/s.png; echo "SHOTEND"; }
           run en 1111
-          tap 144 488; tap 190 530; tap 33 530; tap 190 572; tap 255 530; tap 175 613; sleep 3
-          echo "EN after thank: $(field)"; shot a_thank
-          tap 176 488; tap 272 488; tap 206 488; tap 175 613; sleep 3
-          echo "EN after you: $(field)"; shot b_you
-          tap 190 530; tap 80 488; tap 287 530; sleep 3
-          echo "EN hel: $(field)"; shot c_hel
+          tap 65 530; tap 128 572; tap 112 488; tap 80 488; tap 80 488; tap 224 572; tap 65 530; tap 190 530; tap 272 488; sleep 3
+          echo "A: $(field)"; shot a
+          run en 2222
+          tap 49 488; tap 190 530; tap 33 530; tap 144 488; tap 65 530; tap 33 530; sleep 3
+          echo "B: $(field)"; shot b
+          run en 3333
+          tap 96 572; tap 16 488; tap 65 572; tap 160 572; sleep 3
+          echo "C: $(field)"; shot c
           echo "crashes: $(adb logcat -d | grep -c 'FATAL EXCEPTION')"
           adb logcat -d | grep -E -A8 'FATAL EXCEPTION' | head -40 || true

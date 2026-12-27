@@ -16,11 +16,12 @@ import gzip
 import os
 import urllib.request
 
-from build_wordlists import ASSETS, DATA, PAIR_MIN, PAIR_NEXT, PAIR_WORDS, keep_en, normalize, sentences_words
+from build_wordlists import ASSETS, DATA, PAIR_MIN, PAIR_NEXT, keep_en, normalize, sentences_words
 
 SUBTITLES = "https://object.pouta.csc.fi/OPUS-OpenSubtitles/v2018/mono/en.txt.gz"
 TATOEBA = "https://downloads.tatoeba.org/exports/per_language/eng/eng_sentences.tsv.bz2"
 SUBTITLE_LINES = 25_000_000
+PAIR_WORDS_EN = 40_000
 # Tatoeba's two stock names would be suggested everywhere.
 SKIP_NAMES = {"tom", "mary", "tom's", "mary's"}
 # Never offered as a next word (typing them still works).
@@ -54,7 +55,7 @@ def main():
     spelling = {}
     for w in words:
         spelling.setdefault(w.lower(), w)
-    top = [w.lower() for w in words[:PAIR_WORDS]]
+    top = [w.lower() for w in words[:PAIR_WORDS_EN]]
     allowed = set(top) - NOT_OFFERED - SKIP_NAMES
 
     pairs = collections.defaultdict(collections.Counter)

@@ -102,7 +102,7 @@ More detail: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 <summary><b>Credits</b></summary>
 
 - Fonts: [Google Sans](docs/licenses/GoogleSans-OFL.txt) (OFL) and Kalpurush (OFL, omicronlab.com)
-- Word lists: [FrequencyWords](https://github.com/hermitdave/FrequencyWords) (CC BY-SA 4.0) and Wikipedia (CC BY-SA 3.0); English next words from [OpenSubtitles](https://www.opensubtitles.org) (via OPUS) and [Tatoeba](https://tatoeba.org) (CC BY 2.0 FR)
+- Word lists: [FrequencyWords](https://github.com/hermitdave/FrequencyWords) (CC BY-SA 4.0) and Wikipedia (CC BY-SA 3.0); modern English words from [wordfreq](https://github.com/rspeer/wordfreq) (CC BY-SA 4.0); English next words from [OpenSubtitles](https://www.opensubtitles.org) (via OPUS) and [Tatoeba](https://tatoeba.org) (CC BY 2.0 FR)
 - Some icons: Google Material Icons (Apache 2.0)
 </details>
 
