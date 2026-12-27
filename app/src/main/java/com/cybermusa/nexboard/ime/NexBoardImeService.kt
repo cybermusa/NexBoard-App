@@ -1408,6 +1408,9 @@ open class NexBoardImeService : InputMethodService(), KeyboardView.Listener, Pan
                 val base = if (english.isEmpty() || ctx.prefix.isEmpty()) {
                     if (ctx.prefix.isNotEmpty() && found.isNotEmpty() && found.none { it.equals(ctx.prefix, ignoreCase = true) }) {
                         listOf(found.first(), ctx.prefix) + found.drop(1)
+                    } else if (ctx.prefix.isNotEmpty() && found.isEmpty()) {
+                        // No word goes on like this: the strip keeps showing what is typed.
+                        listOf(ctx.prefix)
                     } else {
                         found
                     }
