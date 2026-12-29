@@ -12,22 +12,22 @@
     <color name="kb_toolbar_mic">#FFA9B1B6</color>
     <color name="kb_accent">#FF80CBC4</color>
 
-    <!-- Settings screen: black with lime. -->
-    <color name="settings_background">#FF000000</color>
-    <color name="settings_card">#FF121214</color>
-    <color name="settings_text">#FFF5F5F5</color>
-    <color name="settings_subtext">#FF8C8C8C</color>
-    <color name="settings_accent">#FFC6F94F</color>
-    <color name="settings_on_accent">#FF0B0B0B</color>
-    <color name="settings_on_accent_sub">#FF35420F</color>
-    <color name="settings_accent_dim">#FF34421A</color>
-    <color name="settings_accent_halo">#29C6F94F</color>
-    <color name="settings_raised">#FF1C1C1F</color>
-    <color name="settings_divider">#FF232326</color>
-    <color name="settings_danger">#FFEF9A9A</color>
-    <color name="settings_switch_off">#FF2A2A2E</color>
+    <!-- Under NexBoard's own screens while they open, one for each keyboard theme. -->
+    <color name="window_ember">#FF0E1E27</color>
+    <color name="window_lime">#FF0C1A13</color>
+    <color name="window_frost">#FFE2EBEF</color>
+    <color name="window_copper">#FF1A100C</color>
+    <color name="window_mint">#FFE3F4EB</color>
+    <color name="window_graphite">#FF101113</color>
+    <color name="window_gold">#FF151008</color>
+    <color name="window_peacock">#FF041E1D</color>
+    <color name="window_peach">#FFF9E9E1</color>
+    <color name="window_sky">#FFDFECFB</color>
+    <color name="window_cleardark">#FF0C1113</color>
+    <color name="window_clearlight">#FFEBEFF4</color>
+    <color name="window_navy">#FF111320</color>
+    <!-- The dot that says there is an update. -->
     <color name="settings_ok">#FF81C784</color>
-    <color name="settings_update">#FF1B210F</color>
     <!-- One colour per settings group: its icon, and the outline and title while it is open. -->
     <color name="group_layout">#FF80CBC4</color>
     <color name="group_keys">#FF90CAF9</color>

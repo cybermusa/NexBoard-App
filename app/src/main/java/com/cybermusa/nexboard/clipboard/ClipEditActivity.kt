@@ -12,10 +12,11 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import com.cybermusa.nexboard.R
+import com.cybermusa.nexboard.settings.KeyboardSettings
+import com.cybermusa.nexboard.settings.SettingsColors
 import com.google.android.material.button.MaterialButton
 
 /**
@@ -28,6 +29,7 @@ class ClipEditActivity : AppCompatActivity() {
     private lateinit var editor: EditText
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        setTheme(SettingsColors.appTheme(this, KeyboardSettings.load(this).style))
         super.onCreate(savedInstanceState)
         clipId = intent.getLongExtra(EXTRA_CLIP_ID, -1L)
         val history = ClipboardHistory.get(this)
@@ -37,16 +39,16 @@ class ClipEditActivity : AppCompatActivity() {
             return
         }
 
-        val bgColor = ContextCompat.getColor(this, R.color.settings_background)
-        val cardColor = ContextCompat.getColor(this, R.color.settings_card)
-        val raisedColor = ContextCompat.getColor(this, R.color.settings_raised)
-        val textColor = ContextCompat.getColor(this, R.color.settings_text)
-        val subColor = ContextCompat.getColor(this, R.color.settings_subtext)
-        val accentColor = ContextCompat.getColor(this, R.color.settings_accent)
+        val colors = SettingsColors.of(this)
+        val cardColor = colors.card
+        val raisedColor = colors.raised
+        val textColor = colors.text
+        val subColor = colors.sub
+        val accentColor = colors.accent
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(bgColor)
+            background = colors.page()
         }
 
         val cardBg = GradientDrawable().apply {
@@ -123,6 +125,7 @@ class ClipEditActivity : AppCompatActivity() {
         }
         root.addView(wrap, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
         setContentView(root)
+        colors.dress(this)
 
         ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.ime())

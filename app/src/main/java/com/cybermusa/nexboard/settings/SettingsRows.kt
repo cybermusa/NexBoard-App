@@ -4,7 +4,9 @@ import android.animation.ValueAnimator
 import android.content.SharedPreferences
 import android.content.res.ColorStateList
 import android.graphics.Typeface
+import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.LayerDrawable
 import android.text.InputType
 import android.util.TypedValue
 import android.view.Gravity
@@ -54,15 +56,16 @@ class SettingsRows(private val activity: AppCompatActivity, private val prefs: S
 
     fun refreshAll() = refreshers.toList().forEach { it() }
 
-    val textColor = color(R.color.settings_text)
-    val subColor = color(R.color.settings_subtext)
-    val accent = color(R.color.settings_accent)
-    private val cardColor = color(R.color.settings_card)
-    private val raisedColor = color(R.color.settings_raised)
-    private val dividerColor = color(R.color.settings_divider)
-    val dangerColor = color(R.color.settings_danger)
-    val onAccent = color(R.color.settings_on_accent)
-    private val switchOff = color(R.color.settings_switch_off)
+    val colors = SettingsColors.of(activity)
+    val textColor = colors.text
+    val subColor = colors.sub
+    val accent = colors.accent
+    private val cardColor = colors.card
+    private val raisedColor = colors.raised
+    private val dividerColor = colors.divider
+    val dangerColor = colors.danger
+    val onAccent = colors.onAccent
+    private val switchOff = colors.switchOff
 
     private fun color(res: Int) = ContextCompat.getColor(activity, res)
 
@@ -84,10 +87,8 @@ class SettingsRows(private val activity: AppCompatActivity, private val prefs: S
     fun card(): LinearLayout =
         LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
-            background = GradientDrawable().apply {
-                cornerRadius = dp(22).toFloat()
-                setColor(cardColor)
-            }
+            background = rounded(cardColor, 20)
+            foreground = edge(20)
             clipToOutline = true
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
                 bottomMargin = dp(12)
@@ -269,9 +270,9 @@ class SettingsRows(private val activity: AppCompatActivity, private val prefs: S
         }
         val refresh: () -> Unit = {
             val checked = on()
-            tile.background = rounded(if (checked) accent else cardColor, if (checked) 18 else 30)
+            tile.background = rounded(if (checked) accent else cardColor, 20)
             name.setTextColor(if (checked) onAccent else textColor)
-            state.setTextColor(if (checked) color(R.color.settings_on_accent_sub) else subColor)
+            state.setTextColor(if (checked) colors.onAccentSub else subColor)
             state.setText(if (checked) R.string.state_on else R.string.state_off)
         }
         tile.setOnClickListener {
@@ -296,11 +297,15 @@ class SettingsRows(private val activity: AppCompatActivity, private val prefs: S
             for (pair in tiles.toList().chunked(2)) {
                 val line = LinearLayout(activity).apply { orientation = LinearLayout.HORIZONTAL }
                 pair.forEachIndexed { i, tile ->
-                    line.addView(tile, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f).apply { if (i > 0) marginStart = dp(9) })
+                    line.addView(tile, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f).apply { if (i > 0) marginStart = dp(10) })
                 }
-                addView(line, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(9) })
+                addView(line, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(10) })
             }
         }
+
+    /** The thin light around a pane of glass; null in the themes without glass. */
+    fun edge(radiusDp: Int): Drawable? =
+        if (colors.cardEdge == 0) null else PaneEdge(colors.cardEdge, dp(radiusDp).toFloat(), activity.resources.displayMetrics.density)
 
     fun rounded(fill: Int, radiusDp: Int) = GradientDrawable().apply {
         cornerRadius = dp(radiusDp).toFloat()
@@ -328,71 +333,35 @@ class SettingsRows(private val activity: AppCompatActivity, private val prefs: S
     fun foregroundRipple(view: View) {
         val tv = TypedValue()
         activity.theme.resolveAttribute(android.R.attr.selectableItemBackground, tv, true)
-        view.foreground = ContextCompat.getDrawable(activity, tv.resourceId)
+        val ripple = ContextCompat.getDrawable(activity, tv.resourceId)
+        val edge = view.foreground as? PaneEdge
+        view.foreground = if (ripple != null && edge != null) LayerDrawable(arrayOf(edge, ripple)) else ripple
         view.isClickable = true
         view.isFocusable = true
     }
 
-    /** Android 16 Material 3 Expressive segmented list item for the Settings home screen. */
-    class ExpressiveItem(val card: LinearLayout, private val shape: GradientDrawable, private val outerPx: Float, private val innerPx: Float) {
-        fun setPosition(isFirst: Boolean, isLast: Boolean) {
-            val top = if (isFirst) outerPx else innerPx
-            val bottom = if (isLast) outerPx else innerPx
-            shape.cornerRadii = floatArrayOf(top, top, top, top, bottom, bottom, bottom, bottom)
-            card.invalidateOutline()
-        }
-    }
-
-    fun expressiveGroupRow(
-        @DrawableRes icon: Int,
-        @StringRes title: Int,
-        @StringRes summary: Int,
-        onClick: () -> Unit,
-    ): ExpressiveItem {
-        val outer = dp(20).toFloat()
-        val inner = dp(4).toFloat()
-        val cardShape = GradientDrawable().apply {
-            setColor(cardColor)
-            cornerRadii = floatArrayOf(inner, inner, inner, inner, inner, inner, inner, inner)
-        }
-        val row = LinearLayout(activity).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            minimumHeight = dp(68)
-            setPadding(dp(16), dp(14), dp(16), dp(14))
-            background = cardShape
+    /** A group on the home page: its icon over its name, on a pane of glass. */
+    fun groupTile(@DrawableRes icon: Int, @StringRes title: Int, @StringRes summary: Int, onClick: () -> Unit): View =
+        LinearLayout(activity).apply {
+            orientation = LinearLayout.VERTICAL
+            minimumHeight = dp(112)
+            setPadding(dp(16), dp(16), dp(14), dp(15))
+            background = rounded(cardColor, 20)
+            foreground = edge(20)
             clipToOutline = true
             foregroundRipple(this)
-            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                bottomMargin = dp(2)
-            }
+            contentDescription = str(title) + ", " + str(summary)
+            addView(
+                ImageView(activity).apply {
+                    setImageResource(icon)
+                    imageTintList = ColorStateList.valueOf(accent)
+                },
+                LinearLayout.LayoutParams(dp(26), dp(26)),
+            )
+            addView(View(activity), LinearLayout.LayoutParams(1, 0, 1f).apply { topMargin = dp(14) })
+            addView(text(str(title), 15.5f, textColor, bold = true))
             setOnClickListener { onClick() }
         }
-        val badge = FrameLayout(activity).apply {
-            background = GradientDrawable().apply {
-                this.shape = GradientDrawable.OVAL
-                setColor(raisedColor)
-            }
-        }
-        val iconView = ImageView(activity).apply {
-            setImageResource(icon)
-            imageTintList = ColorStateList.valueOf(accent)
-        }
-        badge.addView(iconView, FrameLayout.LayoutParams(dp(20), dp(20), Gravity.CENTER))
-        row.addView(badge, LinearLayout.LayoutParams(dp(40), dp(40)).apply { marginEnd = dp(16) })
-
-        val (col, sub) = texts(str(title))
-        (col.getChildAt(0) as TextView).apply {
-            textSize = 16f
-            setTypeface(typeface, Typeface.NORMAL)
-        }
-        sub.apply {
-            setPadding(0, dp(2), 0, 0)
-            show(str(summary))
-        }
-        row.addView(col, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        return ExpressiveItem(row, cardShape, outer, inner)
-    }
 
     /** One of a few choices: the current one as the summary; tap opens the choices under the row. */
     fun <E> choiceRow(@StringRes title: Int, options: List<Pair<E, Int>>, get: () -> E, set: (E) -> Unit, note: String? = null): View {

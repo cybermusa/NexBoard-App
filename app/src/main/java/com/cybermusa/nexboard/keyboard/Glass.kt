@@ -23,7 +23,13 @@ data class Glass(val base: Int, val glows: List<Glow>, val veil: Int)
  * The background of a glass theme, drawn from colours alone: no picture is kept in the app. For
  * the see-through theme it is only a tint; what shows through it is blurred by the window.
  */
-class GlassDrawable(private val theme: KeyboardTheme, private val density: Float = Resources.getSystem().displayMetrics.density) : Drawable() {
+class GlassDrawable(
+    private val theme: KeyboardTheme,
+    /** With a lit, rounded upper edge, as the keyboard has; a whole page has none. */
+    private val sheet: Boolean = true,
+) : Drawable() {
+
+    private val density = Resources.getSystem().displayMetrics.density
 
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
     private val edge = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = density }
@@ -41,7 +47,7 @@ class GlassDrawable(private val theme: KeyboardTheme, private val density: Float
         }
     }
     private val box = RectF()
-    private val corner = theme.shape.topCorner * density
+    private val corner = if (sheet) theme.shape.topCorner * density else 0f
 
     /** The see-through theme: the phone blurs what is behind now. Without that, less shows through. */
     var blurred = true
@@ -73,6 +79,7 @@ class GlassDrawable(private val theme: KeyboardTheme, private val density: Float
             fill.color = glass.veil
             canvas.drawRect(box, fill)
         }
+        if (!sheet) return
         // A thin light along the top edge, as on a sheet of glass.
         edge.color = theme.keyEdge
         val half = density / 2f

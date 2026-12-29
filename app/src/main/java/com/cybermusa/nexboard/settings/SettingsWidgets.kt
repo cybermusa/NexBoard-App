@@ -14,7 +14,6 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
 import android.view.accessibility.AccessibilityNodeInfo
-import androidx.core.content.ContextCompat
 import androidx.core.content.res.ResourcesCompat
 import com.cybermusa.nexboard.R
 import kotlin.math.abs
@@ -43,24 +42,24 @@ class FatSlider(
 
     private val d = resources.displayMetrics.density
     private val slop = ViewConfiguration.get(context).scaledTouchSlop
-    private fun color(res: Int) = ContextCompat.getColor(context, res)
+    private val colors = SettingsColors.of(context)
     private fun sp(v: Float) = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, v, resources.displayMetrics)
 
     private val track = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = trackColor }
-    private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = color(R.color.settings_accent_dim) }
-    private val edge = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = color(R.color.settings_accent) }
+    private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = colors.sliderFill }
+    private val edge = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = colors.accent }
     private val name = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = color(R.color.settings_text)
+        color = colors.text
         textSize = sp(14.5f)
         typeface = ResourcesCompat.getFont(context, R.font.google_sans_medium)
     }
     private val number = TextPaint(name).apply {
-        color = color(R.color.settings_accent)
+        color = colors.accent
         textSize = sp(17f)
         textAlign = Paint.Align.RIGHT
     }
     private val resetMark = TextPaint(number).apply {
-        color = color(R.color.settings_subtext)
+        color = colors.sub
         textSize = sp(20f)
         textAlign = Paint.Align.CENTER
     }

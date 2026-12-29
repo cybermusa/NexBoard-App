@@ -30,6 +30,18 @@ internal object GlassThemes {
         return theme.copy(shape = shape.copy(topCorner = 0f))
     }
 
+    /** Under NexBoard's own screens in the see-through theme. */
+    val clearPageDark = Glass(
+        0xFF0D1214.toInt(),
+        listOf(g(340, 20, 120, 60, 0xFF55771F), g(10, 150, 110, 80, 0xFF1B565B), g(320, 330, 140, 60, 0xFF274A3E)),
+        0x4D0A0E10,
+    )
+    val clearPageLight = Glass(
+        0xFFE6ECF1.toInt(),
+        listOf(g(335, 15, 130, 60, 0xFFC4E3A6), g(10, 150, 110, 80, 0xFFB4DCE4), g(310, 335, 140, 60, 0xFFCDD6F6)),
+        0x2EFFFFFF,
+    )
+
     private fun build(
         light: Boolean, glass: Glass?, tint: Long, label: Long, key: Long, digit: Long, function: Long, edge: Long,
         accent: Long, onAccent: Long, enter: Long, onEnter: Long,

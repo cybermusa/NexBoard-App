@@ -1,30 +1,198 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.NexBoard" parent="Theme.Material3.Dark.NoActionBar">
-        <item name="colorPrimary">@color/settings_accent</item>
-        <item name="colorOnPrimary">@color/settings_on_accent</item>
-        <item name="colorSecondary">@color/settings_accent</item>
-        <item name="colorAccent">@color/settings_accent</item>
-        <item name="android:colorBackground">@color/settings_background</item>
-        <item name="android:windowBackground">@color/settings_background</item>
-        <item name="android:statusBarColor">@color/settings_background</item>
-        <item name="android:navigationBarColor">@color/settings_background</item>
-        <item name="android:windowLightStatusBar">false</item>
-        <item name="android:windowLightNavigationBar">false</item>
-        <item name="colorSurface">@color/settings_card</item>
-        <item name="colorOnSurface">@color/settings_text</item>
-        <item name="colorOnSurfaceVariant">@color/settings_subtext</item>
-        <item name="colorOutline">@color/settings_subtext</item>
-        <item name="materialAlertDialogTheme">@style/ThemeOverlay.NexBoard.Dialog</item>
+    <!-- What a NexBoard screen looks like until SettingsColors gives it the chosen theme's colours. -->
+    <style name="Theme.NexBoard" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
     </style>
 
-    <!-- Every dialog dark, in the keyboard's navy colours (spec E4). -->
-    <style name="ThemeOverlay.NexBoard.Dialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">
-        <item name="colorSurface">@color/settings_raised</item>
-        <item name="colorSurfaceContainerHigh">@color/settings_raised</item>
-        <item name="colorOnSurface">@color/settings_text</item>
-        <item name="colorOnSurfaceVariant">@color/settings_subtext</item>
-        <item name="colorPrimary">@color/settings_accent</item>
-        <item name="colorOutline">@color/settings_subtext</item>
+    <!--
+        The colours of dialogs, buttons and switches for each keyboard theme (SettingsColors.appTheme).
+        The rest of the screens is coloured in code, from the same values in GlassThemes.
+    -->
+    <style name="Theme.NexBoard.MaterialDark" parent="Theme.Material3.DynamicColors.Dark.NoActionBar" />
+    <style name="Theme.NexBoard.MaterialLight" parent="Theme.Material3.DynamicColors.Light.NoActionBar" />
+
+    <style name="Theme.NexBoard.Ember" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="colorPrimary">#FFFFB48A</item>
+        <item name="colorOnPrimary">#FF11242E</item>
+        <item name="colorSecondary">#FFFFB48A</item>
+        <item name="colorAccent">#FFFFB48A</item>
+        <item name="android:colorBackground">#FF0E1E27</item>
+        <item name="android:windowBackground">@color/window_ember</item>
+        <item name="colorSurface">#FF26343D</item>
+        <item name="colorSurfaceContainerHigh">#FF26343D</item>
+        <item name="colorOnSurface">#FFFFFFFF</item>
+        <item name="colorOnSurfaceVariant">#FFC0C4C7</item>
+        <item name="colorOutline">#FFC0C4C7</item>
     </style>
+
+    <style name="Theme.NexBoard.Lime" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="colorPrimary">#FFC6F94F</item>
+        <item name="colorOnPrimary">#FF101806</item>
+        <item name="colorSecondary">#FFC6F94F</item>
+        <item name="colorAccent">#FFC6F94F</item>
+        <item name="android:colorBackground">#FF0C1A13</item>
+        <item name="android:windowBackground">@color/window_lime</item>
+        <item name="colorSurface">#FF24312B</item>
+        <item name="colorSurfaceContainerHigh">#FF24312B</item>
+        <item name="colorOnSurface">#FFFFFFFF</item>
+        <item name="colorOnSurfaceVariant">#FFC0C3C2</item>
+        <item name="colorOutline">#FFC0C3C2</item>
+    </style>
+
+    <style name="Theme.NexBoard.Frost" parent="Theme.Material3.Light.NoActionBar">
+        <item name="colorPrimary">#FF0F6277</item>
+        <item name="colorOnPrimary">#FFFFFFFF</item>
+        <item name="colorSecondary">#FF0F6277</item>
+        <item name="colorAccent">#FF0F6277</item>
+        <item name="android:colorBackground">#FFE2EBEF</item>
+        <item name="android:windowBackground">@color/window_frost</item>
+        <item name="colorSurface">#FFF8FAFB</item>
+        <item name="colorSurfaceContainerHigh">#FFF8FAFB</item>
+        <item name="colorOnSurface">#FF13242C</item>
+        <item name="colorOnSurfaceVariant">#FF49585F</item>
+        <item name="colorOutline">#FF49585F</item>
+    </style>
+
+    <style name="Theme.NexBoard.Copper" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="colorPrimary">#FFF2B78F</item>
+        <item name="colorOnPrimary">#FF321708</item>
+        <item name="colorSecondary">#FFF2B78F</item>
+        <item name="colorAccent">#FFF2B78F</item>
+        <item name="android:colorBackground">#FF1A100C</item>
+        <item name="android:windowBackground">@color/window_copper</item>
+        <item name="colorSurface">#FF312824</item>
+        <item name="colorSurfaceContainerHigh">#FF312824</item>
+        <item name="colorOnSurface">#FFFFFFFF</item>
+        <item name="colorOnSurfaceVariant">#FFC3C1C0</item>
+        <item name="colorOutline">#FFC3C1C0</item>
+    </style>
+
+    <style name="Theme.NexBoard.Mint" parent="Theme.Material3.Light.NoActionBar">
+        <item name="colorPrimary">#FF12734F</item>
+        <item name="colorOnPrimary">#FFFFFFFF</item>
+        <item name="colorSecondary">#FF12734F</item>
+        <item name="colorAccent">#FF12734F</item>
+        <item name="android:colorBackground">#FFE3F4EB</item>
+        <item name="android:windowBackground">@color/window_mint</item>
+        <item name="colorSurface">#FFF8FCFA</item>
+        <item name="colorSurfaceContainerHigh">#FFF8FCFA</item>
+        <item name="colorOnSurface">#FF0C2F22</item>
+        <item name="colorOnSurfaceVariant">#FF446256</item>
+        <item name="colorOutline">#FF446256</item>
+    </style>
+
+    <style name="Theme.NexBoard.Graphite" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="colorPrimary">#FF9CC3FF</item>
+        <item name="colorOnPrimary">#FF17181A</item>
+        <item name="colorSecondary">#FF9CC3FF</item>
+        <item name="colorAccent">#FF9CC3FF</item>
+        <item name="android:colorBackground">#FF101113</item>
+        <item name="android:windowBackground">@color/window_graphite</item>
+        <item name="colorSurface">#FF28292B</item>
+        <item name="colorSurfaceContainerHigh">#FF28292B</item>
+        <item name="colorOnSurface">#FFFFFFFF</item>
+        <item name="colorOnSurfaceVariant">#FFC1C1C2</item>
+        <item name="colorOutline">#FFC1C1C2</item>
+    </style>
+
+    <style name="Theme.NexBoard.Gold" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="colorPrimary">#FFF3C75F</item>
+        <item name="colorOnPrimary">#FF2A1D05</item>
+        <item name="colorSecondary">#FFF3C75F</item>
+        <item name="colorAccent">#FFF3C75F</item>
+        <item name="android:colorBackground">#FF151008</item>
+        <item name="android:windowBackground">@color/window_gold</item>
+        <item name="colorSurface">#FF2C2821</item>
+        <item name="colorSurfaceContainerHigh">#FF2C2821</item>
+        <item name="colorOnSurface">#FFFFFFFF</item>
+        <item name="colorOnSurfaceVariant">#FFC2C1BF</item>
+        <item name="colorOutline">#FFC2C1BF</item>
+    </style>
+
+    <style name="Theme.NexBoard.Peacock" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="colorPrimary">#FF8FF0CF</item>
+        <item name="colorOnPrimary">#FF03291F</item>
+        <item name="colorSecondary">#FF8FF0CF</item>
+        <item name="colorAccent">#FF8FF0CF</item>
+        <item name="android:colorBackground">#FF041E1D</item>
+        <item name="android:windowBackground">@color/window_peacock</item>
+        <item name="colorSurface">#FF1D3434</item>
+        <item name="colorSurfaceContainerHigh">#FF1D3434</item>
+        <item name="colorOnSurface">#FFFFFFFF</item>
+        <item name="colorOnSurfaceVariant">#FFBEC4C4</item>
+        <item name="colorOutline">#FFBEC4C4</item>
+    </style>
+
+    <style name="Theme.NexBoard.Peach" parent="Theme.Material3.Light.NoActionBar">
+        <item name="colorPrimary">#FFC8432F</item>
+        <item name="colorOnPrimary">#FFFFFFFF</item>
+        <item name="colorSecondary">#FFC8432F</item>
+        <item name="colorAccent">#FFC8432F</item>
+        <item name="android:colorBackground">#FFF9E9E1</item>
+        <item name="android:windowBackground">@color/window_peach</item>
+        <item name="colorSurface">#FFFEFAF8</item>
+        <item name="colorSurfaceContainerHigh">#FFFEFAF8</item>
+        <item name="colorOnSurface">#FF3A1A14</item>
+        <item name="colorOnSurfaceVariant">#FF6C5049</item>
+        <item name="colorOutline">#FF6C5049</item>
+    </style>
+
+    <style name="Theme.NexBoard.Sky" parent="Theme.Material3.Light.NoActionBar">
+        <item name="colorPrimary">#FF1B62D1</item>
+        <item name="colorOnPrimary">#FFFFFFFF</item>
+        <item name="colorSecondary">#FF1B62D1</item>
+        <item name="colorAccent">#FF1B62D1</item>
+        <item name="android:colorBackground">#FFDFECFB</item>
+        <item name="android:windowBackground">@color/window_sky</item>
+        <item name="colorSurface">#FFF7FAFE</item>
+        <item name="colorSurfaceContainerHigh">#FFF7FAFE</item>
+        <item name="colorOnSurface">#FF0E2748</item>
+        <item name="colorOnSurfaceVariant">#FF445A77</item>
+        <item name="colorOutline">#FF445A77</item>
+    </style>
+
+    <style name="Theme.NexBoard.ClearDark" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="colorPrimary">#FFC6F94F</item>
+        <item name="colorOnPrimary">#FF101806</item>
+        <item name="colorSecondary">#FFC6F94F</item>
+        <item name="colorAccent">#FFC6F94F</item>
+        <item name="android:colorBackground">#FF0C1113</item>
+        <item name="android:windowBackground">@color/window_cleardark</item>
+        <item name="colorSurface">#FF24292B</item>
+        <item name="colorSurfaceContainerHigh">#FF24292B</item>
+        <item name="colorOnSurface">#FFF1F5F9</item>
+        <item name="colorOnSurfaceVariant">#FFB5BABD</item>
+        <item name="colorOutline">#FFB5BABD</item>
+    </style>
+
+    <style name="Theme.NexBoard.ClearLight" parent="Theme.Material3.Light.NoActionBar">
+        <item name="colorPrimary">#FF3F6212</item>
+        <item name="colorOnPrimary">#FFFFFFFF</item>
+        <item name="colorSecondary">#FF3F6212</item>
+        <item name="colorAccent">#FF3F6212</item>
+        <item name="android:colorBackground">#FFEBEFF4</item>
+        <item name="android:windowBackground">@color/window_clearlight</item>
+        <item name="colorSurface">#FFFAFBFC</item>
+        <item name="colorSurfaceContainerHigh">#FFFAFBFC</item>
+        <item name="colorOnSurface">#FF17201C</item>
+        <item name="colorOnSurfaceVariant">#FF4E5654</item>
+        <item name="colorOutline">#FF4E5654</item>
+    </style>
+
+    <style name="Theme.NexBoard.Navy" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="colorPrimary">#FF80CBC4</item>
+        <item name="colorOnPrimary">#FF111320</item>
+        <item name="colorSecondary">#FF80CBC4</item>
+        <item name="colorAccent">#FF80CBC4</item>
+        <item name="android:colorBackground">#FF111320</item>
+        <item name="android:windowBackground">@color/window_navy</item>
+        <item name="colorSurface">#FF292B36</item>
+        <item name="colorSurfaceContainerHigh">#FF292B36</item>
+        <item name="colorOnSurface">#FFD1D1D4</item>
+        <item name="colorOnSurfaceVariant">#FF9FA0A5</item>
+        <item name="colorOutline">#FF9FA0A5</item>
+    </style>
+
 </resources>
