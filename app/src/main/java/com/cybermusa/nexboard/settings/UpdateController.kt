@@ -87,6 +87,9 @@ class UpdateController(private val activity: AppCompatActivity) {
     fun shown() {
         Installer.listener = ::installNews
         installNews()
+        if (AppUpdate.justUpdated(activity)) {
+            Toast.makeText(activity, activity.getString(R.string.update_done, AppUpdate.installed(activity)), Toast.LENGTH_LONG).show()
+        }
     }
 
     fun closed() {
@@ -121,6 +124,7 @@ class UpdateController(private val activity: AppCompatActivity) {
         background({
             // The noted release may be gone by now: older ones get deleted when a newer one is out.
             val release = runCatching { AppUpdate.check(app) }.getOrDefault(noted) ?: noted
+            AppUpdate.updating(app, release.version)
             val file = AppUpdate.download(app, release) { p ->
                 activity.runOnUiThread {
                     percent = p

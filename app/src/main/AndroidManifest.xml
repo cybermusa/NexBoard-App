@@ -66,14 +66,10 @@
             android:exported="false"
             android:permission="android.permission.BIND_JOB_SERVICE" />
 
-        <!-- What Android says about an install, and the word that it is done. -->
+        <!-- What Android says about an install. -->
         <receiver
             android:name=".update.InstallReceiver"
-            android:exported="false">
-            <intent-filter>
-                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
-            </intent-filter>
-        </receiver>
+            android:exported="false" />
 
         <provider
             android:name="androidx.core.content.FileProvider"
