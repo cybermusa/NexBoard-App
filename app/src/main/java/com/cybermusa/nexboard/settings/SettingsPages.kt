@@ -16,11 +16,13 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.inputmethod.InputMethodManager
 import android.widget.ImageButton
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.Toast
 import androidx.annotation.ColorRes
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.core.graphics.ColorUtils
 import com.cybermusa.nexboard.R
 import com.cybermusa.nexboard.ai.AiPrompts
 import com.cybermusa.nexboard.ai.AiProvider
@@ -100,72 +102,57 @@ object SettingsPages {
         val ctx = into.context
 
         // Status: whether NexBoard is the current keyboard, and the one button that fits.
-        val hero = r.card().apply {
-            background = r.rounded(ctx.getColor(R.color.settings_card), 26)
-            setPadding(r.dp(10), r.dp(10), r.dp(10), r.dp(10))
-            (layoutParams as LinearLayout.LayoutParams).bottomMargin = r.dp(9)
-        }
-        val status = LinearLayout(ctx).apply {
+        val c = r.colors
+        val hero = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(r.dp(8), r.dp(2), r.dp(8), r.dp(8))
+            background = r.rounded(c.hero, 20)
+            setPadding(r.dp(20), r.dp(14), r.dp(20), r.dp(12))
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = r.dp(12) }
         }
         val refreshStatus: () -> Unit = {
-            status.removeAllViews()
+            hero.removeAllViews()
             val imm = ctx.getSystemService(InputMethodManager::class.java)
             val enabled = imm.enabledInputMethodList.any { it.packageName == ctx.packageName }
-            val current = isCurrentKeyboard(ctx)
-            if (current) {
+            if (isCurrentKeyboard(ctx)) {
                 val line = LinearLayout(ctx).apply {
                     orientation = LinearLayout.HORIZONTAL
                     gravity = Gravity.CENTER_VERTICAL
                 }
                 val words = LinearLayout(ctx).apply {
                     orientation = LinearLayout.VERTICAL
-                    addView(r.text(ctx.getString(R.string.status_active), 15f, r.textColor, bold = true))
+                    addView(r.text(ctx.getString(R.string.status_active), 16.5f, c.onHero, bold = true))
                     addView(r.linkButton(ctx.getString(R.string.setup_switch_other)) { imm.showInputMethodPicker() }.apply {
-                        (this as android.widget.TextView).textSize = 13f
+                        (this as android.widget.TextView).textSize = 14f
+                        setTypeface(null, android.graphics.Typeface.NORMAL)
+                        setTextColor(ColorUtils.setAlphaComponent(c.onHero, 0xCC))
                         minHeight = r.dp(32)
                     })
                 }
                 line.addView(words, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-                val halo = android.widget.FrameLayout(ctx).apply {
-                    background = GradientDrawable().apply {
-                        shape = GradientDrawable.OVAL
-                        setColor(ctx.getColor(R.color.settings_accent_halo))
-                    }
-                    addView(
-                        View(ctx).apply {
-                            background = GradientDrawable().apply {
-                                shape = GradientDrawable.OVAL
-                                setColor(r.accent)
-                            }
-                        },
-                        android.widget.FrameLayout.LayoutParams(r.dp(12), r.dp(12), Gravity.CENTER),
-                    )
-                }
-                line.addView(halo, LinearLayout.LayoutParams(r.dp(24), r.dp(24)))
-                status.addView(line)
+                line.addView(
+                    ImageView(ctx).apply {
+                        setImageResource(R.drawable.ic_clip_check)
+                        imageTintList = ColorStateList.valueOf(c.onHero)
+                    },
+                    LinearLayout.LayoutParams(r.dp(26), r.dp(26)),
+                )
+                hero.addView(line)
             } else {
-                status.addView(r.text(ctx.getString(if (enabled) R.string.setup_status_enabled else R.string.setup_status_disabled), 14f, r.subColor).apply { setPadding(0, r.dp(6), 0, 0) })
-                status.addView(
+                hero.addView(r.text(ctx.getString(if (enabled) R.string.setup_status_enabled else R.string.setup_status_disabled), 14.5f, c.onHero))
+                hero.addView(
                     MaterialButton(ctx).apply {
                         text = ctx.getString(if (enabled) R.string.setup_switch else R.string.setup_enable)
                         isAllCaps = false
+                        backgroundTintList = ColorStateList.valueOf(c.onHero)
+                        setTextColor(c.hero or 0xFF000000.toInt())
                         setOnClickListener {
-                            if (enabled) {
-                                ctx.getSystemService(InputMethodManager::class.java).showInputMethodPicker()
-                            } else {
-                                ctx.startActivity(Intent(Settings.ACTION_INPUT_METHOD_SETTINGS))
-                            }
+                            if (enabled) imm.showInputMethodPicker() else ctx.startActivity(Intent(Settings.ACTION_INPUT_METHOD_SETTINGS))
                         }
                     },
-                    LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                        topMargin = r.dp(8)
-                    },
+                    LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = r.dp(8) },
                 )
             }
         }
-        hero.addView(status)
         refreshStatus()
         r.refreshers += refreshStatus
         into.addView(hero)
@@ -190,7 +177,7 @@ object SettingsPages {
         }
         val card = r.card().apply {
             setPadding(r.dp(16), r.dp(14), r.dp(12), r.dp(6))
-            (background as GradientDrawable).setColor(ctx.getColor(R.color.settings_update))
+            (background as GradientDrawable).setColor(r.colors.updateCard)
             addView(title)
             addView(status)
             addView(buttons)

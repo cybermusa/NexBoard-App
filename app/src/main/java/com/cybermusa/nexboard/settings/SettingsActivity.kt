@@ -18,6 +18,7 @@ import android.view.animation.PathInterpolator
 import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.ImageButton
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -25,7 +26,6 @@ import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -55,7 +55,7 @@ class SettingsActivity : AppCompatActivity(), SettingsHost {
     private lateinit var root: LinearLayout
     private lateinit var homePage: LinearLayout
     private lateinit var homeScroll: ScrollView
-    private lateinit var searchBarContainer: LinearLayout
+    private lateinit var clearSearchBtn: ImageButton
     private lateinit var searchField: EditText
     private lateinit var emptySearchView: TextView
     private lateinit var subPage: LinearLayout
@@ -63,10 +63,13 @@ class SettingsActivity : AppCompatActivity(), SettingsHost {
     private lateinit var subScroll: ScrollView
     private lateinit var subContent: LinearLayout
 
-    private val groupItems = LinkedHashMap<SettingsGroup, SettingsRows.ExpressiveItem>()
+    private val groupItems = LinkedHashMap<SettingsGroup, View>()
+    private lateinit var groupsBox: LinearLayout
     private var subRefreshers: List<() -> Unit> = emptyList()
     private var open: SettingsGroup? = null
     private var searchOpen = false
+    /** The theme this screen was built in. */
+    private var style = KeyboardStyle.CLEAR
     /** This screen was only built again (phone turned, dark mode). */
     private var turned = false
     private var reportText: String? = null
@@ -98,9 +101,13 @@ class SettingsActivity : AppCompatActivity(), SettingsHost {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        style = KeyboardSettings.load(this).style
+        setTheme(SettingsColors.appTheme(this, style))
         super.onCreate(savedInstanceState)
         prefs = KeyboardSettings.prefs(this)
         rows = SettingsRows(this, prefs)
+        // Another theme chosen: this screen takes its colours too.
+        rows.refreshers += { if (KeyboardSettings.load(this).style != style && !isFinishing) root.post { recreate() } }
         backup = BackupController(this, rows)
         update = UpdateController(this)
         update.onOffer = ::offerUpdate
@@ -111,7 +118,7 @@ class SettingsActivity : AppCompatActivity(), SettingsHost {
 
         root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(ContextCompat.getColor(this@SettingsActivity, R.color.settings_background))
+            background = rows.colors.page()
             // Takes the first focus, so the test field does not open the keyboard by itself.
             isFocusableInTouchMode = true
             defaultFocusHighlightEnabled = false // else a real keyboard's first key tints the whole page
@@ -125,6 +132,7 @@ class SettingsActivity : AppCompatActivity(), SettingsHost {
 
         root.addView(pageContainer, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
         setContentView(root)
+        rows.colors.dress(this)
 
         ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.ime())
@@ -149,60 +157,63 @@ class SettingsActivity : AppCompatActivity(), SettingsHost {
     private fun buildHomePage(): LinearLayout {
         val page = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
 
-        // Top App Bar: NexBoard title + Search action button
+        // The name, and the search field under it.
         val topBar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            minimumHeight = rows.dp(56)
-            setPadding(rows.dp(20), rows.dp(8), rows.dp(8), rows.dp(4))
+            minimumHeight = rows.dp(64)
+            setPadding(rows.dp(20), rows.dp(14), rows.dp(20), rows.dp(6))
         }
         topBar.addView(
-            rows.text(getString(R.string.app_name), 28f, rows.textColor, bold = true),
+            rows.text(getString(R.string.app_name), 32f, rows.textColor, bold = true),
             LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f),
         )
-        val searchBtn = ImageButton(this).apply {
-            setImageResource(R.drawable.ic_key_search)
-            imageTintList = ColorStateList.valueOf(rows.textColor)
-            contentDescription = getString(R.string.emoji_search_short)
-            round(this)
-            setOnClickListener { if (searchOpen) closeSearch() else openSearch() }
-        }
-        topBar.addView(searchBtn, LinearLayout.LayoutParams(rows.dp(46), rows.dp(46)).apply { marginEnd = rows.dp(8) })
         page.addView(topBar)
 
-        // Collapsible pill search bar
-        searchField = EditText(this).apply {
+                searchField = EditText(this).apply {
             hint = getString(R.string.settings_search_hint)
             setTextColor(rows.textColor)
             setHintTextColor(rows.subColor)
             textSize = 15f
             isSingleLine = true
             background = null
-            setPadding(rows.dp(16), rows.dp(10), rows.dp(8), rows.dp(10))
-            doAfterTextChanged { filterGroups(it?.toString().orEmpty()) }
+            setPadding(rows.dp(12), rows.dp(10), rows.dp(8), rows.dp(10))
+            doAfterTextChanged {
+                clearSearchBtn.visibility = if (it.isNullOrEmpty()) View.INVISIBLE else View.VISIBLE
+                filterGroups(it?.toString().orEmpty())
+            }
+            setOnFocusChangeListener { _, focused ->
+                if (focused) searchOpen = true
+                updateBackState()
+            }
         }
-        val clearSearchBtn = ImageButton(this).apply {
+        clearSearchBtn = ImageButton(this).apply {
             setImageResource(R.drawable.ic_close)
             imageTintList = ColorStateList.valueOf(rows.subColor)
             contentDescription = getString(R.string.update_close)
             rows.ripple(this, borderless = true)
-            setOnClickListener {
-                if (searchField.text.isNotEmpty()) searchField.setText("") else closeSearch()
-            }
+            visibility = View.INVISIBLE
+            setOnClickListener { searchField.setText("") }
         }
         val searchPill = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            background = GradientDrawable().apply {
-                cornerRadius = rows.dp(24).toFloat()
-                setColor(ContextCompat.getColor(this@SettingsActivity, R.color.settings_raised))
-            }
+            background = rows.rounded(rows.colors.card, 16)
+            foreground = rows.edge(16)
+            setPadding(rows.dp(14), 0, rows.dp(4), 0)
+            minimumHeight = rows.dp(48)
+            addView(
+                ImageView(this@SettingsActivity).apply {
+                    setImageResource(R.drawable.ic_key_search)
+                    imageTintList = ColorStateList.valueOf(rows.textColor)
+                },
+                LinearLayout.LayoutParams(rows.dp(20), rows.dp(20)),
+            )
             addView(searchField, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
             addView(clearSearchBtn, LinearLayout.LayoutParams(rows.dp(42), rows.dp(42)))
         }
-        searchBarContainer = LinearLayout(this).apply {
+        val searchBarContainer = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            visibility = View.GONE
             setPadding(rows.dp(16), rows.dp(4), rows.dp(16), rows.dp(8))
             addView(searchPill, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         }
@@ -214,13 +225,11 @@ class SettingsActivity : AppCompatActivity(), SettingsHost {
         }
         SettingsPages.top(this, homeContent)
 
-        val groupsBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        groupsBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         for (g in SettingsGroup.entries) {
-            val item = rows.expressiveGroupRow(g.icon, g.title, g.summary) { openGroup(g, animate = true) }
-            groupItems[g] = item
-            groupsBox.addView(item.card)
+            groupItems[g] = rows.groupTile(g.icon, g.title, g.summary) { openGroup(g, animate = true) }
         }
-        updateSegmentedCorners()
+        placeTiles(groupItems.values)
         homeContent.addView(groupsBox)
 
         emptySearchView = rows.text(getString(R.string.settings_search_empty), 14f, rows.subColor).apply {
@@ -283,24 +292,15 @@ class SettingsActivity : AppCompatActivity(), SettingsHost {
     private fun round(button: View) {
         button.background = GradientDrawable().apply {
             shape = GradientDrawable.OVAL
-            setColor(ContextCompat.getColor(this@SettingsActivity, R.color.settings_card))
+            setColor(rows.colors.card)
         }
         button.clipToOutline = true
         rows.foregroundRipple(button)
     }
 
-    private fun openSearch() {
-        searchOpen = true
-        searchBarContainer.visibility = View.VISIBLE
-        searchField.requestFocus()
-        WindowCompat.getInsetsController(window, searchField).show(WindowInsetsCompat.Type.ime())
-        updateBackState()
-    }
-
     private fun closeSearch() {
         searchOpen = false
         searchField.setText("")
-        searchBarContainer.visibility = View.GONE
         root.requestFocus()
         WindowCompat.getInsetsController(window, searchField).hide(WindowInsetsCompat.Type.ime())
         updateBackState()
@@ -308,29 +308,19 @@ class SettingsActivity : AppCompatActivity(), SettingsHost {
 
     private fun filterGroups(rawQuery: String) {
         val q = rawQuery.trim().lowercase(Locale.ROOT)
-        var visibleCount = 0
-        for ((g, item) in groupItems) {
-            val hay = buildString {
-                append(getString(g.title))
-                append(' ')
-                append(getString(g.summary))
-                append(' ')
-                append(groupKeywords(g))
-            }.lowercase(Locale.ROOT)
-            val match = q.isEmpty() || hay.contains(q)
-            item.card.visibility = if (match) View.VISIBLE else View.GONE
-            if (match) visibleCount++
+        val found = groupItems.filterKeys { g ->
+            val hay = "${getString(g.title)} ${getString(g.summary)} ${groupKeywords(g)}".lowercase(Locale.ROOT)
+            q.isEmpty() || hay.contains(q)
         }
-        updateSegmentedCorners()
-        emptySearchView.visibility = if (visibleCount == 0) View.VISIBLE else View.GONE
+        placeTiles(found.values)
+        emptySearchView.visibility = if (found.isEmpty()) View.VISIBLE else View.GONE
     }
 
-    private fun updateSegmentedCorners() {
-        val visible = groupItems.values.filter { it.card.visibility == View.VISIBLE }
-        val lastIdx = visible.lastIndex
-        visible.forEachIndexed { index, item ->
-            item.setPosition(isFirst = index == 0, isLast = index == lastIdx)
-        }
+    /** Lays [tiles] out two to a line. */
+    private fun placeTiles(tiles: Collection<View>) {
+        groupItems.values.forEach { (it.parent as? ViewGroup)?.removeView(it) }
+        groupsBox.removeAllViews()
+        groupsBox.addView(rows.tileGrid(*tiles.toTypedArray()))
     }
 
     private fun groupKeywords(g: SettingsGroup): String = when (g) {
