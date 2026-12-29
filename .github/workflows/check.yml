@@ -9,45 +9,32 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        api: [36]
+        kind: ["36;google_apis_playstore", "37;google_apis"]
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: 17
-      - name: Two test versions that update from this runner
-        run: |
-          U=app/src/main/java/com/cybermusa/nexboard/update/AppUpdate.kt
-          sed -i 's#https://github.com/cybermusa/NexBoard-App/releases/#http://10.0.2.2:8000/#; s#https://api.github.com/repos/cybermusa/NexBoard-App/releases/latest#http://10.0.2.2:8000/latest.json#' $U
-          sed -i 's#<application#<application android:usesCleartextTraffic="true"#' app/src/main/AndroidManifest.xml
-          build() { sed -i "s/versionCode = [0-9]*/versionCode = $1/; s/versionName = \"[^\"]*\"/versionName = \"$2\"/" app/build.gradle.kts; bash gradlew -q assembleDebug; cp app/build/outputs/apk/debug/*.apk $3; }
-          build 200 0.8.900 /tmp/old.apk
-          mkdir -p /tmp/www
-          build 201 0.8.901 /tmp/www/NexBoard.apk
-          python3 -I - <<'P'
-          import json,hashlib
-          b=open('/tmp/www/NexBoard.apk','rb').read()
-          u='http://10.0.2.2:8000/'
-          json.dump({'tag_name':'v0.8.901','html_url':u,'assets':[{'name':'NexBoard.apk','browser_download_url':u+'NexBoard.apk','digest':'sha256:'+hashlib.sha256(b).hexdigest(),'size':len(b)}]},open('/tmp/www/latest.json','w'))
-          P
-      - name: Update on an emulator
+      - name: Update the published release on an emulator
         run: |
           set +e
-          (cd /tmp/www && nohup python3 -m http.server 8000 > /tmp/http.log 2>&1 &)
+          R=https://github.com/cybermusa/NexBoard-App/releases/download
+          curl -sfL $R/v0.8.64/NexBoard.apk -o /tmp/old.apk
+          curl -sfL $R/v0.8.65/NexBoard.apk -o /tmp/new.apk
+          BT=$(ls -d $ANDROID_HOME/build-tools/* | tail -1)
+          for f in old new; do $BT/aapt dump badging /tmp/$f.apk | head -1; $BT/apksigner verify --print-certs /tmp/$f.apk | grep -m1 SHA-256; sha256sum /tmp/$f.apk | cut -c1-16; done
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
           export ANDROID_AVD_HOME="$HOME/.android/avd" ANDROID_SDK_ROOT="$ANDROID_HOME"; mkdir -p "$ANDROID_AVD_HOME"
           yes | sdkmanager --licenses > /dev/null
-          IMG="system-images;android-${{ matrix.api }};google_apis;x86_64"
+          API="${{ matrix.kind }}"; TAG=${API#*;}; API=${API%;*}
+          sdkmanager --list 2>/dev/null | grep -o "system-images;android-3[67][^ |]*x86_64" | sort -u | tr '\n' ' '; echo
+          IMG=$(sdkmanager --list 2>/dev/null | grep -o "system-images;android-$API[^ |;]*;$TAG[^ |;]*;x86_64" | sort -u | head -1)
+          echo "IMAGE $IMG"
           sdkmanager "emulator" "platform-tools" "$IMG" > /dev/null
           echo no | avdmanager create avd -n t -k "$IMG" --force
           emulator -avd t -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot > /tmp/emu.log 2>&1 &
           timeout 420 bash -c 'adb wait-for-device; until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 5; done' || { echo "BOOT FAILED"; tail -30 /tmp/emu.log; exit 1; }
-          echo BOOTED; sleep 30
+          echo BOOTED; sleep 45
           PKG=com.cybermusa.nexboard
           ID=$PKG/com.barta.keyboard.ime.BartaImeService
           dump() { adb shell rm -f /sdcard/u.xml; adb shell uiautomator dump /sdcard/u.xml > /dev/null 2>&1; adb shell cat /sdcard/u.xml | tr '>' '\n' > /tmp/u.txt; }
@@ -56,44 +43,16 @@ jobs:
           shot() { adb exec-out screencap -p > /tmp/s.png; echo "SHOTBEGIN $1.png"; base64 -w 1000 /tmp/s.png; echo "SHOTEND"; }
           ver() { adb shell dumpsys package $PKG | grep -m1 versionName | tr -d ' \r'; }
           top() { adb shell dumpsys activity activities | grep -m1 topResumedActivity | grep -o '[a-zA-Z0-9_.]*/[a-zA-Z0-9_.]*' ; }
-          fresh() {
-            adb uninstall $PKG > /dev/null 2>&1
-            adb install /tmp/old.apk
-            for i in $(seq 1 20); do adb shell ime list -a -s | grep -q nexboard && break; sleep 3; done
-            adb shell ime enable $ID; adb shell ime set $ID
-          }
-          open() { adb shell am start -n $PKG/com.barta.keyboard.settings.SettingsActivity > /dev/null; sleep 8; }
-          waitnew() { for i in $(seq 1 ${1:-60}); do v=$(ver); echo "  t=$i $v top=$(top)"; [ "$v" = "versionName=0.8.901" ] && return 0; sleep 1; done; return 1; }
           adb logcat -c
-          kb() {
-            adb shell input keyevent 3; sleep 2
-            adb shell am force-stop com.google.android.apps.messaging
-            adb shell am start -a android.intent.action.SENDTO -d sms:555$1 > /dev/null; sleep 15
-            for i in 1 2 3 4 5 6; do dump; b=$(grep -m1 'class="android.widget.EditText"' /tmp/u.txt | grep -o 'bounds="[^"]*"' | grep -o '[0-9]\+' | tr '\n' ' '); [ -n "$b" ] && break; adb shell am start -a android.intent.action.SENDTO -d sms:555$1 > /dev/null; sleep 10; done
-            read x1 y1 x2 y2 <<< "$b"; adb shell input tap $(( (x1+x2)/2 )) $(( (y1+y2)/2 )); sleep 15
-            echo "A kb $1: $(adb shell dumpsys input_method | grep -m1 -o 'mInputShown=[a-z]*') field=$b"
-            adb shell dumpsys window InputMethod | grep -E 'mHasSurface|isVisible|mViewVisibility|mFrame=|frame=' | head -5 | sed 's/^/A kbwin: /'
-            shot kb$1
-          }
-
-          adb shell settings put secure show_ime_with_hard_keyboard 1
-          echo "=== control: fresh install, no update ==="
-          fresh
-          kb 1
-          kb 2
-          echo "=== then update through the app ==="
+          adb install -i com.google.android.packageinstaller /tmp/old.apk
+          for i in $(seq 1 20); do adb shell ime list -a -s | grep -q nexboard && break; sleep 3; done
+          adb shell ime enable $ID; adb shell ime set $ID
           adb shell appops set $PKG REQUEST_INSTALL_PACKAGES allow
-          open; tapt Update
-          waitnew && echo "A RESULT: updated with one tap" || echo "A RESULT: NOT updated"
-          sleep 8
-          kb 3
-          kb 4
-          echo "=== the word that it is done ==="
-          adb shell input keyevent 3; sleep 2
-          adb shell am start -n $PKG/com.barta.keyboard.settings.SettingsActivity > /dev/null; sleep 2; shot done1; sleep 1; shot done2
-          adb logcat -d | grep -i toast | grep -i -E 'cybermusa|nexboard|suppress' | head -8
-
+          adb shell am start -n $PKG/com.barta.keyboard.settings.SettingsActivity > /dev/null; sleep 12
+          echo "A $(ver) sdk=$(adb shell getprop ro.build.version.sdk | tr -d '\r')"; texts; shot s1
+          tapt Update
+          for i in $(seq 1 45); do v=$(ver); t=$(top); echo "  t=$i $v top=$t"; [ $i = 3 ] && { texts; shot s2; }; [ "$v" = "versionName=0.8.65" ] && break; [ $i = 20 ] && { texts; shot s3; }; sleep 2; done
+          echo "A RESULT: $(ver)"; texts; shot s4
+          adb shell am start -n $PKG/com.barta.keyboard.settings.SettingsActivity > /dev/null; sleep 3; shot s5
           echo "crashes: $(adb logcat -d | grep -c 'FATAL EXCEPTION')"
-          adb logcat -d | grep -E -A8 'FATAL EXCEPTION' | head -40
-          adb logcat -d | grep -E 'NexBoardUpdate|Suppressing toast|Background activity start|Background activity launch' | grep -i -E 'nexboard' | head -20
-          cat /tmp/http.log | tail -12
+          adb logcat -d | grep -E 'NexBoardUpdate|PackageInstaller|installPackage|INSTALL_FAILED|INSTALL_SUCCEEDED|Play Protect|Verif' | grep -i -E 'nexboard|INSTALL_|session' | head -30
