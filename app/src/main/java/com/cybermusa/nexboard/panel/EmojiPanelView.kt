@@ -54,7 +54,7 @@ class EmojiPanelView(
     private val tabScroll: HorizontalScrollView
 
     init {
-        setBackgroundColor(theme.background)
+        setBackgroundColor(theme.surface)
         val column = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
 
         // Top bar: Back circle | Search pill | Scrollable monochrome category tabs
@@ -197,7 +197,7 @@ class EmojiPanelView(
             includeFontPadding = false
             typeface = KeyFonts.medium(context)
             setTextColor(theme.label)
-            background = PanelUi.pressable(PanelUi.rounded(theme.background, dp(18).toFloat()), theme)
+            background = PanelUi.pressable(PanelUi.rounded(theme.flatKey, dp(18).toFloat()), theme)
             setOnClickListener {
                 actions.keyFeedback(it)
                 actions.closePanel()
@@ -247,7 +247,7 @@ class EmojiPanelView(
             setImageDrawable(PanelUi.icon(context, if (theme.material) R.drawable.ic_m_delete else R.drawable.ic_key_delete, theme.label))
             scaleType = ImageView.ScaleType.CENTER
             contentDescription = context.getString(R.string.edit_delete)
-            background = PanelUi.pressable(PanelUi.rounded(theme.background, dp(18).toFloat()), theme)
+            background = PanelUi.pressable(PanelUi.rounded(theme.flatKey, dp(18).toFloat()), theme)
             PanelUi.repeatOnHold(this) {
                 actions.keyFeedback(this)
                 actions.deleteOne()
@@ -498,7 +498,7 @@ class EmojiPanelView(
                                     gravity = Gravity.CENTER
                                     includeFontPadding = false
                                     setTextColor(theme.label)
-                                    background = PanelUi.pressable(PanelUi.rounded(theme.background, dp(10).toFloat()), theme)
+                                    background = PanelUi.pressable(PanelUi.rounded(theme.flatKey, dp(10).toFloat()), theme)
                                 },
                                 LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f),
                             )
@@ -608,7 +608,7 @@ class EmojiSearchBar(
     init {
         orientation = HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
-        setBackgroundColor(theme.background)
+        setBackgroundColor(theme.surface)
         val back = ImageView(context).apply {
             setImageDrawable(PanelUi.icon(context, R.drawable.ic_back, theme.label))
             scaleType = ImageView.ScaleType.CENTER
@@ -710,7 +710,7 @@ class EmojiSearchBar(
                     textSize = 28f
                     gravity = Gravity.CENTER
                     includeFontPadding = false
-                    background = PanelUi.pressable(PanelUi.rounded(theme.background, dp(6).toFloat()), theme)
+                    background = PanelUi.pressable(PanelUi.rounded(theme.flatKey, dp(6).toFloat()), theme)
                     setOnClickListener {
                         feedback(it)
                         onPick(e.text)

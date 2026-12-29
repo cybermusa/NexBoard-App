@@ -7,6 +7,8 @@ import android.content.SharedPreferences
 import android.content.res.Configuration
 import android.content.res.Resources
 import android.inputmethodservice.InputMethodService
+import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -14,6 +16,7 @@ import android.os.SystemClock
 import android.text.InputType
 import android.view.KeyEvent
 import android.view.View
+import android.view.WindowManager
 import android.view.ViewGroup
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputConnection
@@ -32,6 +35,7 @@ import com.cybermusa.nexboard.keyboard.Key
 import com.cybermusa.nexboard.keyboard.KeyCode
 import com.cybermusa.nexboard.keyboard.KeyboardPage
 import com.cybermusa.nexboard.keyboard.KeyboardTheme
+import com.cybermusa.nexboard.keyboard.GlassDrawable
 import com.cybermusa.nexboard.keyboard.KeyboardView
 import com.cybermusa.nexboard.keyboard.LayoutFactory
 import com.cybermusa.nexboard.keyboard.PopupOverlayView
@@ -207,6 +211,12 @@ open class NexBoardImeService : InputMethodService(), KeyboardView.Listener, Pan
         theme = KeyboardTheme.of(this, settings.style)
         val root = InputRootView(this).apply {
             layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+            if (theme.seeThrough) {
+                background = GlassDrawable(theme)
+                clipToOutline = true
+            } else {
+                setBackgroundColor(theme.background)
+            }
             roomDp = theme.shape.navigationRoom
         }
         val column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
@@ -349,12 +359,17 @@ open class NexBoardImeService : InputMethodService(), KeyboardView.Listener, Pan
     private fun colourNavigationBar() {
         val w = window.window ?: return
         @Suppress("DEPRECATION")
-        w.navigationBarColor = 0
-        w.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(if (theme.light) 0x40FFFFFF else 0x40000000))
-        if (android.os.Build.VERSION.SDK_INT >= 31) {
-            w.setBackgroundBlurRadius(60)
-            android.util.Log.w("GLASS", "blur allowed: " + getSystemService(android.view.WindowManager::class.java).isCrossWindowBlurEnabled + " in " + currentInputEditorInfo?.packageName)
+        w.navigationBarColor = when {
+            // Android 15+ draws the keyboard's own background there.
+            theme.seeThrough && Build.VERSION.SDK_INT >= 35 -> Color.TRANSPARENT
+            theme.clear -> theme.tint
+            else -> theme.background
         }
+        w.isNavigationBarContrastEnforced = !theme.seeThrough
+        if (theme.seeThrough) w.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+        val blurs = theme.clear && Build.VERSION.SDK_INT >= 31 && getSystemService(WindowManager::class.java).isCrossWindowBlurEnabled
+        if (Build.VERSION.SDK_INT >= 31) w.setBackgroundBlurRadius(if (blurs) dp(BLUR_DP) else 0)
+        (inputRoot?.background as? GlassDrawable)?.blurred = blurs
         WindowCompat.getInsetsController(w, w.decorView).isAppearanceLightNavigationBars = theme.light
     }
 
@@ -387,7 +402,7 @@ open class NexBoardImeService : InputMethodService(), KeyboardView.Listener, Pan
 
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
-        updateTheme()
+        if (updateTheme()) colourNavigationBar()
         applySettingsToView()
         rebuildLayout()
         inputRoot?.requestApplyInsets()
@@ -1641,6 +1656,8 @@ open class NexBoardImeService : InputMethodService(), KeyboardView.Listener, Pan
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
 
     companion object {
+        /** How strongly the see-through theme blurs what is behind it. */
+        private const val BLUR_DP = 28
         /** Logcat tag for the x / c / v long-press actions (debugging cut / copy / paste). */
         private const val KEYS_TAG = "NexBoardKeys"
         /** What ends a word for autocorrect and shortcuts. */

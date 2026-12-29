@@ -334,7 +334,7 @@ class SettingsActivity : AppCompatActivity(), SettingsHost {
     }
 
     private fun groupKeywords(g: SettingsGroup): String = when (g) {
-        SettingsGroup.LAYOUT -> "theme material navy number row symbols bangla phonetic height letter size enter"
+        SettingsGroup.LAYOUT -> "theme color colour glass clear blur ember lime frost copper mint graphite gold peacock peach sky material navy number row symbols bangla phonetic height letter size enter"
         SettingsGroup.KEYS -> "long press popup vibration haptic sound space bar cursor"
         SettingsGroup.TEXT -> "suggestions personalized next word dictionary learned words removed words learn file clear"
         SettingsGroup.VOICE_AI -> "microphone voice typing gemini api key model fallback style writing"

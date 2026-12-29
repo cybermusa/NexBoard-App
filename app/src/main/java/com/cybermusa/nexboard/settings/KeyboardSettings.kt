@@ -6,7 +6,8 @@ import android.content.SharedPreferences
 enum class FeedbackMode { SYSTEM, ON, OFF }
 
 /** The look and arrangement of the keyboard (setting "Theme"). */
-enum class KeyboardStyle { DEFAULT, MATERIAL }
+/** DEFAULT is Navy. CLEAR shows what is behind the keyboard, blurred; the others after it are coloured glass. */
+enum class KeyboardStyle { DEFAULT, MATERIAL, CLEAR, EMBER, LIME, FROST, COPPER, MINT, GRAPHITE, GOLD, PEACOCK, PEACH, SKY }
 
 /** How Bangla is typed: on Probhat keys, with English letters ("ami" → আমি), or both, as two languages. */
 enum class BanglaTyping { PROBHAT, PHONETIC, BOTH }
@@ -25,7 +26,7 @@ enum class ClipKeep(val millis: Long) {
  * secret keys get their own encrypted store in phase 4 and never live in these preferences.
  */
 data class KeyboardSettings(
-    val style: KeyboardStyle = KeyboardStyle.MATERIAL,
+    val style: KeyboardStyle = KeyboardStyle.CLEAR,
     /** Number row of the Default theme; Material has its own switch, see [showNumberRow]. */
     val numberRow: Boolean = true,
     val largeNumberRow: Boolean = true,
@@ -66,7 +67,8 @@ data class KeyboardSettings(
     /** Comma-separated order of the movable middle toolbar buttons. */
     val toolbarOrder: String = DEFAULT_TOOLBAR_ORDER,
 ) {
-    val material: Boolean get() = style == KeyboardStyle.MATERIAL
+    /** The Material arrangement of the keys: every theme but Navy. */
+    val material: Boolean get() = style != KeyboardStyle.DEFAULT
     val showNumberRow: Boolean get() = if (material) materialNumberRow else numberRow
     val symbolHintsHidden: Boolean get() = if (material) !materialSymbols else hideHints
 

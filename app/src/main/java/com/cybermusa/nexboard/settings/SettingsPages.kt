@@ -296,8 +296,9 @@ object SettingsPages {
         showTiles()
         r.refreshers += showTiles
         into.addView(
-            r.segmented(
-                listOf(KeyboardStyle.DEFAULT to R.string.theme_default, KeyboardStyle.MATERIAL to R.string.theme_material),
+            ThemePicker.create(
+                r,
+                into.context,
                 get = { KeyboardSettings.load(into.context).style },
                 set = { host.prefs.edit().putString(KeyboardSettings.STYLE, it.name).apply() },
             ),

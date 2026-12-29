@@ -37,7 +37,7 @@ class EditPadView(
     private lateinit var selectButton: TextView
 
     init {
-        setBackgroundColor(theme.background)
+        setBackgroundColor(theme.surface)
         val pad = PanelUi.dp(context, 4f)
         setPadding(pad, pad, pad, pad)
 

@@ -30,7 +30,7 @@ Many of us switch between Bangla and English all day. NexBoard keeps both in one
 | **Voice typing** | Dictate with your phone's speech recognition or with Google Gemini. |
 | **AI writing tools** | Fix, rephrase (professional, casual, short) or translate text with your own Gemini API key. |
 | **Everyday tools** | Emoji search, clipboard history, a text editing pad and a number pad. |
-| **Your style** | Material and Navy themes, optional number row, adjustable height and letter size. |
+| **Your style** | 13 themes, from see-through glass that blends into any app to coloured glass, Material and Navy, optional number row, adjustable height and letter size. |
 | **Backup and sync** | Save to a file or your Google Drive, with an optional password lock. |
 | **Private** | No NexBoard server, no ads, no analytics. |
 

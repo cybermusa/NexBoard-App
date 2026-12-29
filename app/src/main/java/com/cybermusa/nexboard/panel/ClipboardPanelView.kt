@@ -47,14 +47,15 @@ class ClipboardPanelView(
     private enum class ClipKind { TEXT, URL, PHONE, EMAIL }
 
     // Gboard-matched surface palette (adapts cleanly for both dark and light themes)
-    private val panelBgColor = if (theme.light) theme.background else 0xFF1B1C1E.toInt()
-    private val circleBtnColor = if (theme.light) theme.chip else 0xFF2E3033.toInt()
-    private val cardSurfaceColor = if (theme.light) theme.key else 0xFF2D2E32.toInt()
-    private val cardBorderColor = if (theme.light) theme.line else 0xFF3A3C42.toInt()
-    private val menuSurfaceColor = if (theme.light) theme.popup else 0xFF323438.toInt()
-    private val menuDividerColor = if (theme.light) theme.line else 0xFF1F2024.toInt()
-    private val primaryTextColor = if (theme.light) theme.label else 0xFFE8EAED.toInt()
-    private val mutedTextColor = if (theme.light) theme.hint else 0xFF9AA0A6.toInt()
+    private val themed = theme.light || theme.seeThrough
+    private val panelBgColor = if (themed) theme.background else 0xFF1B1C1E.toInt()
+    private val circleBtnColor = if (themed) theme.chip else 0xFF2E3033.toInt()
+    private val cardSurfaceColor = if (themed) theme.key else 0xFF2D2E32.toInt()
+    private val cardBorderColor = if (themed) theme.line else 0xFF3A3C42.toInt()
+    private val menuSurfaceColor = if (themed) theme.popup else 0xFF323438.toInt()
+    private val menuDividerColor = if (themed) theme.line else 0xFF1F2024.toInt()
+    private val primaryTextColor = if (themed) theme.label else 0xFFE8EAED.toInt()
+    private val mutedTextColor = if (themed) theme.hint else 0xFF9AA0A6.toInt()
 
     private val uiHandler = Handler(Looper.getMainLooper())
     private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop
@@ -96,7 +97,7 @@ class ClipboardPanelView(
     private val listener = { refresh() }
 
     init {
-        setBackgroundColor(panelBgColor)
+        setBackgroundColor(if (theme.seeThrough) 0 else panelBgColor)
 
         val mainColumn = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
