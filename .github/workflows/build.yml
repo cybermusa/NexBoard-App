@@ -22,10 +22,10 @@ jobs:
           mkdir -p keystore
           echo "$SIGNING_KEY" | base64 -d > keystore/nexboard.keystore
           sed -i "s/versionCode = [0-9]*/versionCode = $((100 + GITHUB_RUN_NUMBER))/; s/versionName = \"[^\"]*\"/versionName = \"0.8.$GITHUB_RUN_NUMBER\"/" app/build.gradle.kts
-      - run: bash gradlew assembleDebug
+      - run: bash gradlew assembleRelease
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp app/build/outputs/apk/debug/*.apk NexBoard.apk
+          cp app/build/outputs/apk/release/*.apk NexBoard.apk
           gh release create "v0.8.$GITHUB_RUN_NUMBER" NexBoard.apk --title "NexBoard 0.8.$GITHUB_RUN_NUMBER" --notes "NexBoard 0.8.$GITHUB_RUN_NUMBER. Download NexBoard.apk to install." --latest
