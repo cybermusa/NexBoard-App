@@ -21,12 +21,15 @@ jobs:
           sed -i 's#<application#<application android:usesCleartextTraffic="true"#' app/src/main/AndroidManifest.xml
           build() { sed -i "s/versionCode = [0-9]*/versionCode = $1/; s/versionName = \"[^\"]*\"/versionName = \"$2\"/" app/build.gradle.kts; bash gradlew -q assemble$3 || exit 1; cp app/build/outputs/apk/${3,,}/*.apk $4; }
           mkdir -p /tmp/www
-          build 200 0.8.900 Debug /tmp/old.apk
+          build 200 0.8.900 Release /tmp/old.apk
           build 201 0.8.901 Release /tmp/v901.apk
           build 202 0.8.902 Release /tmp/v902.apk
+          sed -i 's#session.commit(answer.intentSender)#session.abandon(); context.sendBroadcast(Intent(context, InstallReceiver::class.java).putExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE_ABORTED).putExtra(PackageInstaller.EXTRA_STATUS_MESSAGE, "INSTALL_FAILED_ABORTED: Permission denied"))#' app/src/main/java/com/cybermusa/nexboard/update/Installer.kt
+          grep -c 'session.abandon' app/src/main/java/com/cybermusa/nexboard/update/Installer.kt
+          build 199 0.8.899 Release /tmp/refuse.apk
           ls -l /tmp/*.apk
           BT=$(ls -d $ANDROID_HOME/build-tools/* | tail -1)
-          for f in old v901 v902; do echo "package: $f $($BT/aapt dump badging /tmp/$f.apk | grep -c application-debuggable) debuggable"; $BT/apksigner verify --print-certs /tmp/$f.apk | grep -m1 'SHA-256'; done
+          for f in old v901 v902 refuse; do echo "package: $f $($BT/aapt dump badging /tmp/$f.apk | grep -c application-debuggable) debuggable"; $BT/apksigner verify --print-certs /tmp/$f.apk | grep -m1 'SHA-256'; done
       - name: Update on an emulator
         run: |
           set +e
@@ -66,29 +69,26 @@ jobs:
             echo "A kb $1: $(adb shell dumpsys input_method | grep -m1 -o 'mInputShown=[a-z]*')"; shot kb$1
           }
           adb logcat -c
-          adb shell settings put secure show_ime_with_hard_keyboard 1
-          adb install /tmp/old.apk
-          echo '<map><string name="language_id">bn_phonetic</string></map>' > /tmp/p.xml
-          adb push /tmp/p.xml /data/local/tmp/p.xml > /dev/null
-          adb shell run-as $PKG sh -c "'mkdir -p shared_prefs && cp /data/local/tmp/p.xml shared_prefs/barta_settings.xml'"
-          for i in $(seq 1 20); do adb shell ime list -a -s | grep -q nexboard && break; sleep 3; done
-          adb shell ime enable $ID; adb shell ime set $ID
-          adb shell appops set $PKG REQUEST_INSTALL_PACKAGES allow
-          echo "A start $(ver) $(flags)"
-          kb 1
-          echo "=== debug to release, through the app ==="
+          fresh() { adb uninstall $PKG > /dev/null 2>&1; adb install /tmp/old.apk; for i in $(seq 1 20); do adb shell ime list -a -s | grep -q nexboard && break; sleep 3; done; adb shell ime enable $ID > /dev/null; adb shell ime set $ID > /dev/null; }
+          offer v901 0.8.901
+          echo "=== A: not allowed yet, one tap, allow, come back ==="
+          fresh; open; tapt Update; sleep 4; texts; shot a1
+          tapt "Allow from this source"; sleep 2; adb shell input keyevent 4; sleep 2; texts
+          waitfor 0.8.901 && echo "A RESULT: updated by itself after allowing" || { echo "A RESULT: NOT updated"; texts; }
+          echo "=== B: already allowed, one tap ==="
+          offer v902 0.8.902; sleep 40
           open; tapt Update
-          waitfor 0.8.901 && echo "A RESULT: debug to release updated" || { echo "A RESULT: NOT updated"; texts; }
-          echo "A now $(flags)"
-          echo "A keyboard is $(adb shell settings get secure default_input_method)"
-          sleep 8; kb 2
-          echo "=== release to release, through the app ==="
-          offer v902 0.8.902
-          sleep 40
-          open; texts; tapt Update
-          waitfor 0.8.902 && echo "B RESULT: release to release updated" || { echo "B RESULT: NOT updated"; texts; shot fail; }
-          sleep 8; kb 3
-          open; texts; shot settings
+          waitfor 0.8.902 && echo "B RESULT: updated with one tap" || { echo "B RESULT: NOT updated"; texts; }
+          echo "B keyboard is $(adb shell settings get secure default_input_method)"
+          offer v901 0.8.901
+          echo "=== C: comes back without allowing, taps again ==="
+          fresh; open; tapt Update; sleep 4; adb shell input keyevent 4; sleep 4; texts; shot c1
+          tapt Update; sleep 12; echo "C top=$(adb shell dumpsys activity activities | grep -m1 topResumedActivity)"; texts
+          echo "=== D: phone refuses without asking ==="
+          adb uninstall $PKG > /dev/null; adb install /tmp/refuse.apk
+          adb shell appops set $PKG REQUEST_INSTALL_PACKAGES allow
+          open; tapt Update; sleep 14; echo "D top=$(adb shell dumpsys activity activities | grep -m1 topResumedActivity)"; texts; shot d1
+          tapt Update; waitfor 0.8.901 && echo "D RESULT: updated through the phone's installer" || { echo "D RESULT: NOT updated"; texts; }
           echo "crashes: $(adb logcat -d | grep -c 'FATAL EXCEPTION')"
           adb logcat -d | grep -E -A8 'FATAL EXCEPTION' | head -30
           adb logcat -d | grep NexBoardUpdate | head

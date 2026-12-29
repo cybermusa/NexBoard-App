@@ -14,11 +14,11 @@ class InstallReceiver : BroadcastReceiver() {
         when (val status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)) {
             PackageInstaller.STATUS_SUCCESS -> return
             PackageInstaller.STATUS_PENDING_USER_ACTION -> {
-                Installer.question = IntentCompat.getParcelableExtra(intent, Intent.EXTRA_INTENT, Intent::class.java)
+                Installer.ask(IntentCompat.getParcelableExtra(intent, Intent.EXTRA_INTENT, Intent::class.java))
             }
             else -> {
                 Log.w("NexBoardUpdate", "install $status: ${intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)}")
-                Installer.stopped = status != PackageInstaller.STATUS_FAILURE_ABORTED
+                Installer.stop(byUser = status == PackageInstaller.STATUS_FAILURE_ABORTED)
             }
         }
         Installer.listener?.invoke()

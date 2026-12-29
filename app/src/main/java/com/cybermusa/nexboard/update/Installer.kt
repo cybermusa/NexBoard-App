@@ -23,6 +23,16 @@ object Installer {
     /** The install ended without a new version: true when it failed, false when the user said no. */
     var stopped: Boolean? = null
 
+    /**
+     * The phone refused without asking the user, as some makers' Androids do (Xiaomi): the APK, to
+     * open in the phone's own installer screen instead.
+     */
+    var refused: File? = null
+
+    /** The APK of the running install, and whether the user was asked about it. */
+    private var apk: File? = null
+    private var asked = false
+
     /** Hands [file] to Android. Blocks while it is copied. */
     @RequiresApi(31)
     fun install(context: Context, file: File) {
@@ -31,14 +41,16 @@ object Installer {
         installer.mySessions.forEach { runCatching { installer.abandonSession(it.sessionId) } }
         question = null
         stopped = null
+        refused = null
+        apk = file
+        asked = false
         val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL).apply {
             setAppPackageName(context.packageName)
-            setSize(file.length())
             setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED)
         }
         val id = installer.createSession(params)
         installer.openSession(id).use { session ->
-            session.openWrite("NexBoard.apk", 0, file.length()).use { to ->
+            session.openWrite("base.apk", 0, file.length()).use { to ->
                 file.inputStream().use { it.copyTo(to) }
                 session.fsync(to)
             }
@@ -51,5 +63,18 @@ object Installer {
             )
             session.commit(answer.intentSender)
         }
+    }
+
+    /** Android's question to the user came. */
+    fun ask(intent: Intent?) {
+        asked = true
+        question = intent
+    }
+
+    /** The install ended without a new version; [byUser]: Android says it was called off. */
+    fun stop(byUser: Boolean) {
+        val file = apk
+        if (!asked && file != null) refused = file else stopped = !byUser
+        apk = null
     }
 }
