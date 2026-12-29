@@ -23,6 +23,11 @@ jobs:
           bash gradlew -q assembleDebug assembleRelease > /tmp/b.log 2>&1 || { grep -E '^e: ' /tmp/b.log || tail -30 /tmp/b.log; exit 1; }
           cp app/build/outputs/apk/debug/*.apk /tmp/new.apk
           echo "A release size $(stat -c %s app/build/outputs/apk/release/*.apk)"
+      - name: Unit tests
+        if: matrix.api == 36
+        run: |
+          bash gradlew testDebugUnitTest > /tmp/unit.log 2>&1 || true
+          grep -E 'tests completed| FAILED$|^BUILD|^e: ' /tmp/unit.log || tail -20 /tmp/unit.log
       - name: Themes on an emulator
         run: |
           set +e
@@ -43,24 +48,22 @@ jobs:
           tapt() { dump; b=$(grep -i -m1 "\(text\|content-desc\)=\"$1\"" /tmp/u.txt | grep -o 'bounds="[^"]*"' | grep -o '[0-9]\+' | tr '\n' ' '); if [ -z "$b" ]; then echo "no '$1' on screen"; return 1; fi; read x1 y1 x2 y2 <<< "$b"; adb shell input tap $(( (x1+x2)/2 )) $(( (y1+y2)/2 )); echo "tapped '$1'"; }
           shot() { adb exec-out screencap -p > /tmp/s.png; echo "SHOTBEGIN $API-$1.png"; base64 -w 1000 /tmp/s.png; echo "SHOTEND"; }
           field() { adb shell am force-stop com.google.android.apps.messaging; for i in 1 2 3 4; do adb shell am start -a android.intent.action.SENDTO -d sms:5551 > /dev/null; sleep 9; dump; b=$(grep -m1 'class="android.widget.EditText"' /tmp/u.txt | grep -o 'bounds="[^"]*"' | grep -o '[0-9]\+' | tr '\n' ' '); [ -n "$b" ] && break; done; read x1 y1 x2 y2 <<< "$b"; adb shell input tap $(( (x1+x2)/2 )) $(( (y1+y2)/2 )); sleep 7; }
-          style() { adb shell am force-stop $PKG; echo "<map><string name=\"keyboard_style\">$1</string></map>" > /tmp/p.xml; adb push /tmp/p.xml /data/local/tmp/p.xml > /dev/null; adb shell run-as $PKG sh -c "'mkdir -p shared_prefs && cp /data/local/tmp/p.xml shared_prefs/barta_settings.xml'"; adb shell ime enable $ID > /dev/null; adb shell ime set $ID > /dev/null; sleep 1; }
-          home() { adb shell am start -n $PKG/com.barta.keyboard.settings.SettingsActivity > /dev/null; sleep 7; dump; if grep -q 'content-desc="Close"' /tmp/u.txt; then [ "$1" = keep ] || { tapt Close; sleep 2; }; fi; }
+          style() { echo "<map><string name=\"keyboard_style\">$1</string><string name=\"language_id\">${2:-en}</string></map>" > /tmp/p.xml; adb push /tmp/p.xml /data/local/tmp/p.xml > /dev/null; adb shell run-as $PKG sh -c "'mkdir -p shared_prefs && cp /data/local/tmp/p.xml shared_prefs/barta_settings.xml; kill -9 \$(pidof $PKG)'"; sleep 3; }
           adb logcat -c
           adb shell settings put secure show_ime_with_hard_keyboard 1
           adb install /tmp/new.apk
           for i in $(seq 1 20); do adb shell ime list -a -s | grep -q nexboard && break; sleep 3; done
           adb shell ime enable $ID; adb shell ime set $ID
-          home; tapt "Appearance &amp; layout, Theme, Bangla typing, height, letter size"; sleep 3; shot sub-look
-          tapt Ember; sleep 5; shot switched-ember
-          adb shell input keyevent 4; sleep 2; shot home-EMBER
-          tapt "Search settings"; sleep 5; adb shell input text "gemini"; sleep 2; shot search
-          adb shell input keyevent 4; sleep 2; adb shell input keyevent 4; sleep 2; shot search-closed
-          tapt "Voice &amp; AI, Microphone, voice typing, Gemini key, models"; sleep 3; tapt "Gemini API key"; sleep 3; shot dialog-dark
-          adb shell input keyevent 4; sleep 1; adb shell input keyevent 4; sleep 2
-          adb shell input swipe 160 560 160 150 300; sleep 2; shot home-end
-          tapt "Advanced, Tap log, typing report, reset"; sleep 3; adb shell input swipe 160 500 160 200 300; sleep 1; tapt "Reset to defaults"; sleep 3; shot dialog-reset
-          adb shell input keyevent 4; sleep 1; adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 1; sleep 5; shot land; adb shell settings put system user_rotation 0; sleep 3
-          style GOLD; adb shell cmd uimode night yes; sleep 3; home; shot gold-in-dark; adb shell cmd uimode night no; sleep 5; shot gold-in-light
-          style CLEAR; home; adb shell cmd uimode night yes; sleep 6; shot clear-switched
+          adb shell pm grant $PKG android.permission.RECORD_AUDIO
+          Y=$([ $API = 36 ] && echo 378 || echo 402)
+          panels() { field; adb shell input keycombination 113 29; adb shell input keyevent 67; adb shell input text "Send%sme%sthe%snew%sdesign"; adb shell input keycombination 113 29; sleep 1; adb shell input keycombination 113 31; sleep 1; adb shell input keyevent 123
+            for p in 205:ai 67:edit 113:clip 22:menu 297:voice; do field; adb shell input tap ${p%%:*} $Y; sleep 4; shot $1-${p##*:}; done; }
+          adb shell cmd uimode night yes; sleep 4; panels clear-dark
+          adb shell cmd uimode night no; sleep 4; panels clear-light
+          if [ $API = 36 ]; then
+            style GOLD; panels gold
+            field; adb shell input tap 96 589; sleep 4; shot gold-emoji
+            style SKY; panels sky
+          fi
           echo "crashes: $(adb logcat -d | grep -c 'FATAL EXCEPTION')"
           adb logcat -d | grep -E -A12 'FATAL EXCEPTION' | head -40

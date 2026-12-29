@@ -1,4 +1,4 @@
-package com.cybermusa.nexboard.settings
+package com.cybermusa.nexboard.keyboard
 
 import android.graphics.Canvas
 import android.graphics.ColorFilter
@@ -6,7 +6,6 @@ import android.graphics.Paint
 import android.graphics.PixelFormat
 import android.graphics.Rect
 import android.graphics.drawable.Drawable
-import com.cybermusa.nexboard.keyboard.GlassDrawable
 
 /** The light on the rim of a pane of glass: bright along the top, fading down the sides. */
 internal class PaneEdge(private val color: Int, private val radius: Float, width: Float) : Drawable() {

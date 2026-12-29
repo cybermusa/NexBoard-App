@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.LayerDrawable
 import android.graphics.drawable.RippleDrawable
 import android.content.res.ColorStateList
 import android.os.Handler
@@ -13,6 +14,7 @@ import android.view.View
 import android.widget.FrameLayout
 import androidx.core.content.ContextCompat
 import com.cybermusa.nexboard.keyboard.KeyboardTheme
+import com.cybermusa.nexboard.keyboard.PaneEdge
 
 /** What the panels (text-edit pad, clipboard, emoji) may ask the keyboard service to do. */
 interface PanelActions {
@@ -85,6 +87,22 @@ object PanelUi {
             setColor(fill)
             if (strokePx > 0) setStroke(strokePx, stroke)
         }
+
+    /**
+     * A button or card of a panel, with a press ripple. In the glass themes it is a pane like the
+     * keys: one corner size everywhere and a lit rim. [plain] is its look in the other themes.
+     */
+    fun pane(context: Context, theme: KeyboardTheme, fill: Int = theme.key, radiusDp: Float = PANE_DP, plain: () -> Drawable): Drawable {
+        if (!theme.seeThrough) return pressable(plain(), theme)
+        val radius = dp(context, radiusDp).toFloat()
+        val face = rounded(fill, radius)
+        val filled = fill == theme.accent || fill == theme.enterKey
+        val look = if (filled) face else LayerDrawable(arrayOf(face, PaneEdge(theme.keyEdge, radius, context.resources.displayMetrics.density)))
+        return RippleDrawable(ColorStateList.valueOf(theme.keyPressed), look, rounded(0xFFFFFFFF.toInt(), radius))
+    }
+
+    /** Corners of the panes, in dp; the edit pad has those of the keys. */
+    const val PANE_DP = 10f
 
     /** Background with a press ripple, for buttons and cards. */
     fun pressable(base: Drawable, theme: KeyboardTheme): Drawable =

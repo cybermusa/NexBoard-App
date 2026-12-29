@@ -79,8 +79,6 @@ data class KeyboardTheme(
     val seeThrough: Boolean get() = glass != null || clear
     /** What the toolbar, the keys and the panels fill their own area with. */
     val surface: Int get() = if (seeThrough) 0 else background
-    /** Buttons that look like the bare background until they are pressed. */
-    val flatKey: Int get() = if (seeThrough) digitKey else background
 
     /** The key preview and space-slide box colour. */
     val preview: Int = ColorUtils.blendARGB(key, previewBlend, previewBlendRatio)
