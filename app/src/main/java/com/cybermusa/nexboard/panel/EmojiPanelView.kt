@@ -498,7 +498,7 @@ class EmojiPanelView(
                                     gravity = Gravity.CENTER
                                     includeFontPadding = false
                                     setTextColor(theme.label)
-                                    background = PanelUi.pressable(PanelUi.rounded(theme.flatKey, dp(10).toFloat()), theme)
+                                    background = PanelUi.pressable(PanelUi.rounded(theme.surface, dp(10).toFloat()), theme)
                                 },
                                 LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f),
                             )
@@ -710,7 +710,7 @@ class EmojiSearchBar(
                     textSize = 28f
                     gravity = Gravity.CENTER
                     includeFontPadding = false
-                    background = PanelUi.pressable(PanelUi.rounded(theme.flatKey, dp(6).toFloat()), theme)
+                    background = PanelUi.pressable(PanelUi.rounded(theme.surface, dp(6).toFloat()), theme)
                     setOnClickListener {
                         feedback(it)
                         onPick(e.text)

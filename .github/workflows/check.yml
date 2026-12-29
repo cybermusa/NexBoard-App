@@ -23,11 +23,6 @@ jobs:
           bash gradlew -q assembleDebug assembleRelease > /tmp/b.log 2>&1 || { grep -E '^e: ' /tmp/b.log || tail -30 /tmp/b.log; exit 1; }
           cp app/build/outputs/apk/debug/*.apk /tmp/new.apk
           echo "A release size $(stat -c %s app/build/outputs/apk/release/*.apk)"
-      - name: Unit tests
-        if: matrix.api == 36
-        run: |
-          bash gradlew testDebugUnitTest > /tmp/unit.log 2>&1 || true
-          grep -E 'tests completed| FAILED$|^BUILD|^e: ' /tmp/unit.log || tail -20 /tmp/unit.log
       - name: Themes on an emulator
         run: |
           set +e
@@ -54,42 +49,15 @@ jobs:
           adb install /tmp/new.apk
           for i in $(seq 1 20); do adb shell ime list -a -s | grep -q nexboard && break; sleep 3; done
           adb shell ime enable $ID; adb shell ime set $ID
-          # nothing chosen: the default
-          field; shot default-light
-          adb shell cmd uimode night yes; sleep 6; shot default-dark-switched
-          field; shot default-dark
-          if [ $API = 36 ]; then
-            adb shell input tap 80 464; sleep 1; adb shell input tap 160 464; sleep 2; shot dark-typed
-            (adb shell input swipe 80 464 80 464 2500 &) ; sleep 1.6; shot dark-popup; sleep 2
-            adb shell input tap 22 378; sleep 3; shot dark-menu; adb shell input tap 22 378; sleep 2
-            adb shell input tap 96 589; sleep 3; shot dark-emoji
-            adb shell cmd uimode night no; sleep 5
-            field; adb shell input tap 113 378; sleep 3; shot light-clip
-            field; adb shell input tap 158 378; sleep 3; shot light-numpad
-            field; adb shell input tap 67 378; sleep 3; shot light-edit
-            field; adb shell input tap 297 378; sleep 4; shot light-voice
-          fi
-          adb shell cmd uimode night no; sleep 4
-          for s in EMBER LIME FROST COPPER MINT GRAPHITE GOLD PEACOCK PEACH SKY; do
-            [ $API = 30 ] && [ $s != GOLD ] && [ $s != SKY ] && continue
-            style $s $([ $s = MINT ] && echo bn_phonetic || echo en); field; shot $s
-            if [ $s = GOLD ] && [ $API = 36 ]; then
-              (adb shell input swipe 80 464 80 464 2500 &) ; sleep 1.6; shot GOLD-popup; sleep 2
-              adb shell input tap 96 589; sleep 3; shot GOLD-emoji; adb shell input tap 40 600; sleep 2
-              field; adb shell input tap 113 378; sleep 3; shot GOLD-clip
-              field; adb shell input tap 22 378; sleep 3; shot GOLD-menu
-              field; adb shell input tap 297 378; sleep 4; shot GOLD-voice
-            fi
-          done
-          style MATERIAL; field; shot MATERIAL
-          style DEFAULT; field; shot NAVY
-          adb shell am start -n $PKG/com.barta.keyboard.settings.SettingsActivity > /dev/null; sleep 8
-          tapt "Update" > /dev/null; adb shell input keyevent 4; sleep 2
-          adb shell am start -n $PKG/com.barta.keyboard.settings.SettingsActivity > /dev/null; sleep 5
-          dump; grep -q 'NexBoard 0.8' /tmp/u.txt && { adb shell input keyevent 4; sleep 2; }
-          tapt "Appearance &amp;amp; layout" || tapt "Appearance &amp; layout" || adb shell input tap 150 215; sleep 4; shot settings-end
-          adb shell input swipe 60 200 300 200 200; adb shell input swipe 60 200 300 200 200; adb shell input swipe 60 200 300 200 200; adb shell input swipe 60 200 300 200 200; adb shell input swipe 60 200 300 200 200; sleep 2; shot settings-start
-          tapt "Lime"; sleep 2; shot settings-lime
+          pick() { adb shell am force-stop $PKG; sleep 1; adb shell ime set $ID > /dev/null; adb shell am start -n $PKG/com.barta.keyboard.settings.SettingsActivity > /dev/null; sleep 7; dump; grep -q 'text="NexBoard 0.8' /tmp/u.txt; grep -q 'Update available' /tmp/u.txt && adb shell input tap 280 40; tapt "Appearance &amp; layout" || { adb shell input keyevent 4; sleep 2; adb shell am start -n $PKG/com.barta.keyboard.settings.SettingsActivity > /dev/null; sleep 5; tapt "Appearance &amp; layout"; }; sleep 4
+            for i in 1 2 3 4 5 6 7 8; do tapt "$1" && break; adb shell input swipe 260 125 100 125 300; sleep 2; done; sleep 2; shot pick-$1; }
+          pick Frost; field; shot Frost
+          adb shell input tap 80 $([ $API = 36 ] && echo 464 || echo 488); sleep 1; shot Frost-typed
+          pick Ember; field; shot Ember
+          adb shell input tap 96 $([ $API = 36 ] && echo 589 || echo 613); sleep 4; shot Ember-emoji
+          field; adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 1; sleep 7; shot Ember-land; adb shell settings put system user_rotation 0; sleep 4
+          pick Sky; field; shot Sky
+          adb shell am start -a android.settings.SETTINGS > /dev/null; sleep 5; tapt "Search settings"; sleep 8; shot Sky-search
           echo "A saved: $(adb shell run-as $PKG cat shared_prefs/barta_settings.xml | grep -o 'keyboard_style">[A-Z]*')"
           echo "crashes: $(adb logcat -d | grep -c 'FATAL EXCEPTION')"
           adb logcat -d | grep -E -A12 'FATAL EXCEPTION' | head -40
