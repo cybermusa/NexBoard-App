@@ -186,6 +186,8 @@
     <string name="update_summary">You have %1$s. Download: %2$s. Your words and settings stay.</string>
     <string name="update_downloading">Downloading… %1$d%%</string>
     <string name="update_failed">The update could not be downloaded. Check the internet and try again.</string>
+    <string name="update_allow">Allow NexBoard to install updates, then come back. You only do this once.</string>
+    <string name="update_not_allowed">NexBoard is not allowed to install updates yet. Tap Update to go on: the phone will then ask you.</string>
     <string name="update_installing">Installing… NexBoard closes for a moment.</string>
     <string name="update_install_failed">The update could not be installed. Try again.</string>
     <string name="update_done">NexBoard updated to %1$s</string>

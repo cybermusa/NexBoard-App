@@ -3,6 +3,7 @@ package com.cybermusa.nexboard.settings
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
+import android.provider.Settings
 import android.text.format.Formatter
 import android.util.Log
 import android.widget.Toast
@@ -30,6 +31,10 @@ class UpdateController(private val activity: AppCompatActivity) {
     private var checking = false
     private var failed = false
     private var installFailed = false
+    /** The phone's "Install unknown apps" page is open for NexBoard. */
+    private var allowing = false
+    /** The user came back from that page without allowing it: the next tap goes on without. */
+    private var notAllowed = false
 
     val offer: Release? get() = AppUpdate.known(activity)
     /** Busy with an update: downloading or installing. */
@@ -39,6 +44,8 @@ class UpdateController(private val activity: AppCompatActivity) {
     fun status(release: Release): String = when {
         percent != null -> activity.getString(R.string.update_downloading, percent)
         installing -> activity.getString(R.string.update_installing)
+        allowing -> activity.getString(R.string.update_allow)
+        notAllowed -> activity.getString(R.string.update_not_allowed)
         installFailed -> activity.getString(R.string.update_install_failed)
         failed -> activity.getString(R.string.update_failed)
         else -> activity.getString(R.string.update_summary, AppUpdate.installed(activity), Formatter.formatShortFileSize(activity, release.size))
@@ -87,6 +94,11 @@ class UpdateController(private val activity: AppCompatActivity) {
     fun shown() {
         Installer.listener = ::installNews
         installNews()
+        if (allowing) {
+            allowing = false
+            if (activity.packageManager.canRequestPackageInstalls()) start() else notAllowed = true
+            onChange()
+        }
         if (AppUpdate.justUpdated(activity)) {
             Toast.makeText(activity, activity.getString(R.string.update_done, AppUpdate.installed(activity)), Toast.LENGTH_LONG).show()
         }
@@ -104,6 +116,14 @@ class UpdateController(private val activity: AppCompatActivity) {
                 runCatching { activity.startActivity(question) }.onFailure { Installer.stopped = true }
             }
         }
+        Installer.refused?.let { file ->
+            if (activity.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
+                Installer.refused = null
+                installing = false
+                installFailed = runCatching { activity.startActivity(AppUpdate.installer(activity, file)) }.isFailure
+                onChange()
+            }
+        }
         val failure = Installer.stopped ?: return
         Installer.stopped = null
         installing = false
@@ -111,10 +131,25 @@ class UpdateController(private val activity: AppCompatActivity) {
         onChange()
     }
 
+    /**
+     * Opens the phone's page to allow NexBoard to install apps. Without that the phone asks at
+     * every update, and some makers' Androids never offer to allow it for good. False: no need.
+     */
+    private fun askToAllow(): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || notAllowed || activity.packageManager.canRequestPackageInstalls()) return false
+        val page = Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${activity.packageName}"))
+        if (runCatching { activity.startActivity(page) }.isFailure) return false
+        allowing = true
+        toast(R.string.update_allow)
+        onChange()
+        return true
+    }
+
     /** Downloads the new version and installs it. */
     fun start() {
         val noted = offer ?: return
-        if (downloading) return
+        if (downloading || askToAllow()) return
+        notAllowed = false
         percent = 0
         failed = false
         installFailed = false
