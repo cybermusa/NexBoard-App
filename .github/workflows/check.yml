@@ -76,6 +76,7 @@ jobs:
             shot kb$1
           }
 
+          adb shell settings put secure show_ime_with_hard_keyboard 1
           echo "=== control: fresh install, no update ==="
           fresh
           kb 1
