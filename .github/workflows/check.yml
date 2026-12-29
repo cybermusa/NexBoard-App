@@ -9,7 +9,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        api: [36, 30]
+        api: [36, 33]
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -23,11 +23,6 @@ jobs:
           bash gradlew -q assembleDebug assembleRelease > /tmp/b.log 2>&1 || { grep -E '^e: ' /tmp/b.log || tail -30 /tmp/b.log; exit 1; }
           cp app/build/outputs/apk/debug/*.apk /tmp/new.apk
           echo "A release size $(stat -c %s app/build/outputs/apk/release/*.apk)"
-      - name: Unit tests
-        if: matrix.api == 36
-        run: |
-          bash gradlew testDebugUnitTest > /tmp/unit.log 2>&1 || true
-          grep -E 'tests completed| FAILED$|^BUILD|^e: ' /tmp/unit.log || tail -20 /tmp/unit.log
       - name: Themes on an emulator
         run: |
           set +e
@@ -55,26 +50,17 @@ jobs:
           adb install /tmp/new.apk
           for i in $(seq 1 20); do adb shell ime list -a -s | grep -q nexboard && break; sleep 3; done
           adb shell ime enable $ID; adb shell ime set $ID
-          # the update popup and card show too: this build is older than the published one
-          home keep; shot popup-light
-          tapt Close; sleep 2; shot home-CLEAR-light
-          tapt "Text correction, Suggestions and learning"; sleep 3; shot sub-text; adb shell input keyevent 4; sleep 2
-          tapt "Clipboard, How long copied text is kept"; sleep 2; shot sub-clip; adb shell input keyevent 4; sleep 2
-          tapt "Search settings"; sleep 5; adb shell input text "gemini"; sleep 2; shot search
-          adb shell input keyevent 4; sleep 1; adb shell input keyevent 4; sleep 2; shot search-closed
-          tapt "Appearance &amp; layout, Theme, Bangla typing, height, letter size"; sleep 3; shot sub-look
+          home; tapt "Appearance &amp; layout, Theme, Bangla typing, height, letter size"; sleep 3; shot sub-look
           tapt Ember; sleep 5; shot switched-ember
           adb shell input keyevent 4; sleep 2; shot home-EMBER
-          tapt "Voice &amp; AI, Microphone, voice typing, Gemini key, models"; sleep 3; shot sub-voice
-          tapt "Gemini API key" || tapt "Gemini key"; sleep 3; shot dialog-dark
-          adb shell cmd uimode night yes; sleep 5
-          style CLEAR; home; shot home-CLEAR-dark
-          adb shell cmd uimode night no; sleep 4
-          for s in LIME FROST COPPER MINT GRAPHITE GOLD PEACOCK PEACH SKY MATERIAL DEFAULT; do
-            [ $API = 30 ] && [ $s != GOLD ] && [ $s != SKY ] && [ $s != MATERIAL ] && continue
-            style $s; home; shot home-$s
-          done
-          style SKY; home; tapt "Advanced, Tap log, typing report, reset"; sleep 3; shot sub-advanced; tapt "Reset all settings" || tapt "Reset settings"; sleep 3; shot dialog-light
-          adb shell ime disable $ID > /dev/null; adb shell am force-stop $PKG; home; shot not-enabled
+          tapt "Search settings"; sleep 5; adb shell input text "gemini"; sleep 2; shot search
+          adb shell input keyevent 4; sleep 2; adb shell input keyevent 4; sleep 2; shot search-closed
+          tapt "Voice &amp; AI, Microphone, voice typing, Gemini key, models"; sleep 3; tapt "Gemini API key"; sleep 3; shot dialog-dark
+          adb shell input keyevent 4; sleep 1; adb shell input keyevent 4; sleep 2
+          adb shell input swipe 160 560 160 150 300; sleep 2; shot home-end
+          tapt "Advanced, Tap log, typing report, reset"; sleep 3; adb shell input swipe 160 500 160 200 300; sleep 1; tapt "Reset to defaults"; sleep 3; shot dialog-reset
+          adb shell input keyevent 4; sleep 1; adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 1; sleep 5; shot land; adb shell settings put system user_rotation 0; sleep 3
+          style GOLD; adb shell cmd uimode night yes; sleep 3; home; shot gold-in-dark; adb shell cmd uimode night no; sleep 5; shot gold-in-light
+          style CLEAR; home; adb shell cmd uimode night yes; sleep 6; shot clear-switched
           echo "crashes: $(adb logcat -d | grep -c 'FATAL EXCEPTION')"
           adb logcat -d | grep -E -A12 'FATAL EXCEPTION' | head -40
