@@ -19,7 +19,10 @@ jobs:
           distribution: temurin
           java-version: 17
       - name: Build
-        run: bash gradlew -q assembleDebug assembleRelease 2>&1 | grep -E '^e: |FAILED|error' ; cp app/build/outputs/apk/debug/*.apk /tmp/new.apk && echo "A release size $(stat -c %s app/build/outputs/apk/release/*.apk)"
+        run: |
+          bash gradlew -q assembleDebug assembleRelease > /tmp/b.log 2>&1 || { grep -E '^e: ' /tmp/b.log || tail -30 /tmp/b.log; exit 1; }
+          cp app/build/outputs/apk/debug/*.apk /tmp/new.apk
+          echo "A release size $(stat -c %s app/build/outputs/apk/release/*.apk)"
       - name: Unit tests
         if: matrix.api == 36
         run: |
