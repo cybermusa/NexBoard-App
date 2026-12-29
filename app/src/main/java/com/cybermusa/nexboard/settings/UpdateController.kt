@@ -2,6 +2,7 @@ package com.cybermusa.nexboard.settings
 
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.text.format.Formatter
 import android.util.Log
 import android.widget.Toast
@@ -10,6 +11,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.Lifecycle
 import com.cybermusa.nexboard.R
 import com.cybermusa.nexboard.update.AppUpdate
+import com.cybermusa.nexboard.update.Installer
 import com.cybermusa.nexboard.update.Release
 
 /** The steps behind the "Update available" card and popup: looking for a version, downloading, installing. */
@@ -23,15 +25,21 @@ class UpdateController(private val activity: AppCompatActivity) {
     private var untold = false
     /** How much is downloaded, while downloading. */
     private var percent: Int? = null
+    /** Android has the new version and is installing it, or asking about it. */
+    private var installing = false
     private var checking = false
     private var failed = false
+    private var installFailed = false
 
     val offer: Release? get() = AppUpdate.known(activity)
-    val downloading: Boolean get() = percent != null
+    /** Busy with an update: downloading or installing. */
+    val downloading: Boolean get() = percent != null || installing
 
     /** The line under the card's title. */
     fun status(release: Release): String = when {
         percent != null -> activity.getString(R.string.update_downloading, percent)
+        installing -> activity.getString(R.string.update_installing)
+        installFailed -> activity.getString(R.string.update_install_failed)
         failed -> activity.getString(R.string.update_failed)
         else -> activity.getString(R.string.update_summary, AppUpdate.installed(activity), Formatter.formatShortFileSize(activity, release.size))
     }
@@ -75,27 +83,76 @@ class UpdateController(private val activity: AppCompatActivity) {
         }
     }
 
-    /** Downloads the new version and hands it to Android's installer. */
+    /** The settings are on the screen (again): hears how an install goes. */
+    fun shown() {
+        Installer.listener = ::installNews
+        installNews()
+        if (AppUpdate.justUpdated(activity)) {
+            Toast.makeText(activity, activity.getString(R.string.update_done, AppUpdate.installed(activity)), Toast.LENGTH_LONG).show()
+        }
+    }
+
+    fun closed() {
+        if (Installer.listener == ::installNews) Installer.listener = null
+    }
+
+    /** Android wants to ask the user, or the install stopped. */
+    private fun installNews() {
+        Installer.question?.let { question ->
+            if (activity.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
+                Installer.question = null
+                runCatching { activity.startActivity(question) }.onFailure { Installer.stopped = true }
+            }
+        }
+        val failure = Installer.stopped ?: return
+        Installer.stopped = null
+        installing = false
+        installFailed = failure
+        onChange()
+    }
+
+    /** Downloads the new version and installs it. */
     fun start() {
         val noted = offer ?: return
         if (downloading) return
         percent = 0
         failed = false
+        installFailed = false
+        Installer.listener = ::installNews
         onChange()
         val app = activity.applicationContext
         background({
             // The noted release may be gone by now: older ones get deleted when a newer one is out.
             val release = runCatching { AppUpdate.check(app) }.getOrDefault(noted) ?: noted
-            AppUpdate.download(app, release) { p ->
+            AppUpdate.updating(app, release.version)
+            val file = AppUpdate.download(app, release) { p ->
                 activity.runOnUiThread {
                     percent = p
                     onChange()
                 }
             }
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return@background file
+            activity.runOnUiThread {
+                percent = null
+                installing = true
+                onChange()
+            }
+            // Should that not work, the file still goes to Android's installer screen.
+            runCatching { Installer.install(app, file) }
+                .onFailure { Log.w("NexBoardUpdate", "install: ${it.message}") }
+                .fold({ null }, { file })
         }) { result ->
             percent = null
-            failed = result.mapCatching { activity.startActivity(AppUpdate.installer(activity, it)) }
-                .onFailure { Log.w("NexBoardUpdate", "update: ${it.message}") }.isFailure
+            // A file left to open: this Android always asks, or the quiet install did not start.
+            failed = result.mapCatching { file ->
+                if (file != null) {
+                    installing = false
+                    activity.startActivity(AppUpdate.installer(activity, file))
+                }
+            }.onFailure {
+                installing = false
+                Log.w("NexBoardUpdate", "update: ${it.message}")
+            }.isFailure
             onChange()
         }
     }

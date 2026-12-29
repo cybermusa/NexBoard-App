@@ -26,6 +26,7 @@ object AppUpdate {
     private const val LATEST = "https://api.github.com/repos/cybermusa/NexBoard-App/releases/latest"
     private const val FOLDER = "update"
     private const val K_LATEST = "latest"
+    private const val K_UPDATING = "updating"
 
     private val http by lazy {
         OkHttpClient.Builder().connectTimeout(15, TimeUnit.SECONDS).readTimeout(30, TimeUnit.SECONDS).build()
@@ -53,6 +54,16 @@ object AppUpdate {
         }
         prefs(context).edit().putString(K_LATEST, answer).apply()
         return known(context).also { if (it == null) File(context.cacheDir, FOLDER).deleteRecursively() }
+    }
+
+    /** The user asked for [version] to be installed. */
+    fun updating(context: Context, version: String) = prefs(context).edit().putString(K_UPDATING, version).apply()
+
+    /** Is this the first look at a version the user asked for? True once. */
+    fun justUpdated(context: Context): Boolean {
+        if (prefs(context).getString(K_UPDATING, null) != installed(context)) return false
+        prefs(context).edit().remove(K_UPDATING).apply()
+        return true
     }
 
     /** Reads GitHub's answer; null when it is not a usable NexBoard release. */
@@ -137,7 +148,7 @@ object AppUpdate {
         return digest.digest().joinToString("") { "%02x".format(it) }
     }
 
-    /** Opens Android's own installer, which asks the user before it installs. */
+    /** Opens Android's own installer, which asks the user before it installs (Android 10 and 11). */
     fun installer(context: Context, file: File): Intent =
         Intent(Intent.ACTION_VIEW)
             .setDataAndType(FileProvider.getUriForFile(context, "${context.packageName}.update", file), "application/vnd.android.package-archive")

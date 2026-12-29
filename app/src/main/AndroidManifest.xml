@@ -8,8 +8,10 @@
          when online, and again after a restart. -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
-    <!-- "Update" in settings: hands the new version to Android's installer, which asks the user. -->
+    <!-- "Update" in settings installs the new version. From Android 12 NexBoard may update itself
+         without a question, once the user has allowed it to install apps. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
 
     <!-- Lets NexBoard find the phone's speech recognition service (fast voice typing, Android 11+). -->
     <queries>
@@ -63,6 +65,11 @@
             android:name=".update.UpdateJob"
             android:exported="false"
             android:permission="android.permission.BIND_JOB_SERVICE" />
+
+        <!-- What Android says about an install. -->
+        <receiver
+            android:name=".update.InstallReceiver"
+            android:exported="false" />
 
         <provider
             android:name="androidx.core.content.FileProvider"

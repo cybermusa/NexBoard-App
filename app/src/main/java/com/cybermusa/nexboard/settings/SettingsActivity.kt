@@ -432,6 +432,7 @@ class SettingsActivity : AppCompatActivity(), SettingsHost {
     /** Every visit to the settings looks for a new NexBoard; turning the phone is no new visit. */
     override fun onStart() {
         super.onStart()
+        update.shown()
         if (!ownTrip && !turned) update.arrived()
         turned = false
     }
@@ -443,6 +444,7 @@ class SettingsActivity : AppCompatActivity(), SettingsHost {
     }
 
     override fun onDestroy() {
+        update.closed()
         updatePopup?.dismiss()
         super.onDestroy()
     }
