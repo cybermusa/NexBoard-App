@@ -137,7 +137,7 @@ object AppUpdate {
         return digest.digest().joinToString("") { "%02x".format(it) }
     }
 
-    /** Opens Android's own installer, which asks the user before it installs. */
+    /** Opens Android's own installer, which asks the user before it installs (Android 10 and 11). */
     fun installer(context: Context, file: File): Intent =
         Intent(Intent.ACTION_VIEW)
             .setDataAndType(FileProvider.getUriForFile(context, "${context.packageName}.update", file), "application/vnd.android.package-archive")

@@ -186,6 +186,9 @@
     <string name="update_summary">You have %1$s. Download: %2$s. Your words and settings stay.</string>
     <string name="update_downloading">Downloading… %1$d%%</string>
     <string name="update_failed">The update could not be downloaded. Check the internet and try again.</string>
+    <string name="update_installing">Installing… NexBoard closes for a moment.</string>
+    <string name="update_install_failed">The update could not be installed. Try again.</string>
+    <string name="update_done">NexBoard updated to %1$s</string>
     <string name="update_button">Update</string>
     <string name="update_close">Close</string>
     <string name="update_page">What\'s new</string>
