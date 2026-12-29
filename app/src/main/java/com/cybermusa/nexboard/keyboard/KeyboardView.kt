@@ -310,7 +310,7 @@ class KeyboardView(context: Context) : View(context) {
     private val pressedNow = ArrayList<Key>(10)
 
     override fun onDraw(canvas: Canvas) {
-        canvas.drawColor(theme.background)
+        canvas.drawColor(0, android.graphics.PorterDuff.Mode.CLEAR)
         // A letter key under its preview keeps its normal colour; the preview is the feedback.
         pressedNow.clear()
         var deleteArmed = false

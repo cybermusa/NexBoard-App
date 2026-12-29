@@ -89,7 +89,6 @@ class ToolbarView(
     private val material = theme.material
 
     init {
-        setBackgroundColor(theme.background)
         val row = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL

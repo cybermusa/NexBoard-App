@@ -207,7 +207,6 @@ open class NexBoardImeService : InputMethodService(), KeyboardView.Listener, Pan
         theme = KeyboardTheme.of(this, settings.style)
         val root = InputRootView(this).apply {
             layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-            setBackgroundColor(theme.background)
             roomDp = theme.shape.navigationRoom
         }
         val column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
@@ -350,7 +349,12 @@ open class NexBoardImeService : InputMethodService(), KeyboardView.Listener, Pan
     private fun colourNavigationBar() {
         val w = window.window ?: return
         @Suppress("DEPRECATION")
-        w.navigationBarColor = theme.background
+        w.navigationBarColor = 0
+        w.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(if (theme.light) 0x40FFFFFF else 0x40000000))
+        if (android.os.Build.VERSION.SDK_INT >= 31) {
+            w.setBackgroundBlurRadius(60)
+            android.util.Log.w("GLASS", "blur allowed: " + getSystemService(android.view.WindowManager::class.java).isCrossWindowBlurEnabled + " in " + currentInputEditorInfo?.packageName)
+        }
         WindowCompat.getInsetsController(w, w.decorView).isAppearanceLightNavigationBars = theme.light
     }
 

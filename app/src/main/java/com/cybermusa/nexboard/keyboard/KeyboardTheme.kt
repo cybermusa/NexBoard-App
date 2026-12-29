@@ -132,7 +132,7 @@ data class KeyboardTheme(
             }
             return KeyboardTheme(
                 background = background,
-                key = key,
+                key = androidx.core.graphics.ColorUtils.setAlphaComponent(key, 120),
                 keyPressed = mix(key, label, 0.16f),
                 popup = if (night) mix(key, label, 0.06f) else key,
                 popupSelected = accent,
@@ -143,7 +143,7 @@ data class KeyboardTheme(
                 toolbarMic = label,
                 previewBlend = mix(functionKey, label, 0.05f),
                 previewBlendRatio = 1f,
-                functionKey = functionKey,
+                functionKey = androidx.core.graphics.ColorUtils.setAlphaComponent(functionKey, 120),
                 functionLabel = functionLabel,
                 popupSelectedLabel = onAccent,
                 line = mix(background, label, 0.18f),
