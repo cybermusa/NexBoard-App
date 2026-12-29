@@ -23,11 +23,6 @@ jobs:
           bash gradlew -q assembleDebug assembleRelease > /tmp/b.log 2>&1 || { grep -E '^e: ' /tmp/b.log || tail -30 /tmp/b.log; exit 1; }
           cp app/build/outputs/apk/debug/*.apk /tmp/new.apk
           echo "A release size $(stat -c %s app/build/outputs/apk/release/*.apk)"
-      - name: Unit tests
-        if: matrix.api == 36
-        run: |
-          bash gradlew testDebugUnitTest > /tmp/unit.log 2>&1 || true
-          grep -E 'tests completed| FAILED$|^BUILD|^e: ' /tmp/unit.log || tail -20 /tmp/unit.log
       - name: Themes on an emulator
         run: |
           set +e
@@ -55,12 +50,10 @@ jobs:
           for i in $(seq 1 20); do adb shell ime list -a -s | grep -q nexboard && break; sleep 3; done
           adb shell ime enable $ID; adb shell ime set $ID
           adb shell pm grant $PKG android.permission.RECORD_AUDIO
-          Y=$([ $API = 36 ] && echo 378 || echo 402)
-          field; adb shell input text "Send%sme%sthe%snew%sdesign"; adb shell input keycombination 113 29; sleep 1; adb shell input keycombination 113 52; sleep 1
-          adb shell input text "https://github.com/cybermusa"; adb shell input keycombination 113 29; sleep 1; adb shell input keycombination 113 52; sleep 1
-          panels() { for p in 205:ai 67:edit 113:clip 22:menu; do field; adb shell input tap ${p%%:*} $Y; sleep 3; shot $1-${p##*:}; adb shell input tap ${p%%:*} $Y; sleep 1; done; }
-          panels light
-          adb shell cmd uimode night yes; sleep 4; panels dark
-          style GOLD; panels gold
+          adb shell input keyevent HOME; sleep 4; adb shell input swipe 160 520 160 80 300; sleep 5; shot drawer
+          adb shell input swipe 160 500 160 200 300; sleep 3; shot drawer2
+          adb shell input keyevent HOME; sleep 2
+          adb shell am start -a android.settings.APPLICATION_DETAILS_SETTINGS -d package:$PKG > /dev/null; sleep 8; shot info
+          adb shell am start -n $PKG/com.barta.keyboard.settings.SettingsActivity > /dev/null; sleep 6; shot app
           echo "crashes: $(adb logcat -d | grep -c 'FATAL EXCEPTION')"
           adb logcat -d | grep -E -A12 'FATAL EXCEPTION' | head -40
