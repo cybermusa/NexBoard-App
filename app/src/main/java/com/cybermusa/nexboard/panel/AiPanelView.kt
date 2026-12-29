@@ -38,7 +38,7 @@ class AiPanelView(
     private var job: AiRunner.Job? = null
 
     init {
-        setBackgroundColor(theme.background)
+        setBackgroundColor(theme.surface)
     }
 
     /** Called each time the ✨ button opens the panel. */

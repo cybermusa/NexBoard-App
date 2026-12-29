@@ -146,12 +146,17 @@ class KeyboardView(context: Context) : View(context) {
     private val density = resources.displayMetrics.density
     private fun dp(v: Float) = v * density
 
+    /** The light on the upper edge of glass keys, made for keys of height [edgeFor]. */
+    private val edgePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = resources.displayMetrics.density }
+    private var edgeFor = 0f
+
     private var hGap = 0f
     private var corner = 0f
 
     private fun applyShape() {
         hGap = dp(theme.shape.hGap)
         corner = dp(theme.shape.corner)
+        edgeFor = 0f
     }
 
     private val touchSlop = android.view.ViewConfiguration.get(context).scaledTouchSlop.toFloat()
@@ -310,7 +315,8 @@ class KeyboardView(context: Context) : View(context) {
     private val pressedNow = ArrayList<Key>(10)
 
     override fun onDraw(canvas: Canvas) {
-        canvas.drawColor(theme.background)
+        if (theme.surface != 0) canvas.drawColor(theme.surface)
+        val glassKeys = theme.keyEdge != 0
         // A letter key under its preview keeps its normal colour; the preview is the feedback.
         pressedNow.clear()
         var deleteArmed = false
@@ -326,21 +332,24 @@ class KeyboardView(context: Context) : View(context) {
             keyPaint.color = when {
                 deleteArmed && key.code == KeyCode.DELETE -> theme.accent
                 pressedNow.contains(key) -> theme.keyPressed
+                key.code == KeyCode.ENTER -> theme.enterKey
                 isFunction(key) -> theme.functionKey
+                glassKeys && isDigit(key) -> theme.digitKey
                 else -> theme.key // a released key goes back at once, like AOSP LatinIME
             }
             val radius = when {
-                key.round -> r.height() / 2f
+                key.round && theme.shape.roundEnds -> r.height() / 2f
                 theme.material && layout?.page == KeyboardPage.NUMPAD -> dp(8f)
                 else -> corner
             }
             canvas.drawRoundRect(r, radius, radius, keyPaint)
+            if (glassKeys && key.code != KeyCode.ENTER) drawEdge(canvas, r, radius)
             when {
                 key.code == KeyCode.SPACE && key.label.isEmpty() -> drawSpace(canvas, r)
                 key.icon == KeyIcon.NUMPAD -> drawNumpadIcon(canvas, r)
                 key.icon != null -> drawIcon(canvas, key, r, deleteArmed)
                 pk.text.isNotEmpty() -> {
-                    labelPaint.color = if (isFunction(key)) theme.functionLabel else theme.label
+                    labelPaint.color = if (key.code == KeyCode.ENTER) theme.enterLabel else if (isFunction(key)) theme.functionLabel else theme.label
                     labelPaint.typeface = pk.face
                     labelPaint.textSize = pk.size
                     BanglaFont.drawText(canvas, pk.text, pk.x, pk.y, labelPaint)
@@ -364,6 +373,24 @@ class KeyboardView(context: Context) : View(context) {
     }
 
     private fun isFunction(key: Key) = key.function || key.code in FUNCTION_KEYS
+
+    /** A key of the number row (not the large ones of the number pad). */
+    private fun isDigit(key: Key): Boolean {
+        val c = key.label.singleOrNull() ?: return false
+        return (c in '0'..'9' || c in '\u09E6'..'\u09EF') && layout?.page != KeyboardPage.NUMPAD
+    }
+
+    private fun drawEdge(canvas: Canvas, r: RectF, radius: Float) {
+        if (edgeFor != r.height()) {
+            edgeFor = r.height()
+            edgePaint.shader = GlassDrawable.keyEdge(theme.keyEdge, edgeFor)
+        }
+        val half = edgePaint.strokeWidth / 2f
+        canvas.save()
+        canvas.translate(r.left, r.top)
+        canvas.drawRoundRect(half, half, r.width() - half, r.height() - half, radius, radius, edgePaint)
+        canvas.restore()
+    }
 
     /** Works out the label and hint text, font, size and place of [pk] once (spec B5). */
     private fun prepareDraw(pk: PlacedKey) {
@@ -527,7 +554,7 @@ class KeyboardView(context: Context) : View(context) {
             else -> key.icon ?: return
         }
         val tint = if (theme.material) {
-            if (deleteArmed && key.code == KeyCode.DELETE) theme.background else if (isFunction(key)) theme.functionLabel else theme.label
+            if (deleteArmed && key.code == KeyCode.DELETE) theme.background else if (key.code == KeyCode.ENTER) theme.enterLabel else if (isFunction(key)) theme.functionLabel else theme.label
         } else when (key.code) {
             KeyCode.SHIFT -> if (shiftState == ShiftState.OFF) theme.icon else theme.accent
             KeyCode.DELETE -> if (deleteArmed) theme.background else theme.icon

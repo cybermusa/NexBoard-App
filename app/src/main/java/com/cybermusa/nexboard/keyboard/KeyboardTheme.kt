@@ -23,11 +23,15 @@ data class KeyShape(
     val bottomSpace: Float? = null,
     /** Extra room between the keyboard and the system's navigation bar. */
     val navigationRoom: Float = 12f,
+    /** The upper corners of the whole keyboard. */
+    val topCorner: Float = 0f,
+    /** The first and last key of the bottom row have fully round ends (Material). */
+    val roundEnds: Boolean = true,
 )
 
 /**
- * Colours and shapes of the keyboard. Two themes: [navy] (Default) and [material] (light or dark
- * with the phone). The Default theme's look is fixed: every field added for another theme has the
+ * Colours and shapes of the keyboard: [navy] (Default), [material] (light or dark with the phone)
+ * and the glass themes ([GlassThemes]), whose keys let the background through. The Default theme's look is fixed: every field added for another theme has the
  * Default look as its default value.
  */
 data class KeyboardTheme(
@@ -59,7 +63,25 @@ data class KeyboardTheme(
     /** The Material arrangement and icons (see [LayoutFactory] and the toolbar). */
     val material: Boolean = false,
     val shape: KeyShape = KeyShape(),
+    /** The background of a glass theme; [background] is then its plain colour, for popups and menus. */
+    val glass: Glass? = null,
+    /** See-through theme: the colour laid over what is behind the keyboard. 0 = not see-through. */
+    val tint: Int = 0,
+    val digitKey: Int = key,
+    val enterKey: Int = functionKey,
+    val enterLabel: Int = functionLabel,
+    /** The light on the upper edge of the keys and of the keyboard; 0 = none. */
+    val keyEdge: Int = 0,
 ) {
+    /** The see-through theme. */
+    val clear: Boolean get() = tint != 0
+    /** The background is drawn once, behind everything ([GlassDrawable]); keys and panels sit on it. */
+    val seeThrough: Boolean get() = glass != null || clear
+    /** What the toolbar, the keys and the panels fill their own area with. */
+    val surface: Int get() = if (seeThrough) 0 else background
+    /** Buttons that look like the bare background until they are pressed. */
+    val flatKey: Int get() = if (seeThrough) digitKey else background
+
     /** The key preview and space-slide box colour. */
     val preview: Int = ColorUtils.blendARGB(key, previewBlend, previewBlendRatio)
 
@@ -68,7 +90,12 @@ data class KeyboardTheme(
             when (style) {
                 KeyboardStyle.DEFAULT -> navy(context)
                 KeyboardStyle.MATERIAL -> material(context)
+                KeyboardStyle.CLEAR -> GlassThemes.clear(isNight(context))
+                else -> GlassThemes.of(style) ?: material(context)
             }
+
+        private fun isNight(context: Context): Boolean =
+            context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
 
         fun navy(context: Context): KeyboardTheme {
             fun c(id: Int) = ContextCompat.getColor(context, id)
@@ -93,7 +120,7 @@ data class KeyboardTheme(
 
         /** Follows the phone's light or dark mode and, on Android 12+, its Material You colours. */
         private fun material(context: Context): KeyboardTheme {
-            val night = context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+            val night = isNight(context)
             fun phone(id: Int) = ContextCompat.getColor(context, id)
             fun mix(a: Int, b: Int, part: Float) = ColorUtils.blendARGB(a, b, part)
             val background: Int

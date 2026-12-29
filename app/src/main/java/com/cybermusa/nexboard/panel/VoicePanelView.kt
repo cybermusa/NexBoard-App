@@ -99,7 +99,7 @@ class VoicePanelView(
     private var liveText: android.widget.TextView? = null
 
     init {
-        setBackgroundColor(theme.background)
+        setBackgroundColor(theme.surface)
         val column = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(ui.dp(10), ui.dp(8), ui.dp(10), ui.dp(8))

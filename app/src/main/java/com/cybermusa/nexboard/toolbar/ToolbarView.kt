@@ -89,7 +89,7 @@ class ToolbarView(
     private val material = theme.material
 
     init {
-        setBackgroundColor(theme.background)
+        setBackgroundColor(theme.surface)
         val row = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -199,7 +199,7 @@ class ToolbarView(
             includeFontPadding = false
             if (material) typeface = KeyFonts.regular(context)
         }
-        val pillBg = PanelUi.rounded(if (theme.light) theme.chip else 0xFF2E3033.toInt(), dp(18).toFloat())
+        val pillBg = PanelUi.rounded(if (theme.light || theme.seeThrough) theme.chip else 0xFF2E3033.toInt(), dp(18).toFloat())
         val pillBody = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL

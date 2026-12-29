@@ -88,7 +88,13 @@ object PanelUi {
 
     /** Background with a press ripple, for buttons and cards. */
     fun pressable(base: Drawable, theme: KeyboardTheme): Drawable =
-        RippleDrawable(ColorStateList.valueOf(theme.keyPressed), base, base)
+        RippleDrawable(ColorStateList.valueOf(theme.keyPressed), base, if (theme.seeThrough) solidCopy(base) else base)
+
+    /** The same shape, filled: a ripple is only as strong as its mask, and glass keys are faint. */
+    private fun solidCopy(base: Drawable): Drawable {
+        val copy = base.constantState?.newDrawable()?.mutate() as? GradientDrawable ?: return base
+        return copy.apply { setColor(0xFFFFFFFF.toInt()) }
+    }
 
     fun icon(context: Context, res: Int, tint: Int): Drawable? =
         ContextCompat.getDrawable(context, res)?.mutate()?.apply { setTint(tint) }

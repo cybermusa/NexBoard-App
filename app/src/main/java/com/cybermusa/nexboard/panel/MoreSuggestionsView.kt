@@ -27,7 +27,7 @@ class MoreSuggestionsView(
     }
 
     init {
-        setBackgroundColor(theme.background)
+        setBackgroundColor(theme.surface)
         val scroll = ScrollView(context).apply {
             isVerticalScrollBarEnabled = false
             addView(rows)

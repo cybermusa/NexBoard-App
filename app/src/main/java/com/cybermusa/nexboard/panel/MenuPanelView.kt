@@ -48,7 +48,7 @@ class MenuPanelView(
 
     init {
         orientation = VERTICAL
-        setBackgroundColor(theme.background)
+        setBackgroundColor(theme.surface)
         isClickable = true // taps between the tiles do not reach the keys below
         setPadding(dp(8), dp(4), dp(8), dp(8))
 
