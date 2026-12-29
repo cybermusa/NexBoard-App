@@ -148,7 +148,7 @@ class ClipboardPanelView(
             addView(toggleDot, LayoutParams(dp(7.5f), dp(7.5f), Gravity.CENTER_VERTICAL or Gravity.END))
         }
         toggleCircleBtn = FrameLayout(context).apply {
-            background = PanelUi.pressable(PanelUi.rounded(circleBtnColor, dp(19).toFloat()), theme)
+            background = PanelUi.pane(context, theme) { PanelUi.rounded(circleBtnColor, dp(19).toFloat()) }
             addView(togglePillBox, LayoutParams(dp(22), dp(13), Gravity.CENTER))
             setOnClickListener {
                 actions.keyFeedback(it)
@@ -394,7 +394,7 @@ class ClipboardPanelView(
         val card = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(14), dp(12), dp(14), dp(13))
-            background = PanelUi.pressable(cardBg, theme)
+            background = if (isSelected) PanelUi.pressable(cardBg, theme) else PanelUi.pane(context, theme) { cardBg }
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
                 setMargins(dp(4), dp(4), dp(4), dp(4))
             }
@@ -832,7 +832,7 @@ class ClipboardPanelView(
         setImageDrawable(PanelUi.icon(context, res, tint))
         scaleType = ImageView.ScaleType.CENTER
         contentDescription = context.getString(descRes)
-        background = PanelUi.pressable(PanelUi.rounded(fill, dp(19).toFloat()), theme)
+        background = PanelUi.pane(context, theme) { PanelUi.rounded(fill, dp(19).toFloat()) }
         setOnClickListener(onClick)
     }
 

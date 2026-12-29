@@ -34,6 +34,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.widget.doAfterTextChanged
 import com.cybermusa.nexboard.R
 import com.cybermusa.nexboard.ai.SecureStore
+import com.cybermusa.nexboard.keyboard.PaneEdge
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.materialswitch.MaterialSwitch
 import com.google.android.material.textfield.TextInputEditText

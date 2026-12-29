@@ -14,6 +14,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.graphics.ColorUtils
 import com.cybermusa.nexboard.R
+import com.cybermusa.nexboard.keyboard.KeyFonts
 import com.cybermusa.nexboard.keyboard.KeyboardTheme
 import com.cybermusa.nexboard.toolbar.ToolbarButton
 import com.cybermusa.nexboard.toolbar.ToolbarView
@@ -55,14 +56,14 @@ class MenuPanelView(
         // Compact header with Edit / Done pill for customizing the 5 middle toolbar slots.
         titleView = TextView(context).apply {
             textSize = 13f
-            typeface = Typeface.DEFAULT_BOLD
+            typeface = if (theme.seeThrough) KeyFonts.medium(context) else Typeface.DEFAULT_BOLD
             setTextColor(theme.hint)
             gravity = Gravity.CENTER_VERTICAL
             maxLines = 1
         }
         editButton = TextView(context).apply {
             textSize = 12f
-            typeface = Typeface.DEFAULT_BOLD
+            typeface = if (theme.seeThrough) KeyFonts.medium(context) else Typeface.DEFAULT_BOLD
             gravity = Gravity.CENTER
             setPadding(dp(12), dp(4), dp(12), dp(4))
             setOnClickListener {
@@ -104,7 +105,7 @@ class MenuPanelView(
         editButton.text = if (editing) "Done" else "Edit"
         editButton.setTextColor(if (editing) theme.background else theme.label)
         val pillColor = if (editing) theme.accent else theme.key
-        editButton.background = PanelUi.pressable(PanelUi.rounded(pillColor, dp(14).toFloat()), theme)
+        editButton.background = PanelUi.pane(context, theme, pillColor) { PanelUi.rounded(pillColor, dp(14).toFloat()) }
 
         val addBg = GradientDrawable().apply {
             shape = GradientDrawable.OVAL
@@ -171,17 +172,18 @@ class MenuPanelView(
 
     private fun tile(icon: Int, label: Int, button: ToolbarButton?, onClick: (View) -> Unit): View {
         val box = FrameLayout(context).apply {
-            background = PanelUi.pressable(PanelUi.rounded(theme.key, dp(16).toFloat()), theme)
+            background = PanelUi.pane(context, theme) { PanelUi.rounded(theme.key, dp(16).toFloat()) }
             contentDescription = context.getString(label)
         }
         val content = LinearLayout(context).apply {
             orientation = VERTICAL
             gravity = Gravity.CENTER
-            addView(ImageView(context).apply { setImageDrawable(PanelUi.icon(context, icon, theme.label)) }, LayoutParams(dp(24), dp(24)))
+            addView(ImageView(context).apply { setImageDrawable(PanelUi.icon(context, icon, if (theme.seeThrough) theme.accent else theme.label)) }, LayoutParams(dp(24), dp(24)))
             addView(
                 TextView(context).apply {
                     setText(label)
                     textSize = 12f
+                    if (theme.seeThrough) typeface = KeyFonts.regular(context)
                     gravity = Gravity.CENTER
                     maxLines = 1
                     setTextColor(theme.label)

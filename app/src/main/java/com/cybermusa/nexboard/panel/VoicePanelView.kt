@@ -112,7 +112,11 @@ class VoicePanelView(
             top.addView(ui.gapH(6))
         }
         top.addView(View(context), LinearLayout.LayoutParams(0, 1, 1f))
-        instantChip = ui.chip("⚡") { toggleInstant() }.apply {
+        instantChip = ui.chip("") { toggleInstant() }.apply {
+            // Drawn, not the emoji: that keeps its own yellow, which is lost on a filled chip.
+            val bolt = androidx.core.content.ContextCompat.getDrawable(context, R.drawable.ic_bolt)?.mutate()
+            bolt?.setBounds(0, 0, ui.dp(18), ui.dp(18))
+            setCompoundDrawables(bolt, null, null, null)
             contentDescription = "Instant voice insert"
         }
         top.addView(instantChip)

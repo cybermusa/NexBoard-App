@@ -9,6 +9,7 @@ import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.TextView
 import com.cybermusa.nexboard.R
+import com.cybermusa.nexboard.keyboard.KeyFonts
 import com.cybermusa.nexboard.keyboard.KeyboardTheme
 
 /**
@@ -30,7 +31,8 @@ class EditPadView(
 
     private val cols = 5
     private val rows = 4
-    private val gap = PanelUi.dp(context, 6f)
+    private val gapX = PanelUi.dp(context, if (theme.seeThrough) theme.shape.hGap else 6f)
+    private val gapY = PanelUi.dp(context, if (theme.seeThrough) theme.shape.vGap else 6f)
     private val radius = PanelUi.dp(context, 8f).toFloat()
 
     private var selecting = false
@@ -58,7 +60,7 @@ class EditPadView(
         add(iconButton(R.drawable.ic_line_start, R.string.edit_line_start) { move(KeyEvent.KEYCODE_MOVE_HOME) }, Cell(0, 3))
         add(iconButton(R.drawable.ic_line_end, R.string.edit_line_end) { move(KeyEvent.KEYCODE_MOVE_END) }, Cell(1, 3))
         add(textButton(R.string.edit_delete_all) { actions.deleteAll(); endSelect() }, Cell(2, 3, colSpan = 2))
-        add(iconButton(R.drawable.ic_key_delete, R.string.edit_delete, repeat = true) { actions.deleteOne() }, Cell(4, 3))
+        add(iconButton(if (theme.seeThrough) R.drawable.ic_m_delete else R.drawable.ic_key_delete, R.string.edit_delete, repeat = true) { actions.deleteOne() }, Cell(4, 3))
     }
 
     private fun move(keyCode: Int) = actions.moveCursor(keyCode, selecting)
@@ -85,21 +87,26 @@ class EditPadView(
         addView(view)
     }
 
-    private fun buttonBackground(active: Boolean = false) =
-        PanelUi.pressable(
+    /** [mover]: a key that moves or deletes, coloured like shift and delete on the keyboard. */
+    private fun buttonBackground(active: Boolean = false, mover: Boolean = false) =
+        PanelUi.pane(context, theme, if (active) theme.accent else if (mover) theme.functionKey else theme.key, theme.shape.corner) {
             if (active) {
                 PanelUi.rounded(theme.accent, radius)
             } else {
                 PanelUi.rounded(theme.key, radius, PanelUi.dp(context, 1f), theme.line)
-            },
-            theme,
-        )
+            }
+        }
 
     private fun textButton(label: Int, onClick: () -> Unit) =
         TextView(context).apply {
             text = context.getString(label)
             gravity = Gravity.CENTER
             textSize = 14f
+            if (theme.seeThrough) typeface = KeyFonts.regular(context)
+            maxLines = 1
+            val side = PanelUi.dp(context, 4f)
+            setPadding(side, 0, side, 0)
+            setAutoSizeTextTypeUniformWithConfiguration(10, 14, 1, android.util.TypedValue.COMPLEX_UNIT_SP)
             setTextColor(theme.label)
             background = buttonBackground()
             setOnClickListener {
@@ -113,7 +120,7 @@ class EditPadView(
             setImageDrawable(PanelUi.icon(context, icon, theme.label))
             scaleType = ImageView.ScaleType.CENTER
             contentDescription = context.getString(description)
-            background = buttonBackground()
+            background = buttonBackground(mover = true)
             if (repeat) {
                 PanelUi.repeatOnHold(this) {
                     actions.keyFeedback(this)
@@ -137,8 +144,8 @@ class EditPadView(
             val v = getChildAt(i)
             val c = v.tag as Cell
             v.measure(
-                MeasureSpec.makeMeasureSpec((cw * c.colSpan - gap).toInt().coerceAtLeast(0), MeasureSpec.EXACTLY),
-                MeasureSpec.makeMeasureSpec((ch * c.rowSpan - gap).toInt().coerceAtLeast(0), MeasureSpec.EXACTLY),
+                MeasureSpec.makeMeasureSpec((cw * c.colSpan - gapX).toInt().coerceAtLeast(0), MeasureSpec.EXACTLY),
+                MeasureSpec.makeMeasureSpec((ch * c.rowSpan - gapY).toInt().coerceAtLeast(0), MeasureSpec.EXACTLY),
             )
         }
     }
@@ -149,8 +156,8 @@ class EditPadView(
         for (i in 0 until childCount) {
             val v = getChildAt(i)
             val c = v.tag as Cell
-            val left = (paddingLeft + c.col * cw + gap / 2f).toInt()
-            val top = (paddingTop + c.row * ch + gap / 2f).toInt()
+            val left = (paddingLeft + c.col * cw + gapX / 2f).toInt()
+            val top = (paddingTop + c.row * ch + gapY / 2f).toInt()
             v.layout(left, top, left + v.measuredWidth, top + v.measuredHeight)
         }
     }

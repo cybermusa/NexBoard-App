@@ -63,7 +63,7 @@ class MoreSuggestionsView(
                     maxLines = 1
                     ellipsize = TextUtils.TruncateAt.END
                     setTextColor(theme.label)
-                    background = PanelUi.pressable(PanelUi.rounded(theme.key, ui.dp(8).toFloat()), theme)
+                    background = PanelUi.pane(context, theme) { PanelUi.rounded(theme.key, ui.dp(8).toFloat()) }
                     setOnClickListener {
                         actions.keyFeedback(it)
                         if (asking == this) {

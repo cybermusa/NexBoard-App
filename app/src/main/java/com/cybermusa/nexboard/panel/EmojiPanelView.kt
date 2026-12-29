@@ -68,7 +68,7 @@ class EmojiPanelView(
             setImageDrawable(PanelUi.icon(context, R.drawable.ic_back, theme.label))
             scaleType = ImageView.ScaleType.CENTER
             contentDescription = context.getString(R.string.emoji_back)
-            background = PanelUi.pressable(oval(theme.key), theme)
+            background = PanelUi.pane(context, theme) { oval(theme.key) }
             setOnClickListener {
                 actions.keyFeedback(it)
                 actions.closePanel()
@@ -81,7 +81,7 @@ class EmojiPanelView(
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(12), 0, dp(14), 0)
-            background = PanelUi.pressable(PanelUi.rounded(theme.key, dp(19).toFloat()), theme)
+            background = PanelUi.pane(context, theme) { PanelUi.rounded(theme.key, dp(19).toFloat()) }
             setOnClickListener {
                 actions.keyFeedback(it)
                 actions.startEmojiSearch()
@@ -197,7 +197,7 @@ class EmojiPanelView(
             includeFontPadding = false
             typeface = KeyFonts.medium(context)
             setTextColor(theme.label)
-            background = PanelUi.pressable(PanelUi.rounded(theme.flatKey, dp(18).toFloat()), theme)
+            background = PanelUi.pane(context, theme, theme.functionKey) { PanelUi.rounded(theme.background, dp(18).toFloat()) }
             setOnClickListener {
                 actions.keyFeedback(it)
                 actions.closePanel()
@@ -247,7 +247,7 @@ class EmojiPanelView(
             setImageDrawable(PanelUi.icon(context, if (theme.material) R.drawable.ic_m_delete else R.drawable.ic_key_delete, theme.label))
             scaleType = ImageView.ScaleType.CENTER
             contentDescription = context.getString(R.string.edit_delete)
-            background = PanelUi.pressable(PanelUi.rounded(theme.flatKey, dp(18).toFloat()), theme)
+            background = PanelUi.pane(context, theme, theme.functionKey) { PanelUi.rounded(theme.background, dp(18).toFloat()) }
             PanelUi.repeatOnHold(this) {
                 actions.keyFeedback(this)
                 actions.deleteOne()
@@ -335,7 +335,7 @@ class EmojiPanelView(
         currentTab = index
         tabCells.forEachIndexed { i, cell ->
             val selected = i == index
-            cell.background = if (selected) oval(theme.accent) else null
+            cell.background = if (!selected) null else if (theme.seeThrough) PanelUi.rounded(theme.accent, dp(PanelUi.PANE_DP.toInt()).toFloat()) else oval(theme.accent)
             tabIcons[i].drawable?.setTint(if (selected) theme.popupSelectedLabel else theme.hint)
         }
         scrollTabIntoView(index)
@@ -369,11 +369,13 @@ class EmojiPanelView(
     }
 
     private fun styleBottom(kaomoji: Boolean) {
-        val activePill = PanelUi.rounded(theme.accent, dp(18).toFloat())
-        val idlePill = PanelUi.rounded(theme.key, dp(18).toFloat())
-        emojiTab.background = PanelUi.pressable(if (kaomoji) idlePill else activePill, theme)
+        fun pill(active: Boolean): android.graphics.drawable.Drawable {
+            val fill = if (active) theme.accent else theme.key
+            return PanelUi.pane(context, theme, fill) { PanelUi.rounded(fill, dp(18).toFloat()) }
+        }
+        emojiTab.background = pill(!kaomoji)
         emojiTabIcon.drawable?.setTint(if (kaomoji) theme.label else theme.popupSelectedLabel)
-        kaomojiTab.background = PanelUi.pressable(if (kaomoji) activePill else idlePill, theme)
+        kaomojiTab.background = pill(kaomoji)
         kaomojiTab.setTextColor(if (kaomoji) theme.popupSelectedLabel else theme.label)
     }
 

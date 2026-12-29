@@ -1657,7 +1657,7 @@ open class NexBoardImeService : InputMethodService(), KeyboardView.Listener, Pan
 
     companion object {
         /** How strongly the see-through theme blurs what is behind it. */
-        private const val BLUR_DP = 28
+        private const val BLUR_DP = 40
         /** Logcat tag for the x / c / v long-press actions (debugging cut / copy / paste). */
         private const val KEYS_TAG = "NexBoardKeys"
         /** What ends a word for autocorrect and shortcuts. */
