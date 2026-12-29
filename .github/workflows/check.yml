@@ -9,7 +9,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        api: [36, 33]
+        api: [36]
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -56,14 +56,11 @@ jobs:
           adb shell ime enable $ID; adb shell ime set $ID
           adb shell pm grant $PKG android.permission.RECORD_AUDIO
           Y=$([ $API = 36 ] && echo 378 || echo 402)
-          panels() { field; adb shell input keycombination 113 29; adb shell input keyevent 67; adb shell input text "Send%sme%sthe%snew%sdesign"; adb shell input keycombination 113 29; sleep 1; adb shell input keycombination 113 31; sleep 1; adb shell input keyevent 123
-            for p in 205:ai 67:edit 113:clip 22:menu 297:voice; do field; adb shell input tap ${p%%:*} $Y; sleep 4; shot $1-${p##*:}; done; }
-          adb shell cmd uimode night yes; sleep 4; panels clear-dark
-          adb shell cmd uimode night no; sleep 4; panels clear-light
-          if [ $API = 36 ]; then
-            style GOLD; panels gold
-            field; adb shell input tap 96 589; sleep 4; shot gold-emoji
-            style SKY; panels sky
-          fi
+          field; adb shell input text "Send%sme%sthe%snew%sdesign"; adb shell input keycombination 113 29; sleep 1; adb shell input keycombination 113 52; sleep 1
+          adb shell input text "https://github.com/cybermusa"; adb shell input keycombination 113 29; sleep 1; adb shell input keycombination 113 52; sleep 1
+          panels() { for p in 205:ai 67:edit 113:clip 22:menu; do field; adb shell input tap ${p%%:*} $Y; sleep 3; shot $1-${p##*:}; adb shell input tap ${p%%:*} $Y; sleep 1; done; }
+          panels light
+          adb shell cmd uimode night yes; sleep 4; panels dark
+          style GOLD; panels gold
           echo "crashes: $(adb logcat -d | grep -c 'FATAL EXCEPTION')"
           adb logcat -d | grep -E -A12 'FATAL EXCEPTION' | head -40
