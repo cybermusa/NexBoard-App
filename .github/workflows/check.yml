@@ -9,60 +9,55 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        api: [30, 34]
+        api: [36]
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - name: Gboard
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Build
+        run: |
+          bash gradlew -q assembleDebug > /tmp/b.log 2>&1 || { grep -E '^e: ' /tmp/b.log || tail -30 /tmp/b.log; exit 1; }
+          cp app/build/outputs/apk/debug/*.apk /tmp/new.apk
+      - name: Screen stays on
         run: |
           set +e
-          curl -sL -o /tmp/new.apk https://github.com/cybermusa/NexBoard-App/releases/download/v0.8.73/NexBoard.apk
+          curl -sL -o /tmp/old.apk https://github.com/cybermusa/NexBoard-App/releases/download/v0.8.73/NexBoard.apk
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
           export ANDROID_AVD_HOME="$HOME/.android/avd" ANDROID_SDK_ROOT="$ANDROID_HOME"; mkdir -p "$ANDROID_AVD_HOME"
           yes | sdkmanager --licenses > /dev/null
-          boot() { sdkmanager "emulator" "platform-tools" "$1" > /dev/null; echo no | avdmanager create avd -n $2 -k "$1" --force > /dev/null; sed -i "/^hw.lcd/d" $ANDROID_AVD_HOME/$2.avd/config.ini; printf "hw.lcd.width=720\nhw.lcd.height=1560\nhw.lcd.density=280\nhw.ramSize=4096\n" >> $ANDROID_AVD_HOME/$2.avd/config.ini
-            emulator -avd $2 -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot > /tmp/emu.log 2>&1 &
-            timeout 420 bash -c 'adb wait-for-device; until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 5; done' || echo "BOOT FAILED $1"; echo "BOOTED $1"; sleep 30; }
+          IMG="system-images;android-${{ matrix.api }};google_apis;x86_64"
+          sdkmanager "emulator" "platform-tools" "$IMG" > /dev/null
+          echo no | avdmanager create avd -n t -k "$IMG" --force
+          sed -i "/^hw.lcd/d" $ANDROID_AVD_HOME/t.avd/config.ini; printf "hw.lcd.width=1080\nhw.lcd.height=2340\nhw.lcd.density=420\nhw.ramSize=4096\n" >> $ANDROID_AVD_HOME/t.avd/config.ini
+          emulator -avd t -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot > /tmp/emu.log 2>&1 &
+          timeout 420 bash -c 'adb wait-for-device; until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 5; done' || { echo "BOOT FAILED"; exit 1; }
+          echo BOOTED; sleep 35
           API=${{ matrix.api }}
-          G=com.google.android.inputmethod.latin
-          boot "system-images;android-$API;google_apis;x86_64" a
-          P=$(adb shell pm path $G | head -1 | cut -d: -f2 | tr -d '\r'); echo "--- path $P"; adb pull $P /tmp/g.apk > /dev/null
-          BT=$(ls -d $ANDROID_HOME/build-tools/* | tail -1)
-          $BT/aapt dump badging /tmp/g.apk | grep -E '^package|launchable|^native' | sed 's/^/--- /'
-          $BT/aapt2 dump xmltree --file AndroidManifest.xml /tmp/g.apk > /tmp/m.txt
-          python3 - <<'P'
-          L=open('/tmp/m.txt').read().split('\n')
-          blocks=[];cur=[]
-          for l in L:
-              s=l.strip()
-              if s.startswith(('E: activity','E: activity-alias','E: receiver','E: service','E: provider')):
-                  blocks.append(cur);cur=[]
-              cur.append(l)
-          blocks.append(cur)
-          for b in blocks:
-              t='\n'.join(b)
-              if 'category.LAUNCHER' in t or 'PACKAGE_REPLACED' in t: print('\n'.join('--- '+x.strip() for x in b[:45])); print('--- =====')
-          P
-          $BT/aapt2 dump resources /tmp/g.apk 2>/dev/null | grep -A6 -iE 'bool/.*(launcher|icon|setup)' | head -60 | sed 's/^/--- R /'
-          adb emu kill; sleep 12
-          boot "system-images;android-$API;default;x86_64" b
+          PKG=com.cybermusa.nexboard; ID=$PKG/com.barta.keyboard.ime.BartaImeService
           dump() { adb shell rm -f /sdcard/u.xml; adb shell uiautomator dump /sdcard/u.xml > /dev/null 2>&1; adb shell cat /sdcard/u.xml | tr '>' '\n' > /tmp/u.txt; }
+          tapt() { dump; b=$(grep -i -m1 "\(text\|content-desc\)=\"$1\"" /tmp/u.txt | grep -o 'bounds="[^"]*"' | grep -o '[0-9]\+' | tr '\n' ' '); if [ -z "$b" ]; then echo "no '$1' on screen"; return 1; fi; read x1 y1 x2 y2 <<< "$b"; adb shell input tap $(( (x1+x2)/2 )) $(( (y1+y2)/2 )); echo "tapped '$1'"; }
           shot() { adb exec-out screencap -p > /tmp/s.png; echo "SHOTBEGIN $API-$1.png"; base64 -w 1000 /tmp/s.png; echo "SHOTEND"; }
-          drawer() { adb shell input keyevent HOME; sleep 4; adb shell input swipe 360 1300 360 200 300; sleep 5; shot $1; dump; echo "--- $1: $(grep -c 'text="Gboard"' /tmp/u.txt) Gboard icon"; adb shell dumpsys package $G | grep -A6 -E 'disabledComponents|enabledComponents' | sed 's/^/--- /'; }
-          adb root; sleep 4; adb wait-for-device
+          field() { adb shell am force-stop com.google.android.apps.messaging; for i in 1 2 3 4; do adb shell am start -a android.intent.action.SENDTO -d sms:5551 > /dev/null; sleep 9; dump; b=$(grep -m1 'class="android.widget.EditText"' /tmp/u.txt | grep -o 'bounds="[^"]*"' | grep -o '[0-9]\+' | tr '\n' ' '); [ -n "$b" ] && break; done; read x1 y1 x2 y2 <<< "$b"; adb shell input tap $(( (x1+x2)/2 )) $(( (y1+y2)/2 )); sleep 7; }
+          adb root; sleep 5; adb wait-for-device
           adb shell settings put secure show_ime_with_hard_keyboard 1
-          adb install -g /tmp/g.apk
-          adb shell pm list packages -s | grep -c $G | sed 's/^/--- system app: /'
-          sleep 5; drawer 1installed
-          I=$(adb shell ime list -a -s | grep $G | head -1 | tr -d '\r'); echo "--- ime $I"
-          M=$(adb shell cmd package resolve-activity --brief -c android.intent.category.LAUNCHER $G | tail -1 | tr -d '\r'); echo "--- launcher $M"
-          adb shell am start -n $M > /dev/null; sleep 8; shot 2opened
-          adb shell ime enable $I; adb shell ime set $I; sleep 3
-          adb shell am start -a android.settings.SETTINGS > /dev/null; sleep 5; adb shell input tap 360 330; sleep 6; adb shell input tap 360 120; sleep 5; shot 3used
-          drawer 4used
-          adb reboot; sleep 10; timeout 200 bash -c 'adb wait-for-device; until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 4; done'; sleep 40
-          drawer 5reboot
-          adb install -r -g /tmp/g.apk; sleep 8; drawer 6update
+          adb shell settings put global sysui_demo_allowed 1
+          use() { for i in $(seq 1 20); do adb shell ime enable $ID > /dev/null 2>&1; adb shell ime set $ID > /dev/null 2>&1; sleep 2; adb shell settings get secure default_input_method | grep -q nexboard && break; done; }
+          adb shell locksettings set-disabled true; adb shell settings put global stay_on_while_plugged_in 0; adb shell cmd uimode night yes
+          slow() { adb shell settings put system screen_off_timeout 600000; adb shell input keyevent WAKEUP; adb shell wm dismiss-keyguard; sleep 2; }
+          fast() { adb shell settings put system screen_off_timeout 15000; }
+          st() { echo "--- $1: $(adb shell dumpsys power | grep -m1 mWakefulness= | tr -d ' \r')"; }
+          for v in old new; do
+            slow; adb uninstall $PKG > /dev/null; adb install /tmp/$v.apk; adb shell pm grant $PKG android.permission.RECORD_AUDIO; use
+            field; field; adb shell input tap 1002 1519; sleep 2; fast; sleep 6; shot $v-voice-start; sleep 34; st "$v voice 40s"
+            if [ $v = new ]; then shot new-voice-40s; fi
+            slow; field; adb shell input tap 1002 1519; sleep 2; adb shell input tap 972 1634; sleep 1; fast; sleep 6; shot $v-listen-start; sleep 34; st "$v listen 40s"
+            if [ $v = new ]; then shot new-listen-40s; adb shell input tap 540 2144; sleep 2; shot new-cancelled; sleep 28; st "new 30s after Cancel"
+              slow; field; adb shell input tap 1002 1519; sleep 2; adb shell input tap 972 1634; sleep 1; fast; sleep 3; adb shell input keyevent HOME; sleep 28; st "new 28s after leaving the app"; fi
+          done
+          echo "--- crashes: $(adb logcat -d | grep -c 'FATAL EXCEPTION')"
