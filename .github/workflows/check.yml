@@ -9,7 +9,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        api: [36]
+        api: [30, 36]
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -42,16 +42,15 @@ jobs:
           adb install /tmp/new.apk; adb shell pm grant $PKG android.permission.RECORD_AUDIO
           use() { for i in $(seq 1 20); do adb shell ime enable $ID > /dev/null 2>&1; adb shell ime set $ID > /dev/null 2>&1; sleep 2; adb shell settings get secure default_input_method | grep -q nexboard && break; done; }
           use
-          D=/data/data/$PKG/shared_prefs
-          style() { echo "<?xml version='1.0' encoding='utf-8' standalone='yes' ?><map><string name=\"keyboard_style\">$1</string><string name=\"language_id\">${2:-en}</string></map>" > /tmp/p.xml; adb push /tmp/p.xml /data/local/tmp/p.xml > /dev/null; U=$(adb shell stat -c %u /data/data/$PKG | tr -d '\r'); adb shell "mkdir -p $D; kill -9 \$(pidof $PKG); cp /data/local/tmp/p.xml $D/barta_settings.xml; chown -R $U:$U $D; chmod 771 $D; chmod 660 $D/barta_settings.xml; restorecon -R $D"; sleep 3; use; }
-          top() { T=$(adb shell dumpsys window windows | grep -A40 'InputMethod}' | grep -o -m1 'mGivenContentInsets=\[0,[0-9]*' | grep -o '[0-9]*$'); echo "--- top=$T"; [ -z "$T" ] || [ "$T" -lt 800 ] && T=1480; Y=$((T+58)); }
-          adb shell cmd uimode night yes; sleep 3
-          field; field; top; shot first
-          for s in CLEAR EMBER PEACOCK GOLD FROST LIME; do style $s; field; shot en-$s; done
-          for s in CLEAR PEACOCK EMBER; do style $s bn_probhat; field; shot bn-$s; done
-          style CLEAR; for p in 74:menu 692:ai 1002:voice; do field; adb shell input tap ${p%%:*} $Y; sleep 3; shot p-${p##*:}; adb shell input tap ${p%%:*} $Y; sleep 1; done
-          adb shell svc wifi disable; adb shell svc data disable; sleep 2
-          use; adb shell am start -n $PKG/com.barta.keyboard.settings.SettingsActivity > /dev/null; sleep 8; shot settings
-          tapt "Appearance &amp; layout"; sleep 3; shot appearance; adb shell input keyevent BACK; sleep 1
-          adb shell cmd uimode night no; sleep 4; use; field; shot light-CLEAR
-          adb shell am start -n $PKG/com.barta.keyboard.settings.SettingsActivity > /dev/null; sleep 6; shot settings-light
+          A=$PKG/com.barta.keyboard.settings.SettingsActivity
+          adb shell svc wifi disable; adb shell svc data disable
+          drawer() { adb shell input keyevent HOME; sleep 4; adb shell input swipe 540 1900 540 300 300; sleep 5; shot $1; dump; echo "--- $1: $(grep -c 'text="NexBoard"' /tmp/u.txt) NexBoard icon"; }
+          adb shell am start -n $A > /dev/null; sleep 6
+          drawer before
+          adb shell pm disable $A; sleep 8
+          drawer hidden
+          tapt NexBoard; sleep 6; shot opened
+          echo "--- top: $(adb shell dumpsys activity activities | grep -m1 -i 'ResumedActivity')"
+          echo "--- ime after: $(adb shell settings get secure default_input_method)"
+          adb shell am start -n $PKG/.settings.SettingsActivity 2>&1 | head -2; sleep 5; echo "--- top: $(adb shell dumpsys activity activities | grep -m1 -i 'ResumedActivity')"
+          adb shell pm enable $A; sleep 6; drawer back

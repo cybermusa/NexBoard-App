@@ -37,7 +37,7 @@ Many of us switch between Bangla and English all day. NexBoard keeps both in one
 ## A look inside
 
 <p align="center">
-  <img src="docs/screens.png" alt="NexBoard screens: English keyboard, Bangla keyboard, toolbar menu and settings" width="100%">
+  <img src="docs/screens.png" alt="NexBoard screens: English and Bangla keyboards, voice typing, toolbar menu, settings, and the Peacock, Lime, Gold and Frost themes" width="100%">
 </p>
 
 ## Get started
