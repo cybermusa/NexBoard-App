@@ -20,6 +20,7 @@ import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.RadioButton
+import android.widget.Space
 import android.widget.TextView
 import android.widget.Toast
 import androidx.annotation.ColorRes
@@ -359,7 +360,8 @@ class SettingsRows(private val activity: AppCompatActivity, private val prefs: S
                 },
                 LinearLayout.LayoutParams(dp(26), dp(26)),
             )
-            addView(View(activity), LinearLayout.LayoutParams(1, 0, 1f).apply { topMargin = dp(14) })
+            // A Space, not a View: when the whole page fits the screen, a View here takes all the height that is left.
+            addView(Space(activity), LinearLayout.LayoutParams(1, 0, 1f).apply { topMargin = dp(14) })
             addView(text(str(title), 15.5f, textColor, bold = true))
             setOnClickListener { onClick() }
         }
