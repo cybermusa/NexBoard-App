@@ -138,6 +138,7 @@ class VoicePanelView(
 
     /** Called when the panel closes or the keyboard hides: stop without sending. */
     fun stopAll(keepRecording: Boolean = true) {
+        keepScreenOn = false
         handler.removeCallbacks(ticker)
         if (recorder.isRecording) {
             // The keyboard closed while recording: keep a real recording for the next open.
@@ -311,7 +312,7 @@ class VoicePanelView(
             topMargin = ui.dp(8)
             bottomMargin = ui.dp(4)
         })
-        setBody(col)
+        setBody(col, awake = true)
         timerText = timer
         levelTrack = track
         levelBar = bar
@@ -657,7 +658,7 @@ class VoicePanelView(
             wrap().apply { topMargin = ui.dp(10) },
         )
         col.addView(ui.button(context.getString(R.string.ai_cancel)) { cancel() }, wrap().apply { topMargin = ui.dp(12) })
-        setBody(col)
+        setBody(col, awake = true)
     }
 
     private fun showError(message: String, retryLabel: String, secondary: Pair<String, () -> Unit>? = null, retry: () -> Unit) {
@@ -689,7 +690,12 @@ class VoicePanelView(
 
     private fun wrap() = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT)
 
-    private fun setBody(v: View) {
+    /**
+     * [awake]: the phone does not turn its screen off by itself. Only while listening (5 minutes at
+     * most) and while the text is on its way: a screen that goes off closes the keyboard, and the voice with it.
+     */
+    private fun setBody(v: View, awake: Boolean = false) {
+        keepScreenOn = awake
         timerText = null
         levelBar = null
         levelTrack = null
